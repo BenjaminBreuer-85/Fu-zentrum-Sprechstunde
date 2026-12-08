@@ -4665,6 +4665,15 @@ function buildZehen(zc){
 // damit zweimal im Bericht. Jetzt ein Baustein mit zwei Schaltern:
 // osteophyten (Chip "Osteophyten") und nano (Chip "ASK + Nanofrakturierung").
 // ============================================================
+// Reihenfolge der OSG-Bausteine im Bericht und in der Kodeliste (Vorgabe des
+// Autors 17.11.2026): arthroskopisch vor offen, unabhaengig davon, in welcher
+// Reihenfolge die Chips angeklickt wurden.
+var OSG_FOLGE = ["ask","ask_nano","amic","brostrom","arthrodese_osg","arthrodesenagel_retro"];
+function osgSortiert(liste){
+  var rang = function(x){ var i = OSG_FOLGE.indexOf(x); return i < 0 ? OSG_FOLGE.length : i; };
+  return (liste||[]).slice().sort(function(a,b){ return rang(a) - rang(b); });
+}
+
 function buildAskOsg(seiteGen,nanoSeite,osteophyten,nano){
   return "Auffüllen des "+seiteGen+" OSG mit 15ml Kochsalzlösung. Anlage des medialen Portales nach Palpation und Markierung des Ext. Dig. longus Sehne, der Tib. Ant. Sehne und des Nerv peroneus superficialis. Dafür Hautinzision oberflächlich medial der Tib. Ant. Sehne, dann stumpfes Eingehen mit Klemmchen in die Kapsel und Dehnen dieser. Eingehen mit Trokar und Optik bei maximaler Dorsalextension des OSG in das Gelenk."
     +"\nEs zeigen sich hier deutliche Verwachsungen und Bridenbildung, nun unter Sicht Anlage des antero-lateralen Portales. Eingehen mit dem Shaver und Entfernung der Vernarbungen"
@@ -5256,6 +5265,9 @@ function OPBerichtApp(props){
 
   const hasVF=!!gz||Object.values(zc).some(a=>a.length>0)||dmmo.length>0||weil.length>0||morton.length>0;
   const hasOSG=osgOp.length>0;
+  // Ist ein ASK-Chip gewaehlt, braucht es den Schalter "+ ASK vorher" nicht —
+  // es gaebe sonst zwei Wege zu demselben Arthroskopie-Absatz.
+  const askChipDa=osgOp.includes("ask")||osgOp.includes("ask_nano");
   const hasTEP=!!tepType;
   const hasRF=rfOp.length>0;
   const hasMF=mfCotton||mfTmt.length>0;
@@ -5546,7 +5558,7 @@ function OPBerichtApp(props){
       const strahlMap = {2:"5-86a.10", 3:"5-86a.11", 4:"5-86a.12", 5:"5-86a.13"};
       o.push(strahlMap[strahlAnz] || "5-86a.14"); // 6+ Strahlen → 5-86a.14
     }
-    osgOp.forEach(op=>{
+    osgSortiert(osgOp).forEach(op=>{
       if(op==="ask"){o.push("5-812.ek","5-811.2k");if(askOsteo)o.push("5-812.kk");}
       if(op==="ask_nano"){o.push("5-812.ek","5-811.2k","5-812.fk");if(askOsteo)o.push("5-812.kk");}
       if(op==="brostrom"){o.push("5-806.5","5-869.2","5-782.1r");if(brostromIB)o.push("5-806.6");}
@@ -5554,7 +5566,9 @@ function OPBerichtApp(props){
       if(op==="amic"){o.push("5-801.nk","5-783.0","5-784.0s");if(amicIKO)o.push("5-781.an","5-93b.0");}
             if(op==="arthrodesenagel_retro"){o.push("5-808.71","5-93b.6");if(arthroNagelBecken)o.push("5-784.0n","5-783.0d");}
     });
-    if(askVorher&&(osgOp.includes("amic")||osgOp.includes("brostrom")))o.push("5-812.ek");  // Diagnostische ASK vorgeschaltet
+    // Vorgeschaltete diagnostische ASK nur, wenn nicht ohnehin ein ASK-Chip
+    // gewaehlt ist — sonst stuende 5-812.ek zweimal in der Liste.
+    if(askVorher&&!osgOp.includes("ask")&&!osgOp.includes("ask_nano")&&(osgOp.includes("amic")||osgOp.includes("brostrom")))o.push("5-812.ek");
     // TEP
     if(tepType&&tepType.startsWith("primaer"))o.push("5-826.00");
     if(tepType&&tepType.startsWith("wechsel")){o.push("5-827.10");if(tepType.includes("inbone"))o.push("5-829.k2");}
@@ -5961,19 +5975,28 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     if(weil.length>0)p.push("\n\nZuwendung zum Vorfuß, Weil-Osteotomie MT "
       +weil.slice().sort(function(a,b){return a-b;}).join(" und ")+".\n"
       +T.weil);
-    osgOp.forEach(op=>{
+    // Arthroskopie genau einmal und immer vor den offenen Eingriffen. Bis zum
+    // 17.11.2026 brachten der ASK-Chip und der Schalter "+ ASK vorher" je einen
+    // eigenen Absatz mit, beim Broström sogar mit zweiter Stabilitaetspruefung.
+    // Jetzt hat der ASK-Chip Vorrang; "+ ASK vorher" fuegt nur einen Absatz
+    // ein, wenn keiner der beiden ASK-Chips gewaehlt ist.
+    var osgSeiteGen = side==="rechts"?"rechten":side==="links"?"linken":"___";
+    var askSchonDa = osgOp.includes("ask") || osgOp.includes("ask_nano");
+    if(askVorher && !askSchonDa && (osgOp.includes("brostrom")||osgOp.includes("amic"))){
+      // Beim Broström der Text mit dem Instabilitaetsbefund (Dive-Through-Test),
+      // sonst der allgemeine Arthroskopie-Absatz ohne Nanofrakturierung.
+      p.push("\n\n"+(osgOp.includes("brostrom")
+        ? T.ask_vorher_brostrom.replace(/§SIDE_GEN§/g,osgSeiteGen)
+        : buildAskOsg(osgSeiteGen,nanoSeite,askOsteo,false)));
+    }
+    osgSortiert(osgOp).forEach(op=>{
       if(op==="ask"){
-        p.push("\n\n"+buildAskOsg(side==="rechts"?"rechten":side==="links"?"linken":"___",nanoSeite,askOsteo,false));
+        p.push("\n\n"+buildAskOsg(osgSeiteGen,nanoSeite,askOsteo,false));
       }
       if(op==="ask_nano"){
-        p.push("\n\n"+buildAskOsg(side==="rechts"?"rechten":side==="links"?"linken":"___",nanoSeite,askOsteo,true));
+        p.push("\n\n"+buildAskOsg(osgSeiteGen,nanoSeite,askOsteo,true));
       }
       else if(op==="brostrom"){
-        if(askVorher){
-          var askBroText=T.ask_vorher_brostrom;
-          askBroText=askBroText.replace(/§SIDE_GEN§/g,side==="rechts"?"rechten":side==="links"?"linken":"___");
-          p.push("\n\n"+askBroText);
-        }
         p.push("\n\n"+T.brostrom);
       }
       else if(op==="arthrodese_osg"){
@@ -5986,7 +6009,6 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       }
       else if(op==="amic"){
         var amicParts=[];
-        if(askVorher)amicParts.push(T.ask_vorher_amic);
         if(amicIKO){
           amicParts.push(T.amic_iko);
         } else {
@@ -6484,11 +6506,11 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
             <div style={tog(amicIKO)} onClick={()=>setAmicIKO(!amicIKO)}>+ Innenknöchelosteotomie</div>
             <div style={tog(amicZyste)} onClick={()=>setAmicZyste(!amicZyste)}>+ Zyste + Spongiosa</div>
-            <div style={tog(askVorher)} onClick={()=>setAskVorher(!askVorher)}>+ ASK vorher</div>
+            {!askChipDa&&<div style={tog(askVorher)} onClick={()=>setAskVorher(!askVorher)}>+ ASK vorher</div>}
           </div>
-          <div style={{fontSize:10,color:"#718096",marginTop:2}}>OPS: 5-801.nk, 5-783.0, 5-784.0s{amicIKO?", 5-781.an, 5-93b.0 (IKO)":""}{askVorher?", 5-812.ek (ASK)":""}</div>
+          <div style={{fontSize:10,color:"#718096",marginTop:2}}>OPS: 5-801.nk, 5-783.0, 5-784.0s{amicIKO?", 5-781.an, 5-93b.0 (IKO)":""}{askVorher&&!askChipDa?", 5-812.ek (ASK)":""}</div>
         </div>}
-        {osgOp.includes("brostrom")&&<div style={{marginTop:4,marginBottom:4}}><div style={{display:"flex",gap:4,flexWrap:"wrap"}}><div style={tog(brostromIB)} onClick={()=>setBrostromIB(!brostromIB)}>+ Internal Brace</div><div style={tog(askVorher)} onClick={()=>setAskVorher(!askVorher)}>+ ASK vorher</div></div><div style={{fontSize:10,color:"#718096",marginTop:2}}>OPS: 5-806.5, 5-869.2, 5-782.1r{brostromIB?", 5-806.6 (Internal Brace)":""}{askVorher?", 5-812.ek (ASK)":""}</div></div>}
+        {osgOp.includes("brostrom")&&<div style={{marginTop:4,marginBottom:4}}><div style={{display:"flex",gap:4,flexWrap:"wrap"}}><div style={tog(brostromIB)} onClick={()=>setBrostromIB(!brostromIB)}>+ Internal Brace</div>{!askChipDa&&<div style={tog(askVorher)} onClick={()=>setAskVorher(!askVorher)}>+ ASK vorher</div>}</div><div style={{fontSize:10,color:"#718096",marginTop:2}}>OPS: 5-806.5, 5-869.2, 5-782.1r{brostromIB?", 5-806.6 (Internal Brace)":""}{askVorher&&!askChipDa?", 5-812.ek (ASK)":""}</div></div>}
         {osgOp.includes("arthrodesenagel_retro")&&<div style={{marginTop:6}}>
           <div style={{display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
             <span style={{fontSize:10,color:"#718096",minWidth:50}}>Länge:</span>
