@@ -2272,7 +2272,6 @@ var _s = useState, _m = useMemo;
   var zns = _s(false), znaMode = zns[0], setZnaMode = zns[1];
   var zzs = _s(""), znaZiel = zzs[0], setZnaZiel = zzs[1];      // id aus kurzlinks.json
   var zss = _s(""), znaSeite = zss[0], setZnaSeite = zss[1];
-  var zhs = _s(""), znaHinweis = zhs[0], setZnaHinweis = zhs[1];
   var kts = _s(""), kontrolleType = kts[0], setKontrolleType = kts[1];
   // Verlaufsdokumentation: Anlass, OP-Datum, Bausteinauswahl, Platzhalterwerte.
   // Die Auswahl liegt flach als {"<Gruppe>/<id>": true}, weil dieselbe id in
@@ -2907,13 +2906,14 @@ var _s = useState, _m = useMemo;
       // Kopf des Briefes, damit nicht zwei Angaben gegeneinander stehen.
       var znaS = znaSeite || (seite === "rechts" || seite === "links" ? seite : "");
       var znaWas = znaEintrag.briefSatz || znaEintrag.titel;
-      var znaHin = znaHinweis.trim();
       return znaAnrede + "\n"
         + "nach der heutigen Vorstellung in unserer Notaufnahme mit " + znaWas
         + (znaS ? " " + znaS : "")
         + " begleitet Sie die kostenlose Patienten-App Fuss-Track in den nächsten Wochen Schritt für Schritt: "
         + "Belastung, Übungen, Warnzeichen und wann eine Wiedervorstellung nötig ist."
-        + (znaHin ? " " + znaHin + (/[.!?]$/.test(znaHin) ? "" : ".") : "")
+        // Der Nicht-OP-Begleiter rechnet die Stufe aus dem Unfalltag, den die
+        // App beim ersten Oeffnen abfragt — deshalb hier der Hinweis darauf.
+        + " Geben Sie beim ersten Öffnen den Tag der Verletzung an, dann richtet sich der Plan danach."
         + " Scannen Sie dazu den Code oder geben Sie die Adresse im Browser ein; "
         + "die App ist kostenlos, werbefrei und ohne Konto nutzbar."
         + "\n\n" + QR_LABEL + znaEintrag.id;
@@ -3402,7 +3402,7 @@ var _s = useState, _m = useMemo;
     var rawOut = p.join("");
     // Schutzschicht: falls trotz aller Defaults das Wort "undefined" als String entsteht, kosmetisch ersetzen
     return briefSauber(rawOut.replace(/\bundefined\b/g, "___"));
-  }, [kontrolleMode, kv2Volltext, znaMode, znaEintrag, znaSeite, znaHinweis, gender, begleitung, seite, alter, diagnosen, coalitio, coalitioVar, opMethode, opMods, opEmpfohlen, therapieversuch, amicSpongiosa, opZusatz, sbTeilamp, sbTeilampHoehe, scEfas, scEfasSport, scFaos, scVas, oclZyste, oclLok, oclLaenge, oclBreite, oclTiefe, dauer, dauerEinheit, haeufigkeit, belastung, leidensdruck, beruf, aktivitaet, sportEingeschr, vorOPs, stnText, konservBisher, risiken, freitextRisiko, befState, befInputs, availBef, freitextUnters, bilder, freitextAbschluss, dd, dd2, dem, sich, meMode, meBriefRegion, meBriefImpl, meBriefZusatz, meBriefDauer, meBriefDauerEinheit, meBriefOS, meBriefBeschwerden, meBriefBefund, kontrolleMode, kontrolleType, pfad, endoDiag, endoSep, endoUni, endoBmi, nurDiagnostik, wd, wdNeuroFrage, wdMrtRegion, wdCtRegion, qrShow, qr, aufActive, diagActive, availSono, sonoState, sonoText, sonoDatum, sonoFrei]);
+  }, [kontrolleMode, kv2Volltext, znaMode, znaEintrag, znaSeite, gender, begleitung, seite, alter, diagnosen, coalitio, coalitioVar, opMethode, opMods, opEmpfohlen, therapieversuch, amicSpongiosa, opZusatz, sbTeilamp, sbTeilampHoehe, scEfas, scEfasSport, scFaos, scVas, oclZyste, oclLok, oclLaenge, oclBreite, oclTiefe, dauer, dauerEinheit, haeufigkeit, belastung, leidensdruck, beruf, aktivitaet, sportEingeschr, vorOPs, stnText, konservBisher, risiken, freitextRisiko, befState, befInputs, availBef, freitextUnters, bilder, freitextAbschluss, dd, dd2, dem, sich, meMode, meBriefRegion, meBriefImpl, meBriefZusatz, meBriefDauer, meBriefDauerEinheit, meBriefOS, meBriefBeschwerden, meBriefBefund, kontrolleMode, kontrolleType, pfad, endoDiag, endoSep, endoUni, endoBmi, nurDiagnostik, wd, wdNeuroFrage, wdMrtRegion, wdCtRegion, qrShow, qr, aufActive, diagActive, availSono, sonoState, sonoText, sonoDatum, sonoFrei]);
 
   function showToast(m) { setToast(m); setTimeout(function() { setToast(""); }, 2500); }
   // Die aktiven Codes mit ihrer Feld-Beschriftung im Brief. Die Rich-Text-Kopie
@@ -3528,7 +3528,7 @@ var _s = useState, _m = useMemo;
     setShowPv(false);
     setMeMode(false); setMeBriefRegion(""); setMeBriefImpl(""); setMeBriefZusatz("");
     setKontrolleMode(false); setKontrolleType("");
-    setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setZnaHinweis("");
+    setZnaMode(false); setZnaZiel(""); setZnaSeite("");
     setMeBriefDauer(""); setMeBriefDauerEinheit("Monaten"); setMeBriefOS("");
     setMeBriefBeschwerden(""); setMeBriefBefund("");
     setPfad("fuss"); setEndoDiag(""); setEndoSep(""); setEndoUni(""); setEndoHoehe(""); setEndoGewicht("");
@@ -3620,13 +3620,6 @@ var _s = useState, _m = useMemo;
             <span style={{fontSize:10,color:"#718096",fontWeight:700}}>SEITE</span>
             <div style={GB(znaSeite === "links")} onClick={function(){ setZnaSeite(znaSeite === "links" ? "" : "links"); }}>links</div>
             <div style={GB(znaSeite === "rechts")} onClick={function(){ setZnaSeite(znaSeite === "rechts" ? "" : "rechts"); }}>rechts</div>
-          </div>
-
-          <div style={{marginTop:8}}>
-            <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>HINWEIS FÜR DEN PATIENTEN (optional)</div>
-            <input value={znaHinweis} onChange={function(e){ setZnaHinweis(e.target.value); }}
-                   placeholder="z. B. Teilbelastung in der Orthese für zwei Wochen"
-                   style={{width:"100%",padding:"6px 8px",border:"1px solid rgba(0,0,0,.15)",borderRadius:6,fontSize:11,fontFamily:"inherit"}}/>
           </div>
         </div>}
 
@@ -3869,8 +3862,8 @@ var _s = useState, _m = useMemo;
 
         {/* Scores. Das Werkzeug rechnet nichts aus, es nimmt den erhobenen
             Wert entgegen und schreibt ihn in den Brief. Leere Felder erscheinen
-            dort nicht. */}
-        <div style={{ marginTop: 10 }}>
+            dort nicht. Im ZNA-Kurzbrief entfallen sie wie Diagnose und Befund. */}
+        {!znaMode && <div style={{ marginTop: 10 }}>
           <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 4 }}>SCORES (nur Erhobenes wird gedruckt)</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {[["EFAS","/24",scEfas,setScEfas],["EFAS Sport","/16",scEfasSport,setScEfasSport],
@@ -3882,7 +3875,7 @@ var _s = useState, _m = useMemo;
               </div>;
             })}
           </div>
-        </div>
+        </div>}
 
         {/* ERLÖSSIMULATION */}
         {opMethode.length>0&&<div data-tour="sb-erloes" style={{marginTop:10,border:"2px solid #006B6F",borderRadius:10,overflow:"hidden"}}>
