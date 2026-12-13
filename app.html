@@ -3150,18 +3150,12 @@ var _s = useState, _m = useMemo;
       if (leidensdruck) elines.push("Der Leidensdruck ist " + (leidensdruck === "hoch" ? "hoch" : leidensdruck === "mittel" ? "mittelgradig" : "niedrig") + ".");
       if (konservBisher) elines.push("Konservativ wurden bisher folgende Maßnahmen durchgeführt: " + konservBisher + ".");
 
-      // Risikofaktoren. Was die EKIT-Karte als modifizierbaren Risikofaktor
-      // fuehrt, steht dort — hier wuerde es sonst ein zweites Mal erscheinen.
-      var risikenBrief = risiken;
-      if (ekitGelenk) {
-        var ekitQuellen = (ekitGelenk.risikofaktoren || [])
-          .filter(function(r){ return r.quelle && r.quelle.indexOf("risiken:") === 0; })
-          .map(function(r){ return r.quelle.slice(8); });
-        risikenBrief = risiken.filter(function(x){ return ekitQuellen.indexOf(x) < 0; });
-      }
-      if (risikenBrief.length > 0 || freitextRisiko) {
+      // Risikofaktoren. Der Satz bleibt vollstaendig; die aus den Risiko-Haken
+      // gespeisten EKIT-Faktoren (Nikotin, Diabetes, Rheuma) bleiben dafuer aus
+      // der EKIT-Aufzaehlung weiter unten heraus, damit nichts doppelt steht.
+      if (risiken.length > 0 || freitextRisiko) {
         elines.push("");
-        elines.push("Es bestehen folgende Risikofaktoren: " + risikenBrief.join(", ") + "." + (freitextRisiko ? " " + freitextRisiko : ""));
+        elines.push("Es bestehen folgende Risikofaktoren: " + risiken.join(", ") + "." + (freitextRisiko ? " " + freitextRisiko : ""));
       }
 
       // Klinische Untersuchung
@@ -3271,7 +3265,11 @@ var _s = useState, _m = useMemo;
                      .map(function(x){ return x.brief; });
           elines.push(ekitText(nk.brief, {liste: ekitAufzaehlung(nn)}));
         }
-        var rfAn = (ekitGelenk.risikofaktoren || []).filter(ekitRisikoAn);
+        // Ohne die aus den Risiko-Haken gespeisten Faktoren: die stehen schon
+        // im Risikofaktoren-Satz und erschienen hier ein zweites Mal.
+        var rfAn = (ekitGelenk.risikofaktoren || []).filter(function(r){
+          return ekitRisikoAn(r) && !(r.quelle && r.quelle.indexOf("risiken:") === 0);
+        });
         if (rfAn.length) {
           var rfTexte = rfAn.map(function(r){
             var t = (r.id === "diabetes" && !ekitHba1c && r.briefOhneWert) ? r.briefOhneWert : r.brief;
@@ -3802,9 +3800,10 @@ var _s = useState, _m = useMemo;
         <div style={{ marginBottom: 8 }}>
           <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>FACHRICHTUNG</div>
           <div style={row}>
-            {/* Fachrichtung und Alternative Anlaesse sind EINE Auswahl: der
-                Fuss-Chip ist nur aktiv, solange kein Sonder-Flow laeuft, und
-                fuehrt aus jedem von ihnen zurueck. Diagnosen bleiben stehen. */}
+            {/* Fachrichtung und Alternative Anlaesse sind EINE Auswahl und stehen
+                daher in einer Zeile: der Fuss-Chip ist nur aktiv, solange kein
+                Sonder-Flow laeuft, und fuehrt aus jedem von ihnen zurueck.
+                Diagnosen bleiben dabei stehen. */}
             <div style={GB(pfad === "fuss" && !meMode && !kontrolleMode && !znaMode)} onClick={function() {
               setPfad("fuss"); setEndoDiag(""); setEndoSep(""); setEndoUni("");
               setMeMode(false); setMeBriefRegion(""); setMeBriefImpl(""); setMeBriefZusatz("");
@@ -3814,24 +3813,20 @@ var _s = useState, _m = useMemo;
             {ENDO_AKTIV_SB
               ? <div style={GB(pfad === "endo")} onClick={function() { setPfad("endo"); setDiagnosen([]); setMeMode(false); setKontrolleMode(false); setKontrolleType(""); setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setOpMethode([]); }}>🦿 Endoprothetik</div>
               : <div style={stillgelegt(GB(false))} title="Endoprothetik ist noch nicht freigegeben." aria-disabled="true">🦿 Endoprothetik</div>}
+            <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:meMode?"2px solid #E65100":"1px dashed rgba(230,81,0,.4)",background:meMode?"rgba(230,81,0,.12)":"rgba(230,81,0,.02)",color:meMode?"#E65100":"#BF360C",fontWeight:600,userSelect:"none"}} onClick={function(){if(meMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setMeMode(true);setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
+            <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:kontrolleMode?"2px solid #00897B":"1px dashed rgba(0,107,111,.4)",background:kontrolleMode?"rgba(0,107,111,.12)":"rgba(0,107,111,.02)",color:kontrolleMode?"#006B6F":"#006B6F",fontWeight:600,userSelect:"none"}} onClick={function(){if(kontrolleMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setKontrolleMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
+            <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:znaMode?"2px solid #00695C":"1px dashed rgba(0,105,92,.4)",background:znaMode?"rgba(0,105,92,.12)":"rgba(0,105,92,.02)",color:"#00695C",fontWeight:600,userSelect:"none"}} onClick={function(){if(znaMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setZnaMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}>🚑 ZNA{znaMode?" (aktiv)":""}</div>
           </div>
         </div>
-        {pfad === "endo" && <div style={{ marginTop: 6, padding: "6px 10px", background: "rgba(255,193,7,.08)", border: "1px solid rgba(255,193,7,.3)", borderRadius: 6, fontSize: 10, color: "#BF360C", marginBottom: 8 }}>
-          ⚠ <strong>Endo-Pfad im Aufbau (Iteration 1):</strong> Diagnose-Auswahl + BMI funktionsfähig. Klinische Untersuchung, Bildgebung, Therapie und Erlös-Simulation folgen in Iteration 2 + 3.
-        </div>}
-        {pfad === "fuss" && <>
-        {/* Sonder-Flows stehen ueber den Diagnosen und tragen eine eigene
-            Ueberschrift. Zwischen Ueberschrift und Raster gestellt wirkten sie
-            wie zwei Diagnosen unter vielen. */}
-        <div style={LM.sekt}>Alternative Anlässe</div>
-        <div style={{marginBottom:6, display:"flex", gap:8, flexWrap:"wrap"}}>
-          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:meMode?"2px solid #E65100":"1px dashed rgba(230,81,0,.4)",background:meMode?"rgba(230,81,0,.12)":"rgba(230,81,0,.02)",color:meMode?"#E65100":"#BF360C",fontWeight:600,userSelect:"none"}} onClick={function(){if(meMode)return;setPfad("fuss");setMeMode(true);setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
-          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:kontrolleMode?"2px solid #00897B":"1px dashed rgba(0,107,111,.4)",background:kontrolleMode?"rgba(0,107,111,.12)":"rgba(0,107,111,.02)",color:kontrolleMode?"#006B6F":"#006B6F",fontWeight:600,userSelect:"none"}} onClick={function(){if(kontrolleMode)return;setPfad("fuss");setKontrolleMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
-          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:znaMode?"2px solid #00695C":"1px dashed rgba(0,105,92,.4)",background:znaMode?"rgba(0,105,92,.12)":"rgba(0,105,92,.02)",color:"#00695C",fontWeight:600,userSelect:"none"}} onClick={function(){if(znaMode)return;setPfad("fuss");setZnaMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}>🚑 ZNA{znaMode?" (aktiv)":""}</div>
+        {(meMode || kontrolleMode || znaMode) && <div style={{marginBottom:6, display:"flex", gap:8, flexWrap:"wrap"}}>
           {meMode&&<span style={{fontSize:10,color:"#BF360C",alignSelf:"center",fontStyle:"italic"}}>Diagnose „Störendes Implantat" wird automatisch gesetzt.</span>}
           {kontrolleMode&&<span style={{fontSize:10,color:"#006B6F",alignSelf:"center",fontStyle:"italic"}}>Schlanker Kontroll-Brief – Diagnose/Anamnese/Untersuchung entfallen.</span>}
           {znaMode&&<span style={{fontSize:10,color:"#00695C",alignSelf:"center",fontStyle:"italic"}}>Kurzbrief für die Notaufnahme: Diagnose, Anamnese und Untersuchung entfallen, Begleiter-Code wird eingefügt.</span>}
-        </div>
+        </div>}
+        {pfad === "endo" && <div style={{ marginTop: 6, padding: "6px 10px", background: "rgba(255,193,7,.08)", border: "1px solid rgba(255,193,7,.3)", borderRadius: 6, fontSize: 10, color: "#BF360C", marginBottom: 8 }}>
+          ⚠ <strong>Endo-Pfad im Aufbau</strong>
+        </div>}
+        {pfad === "fuss" && <>
         {znaMode&&<div style={{marginBottom:6, padding:"8px 10px", background:"rgba(0,107,111,.04)", border:"1px solid rgba(0,107,111,.2)", borderRadius:6}}>
           <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:4}}>BEGLEITER</div>
           {znaBegleiter.length === 0
