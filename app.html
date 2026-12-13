@@ -258,6 +258,9 @@ window.TOOLBOX_AUTH = {
     if(!window._MATSATZ) window._MATSATZ = {};
     window._KURZLINKS=(D.kurzlinks&&D.kurzlinks.ZIELE)||null;
     window._DATA=D;
+    // Die Bausteine koennen vor den Daten eingetroffen sein (ladePreise laeuft
+    // parallel zum Download) — dann greifen sie erst hier.
+    if (window.textbausteineAnwenden) window.textbausteineAnwenden();
     domReady.then(function(){
       var s=document.getElementById("app-src");
       s.setAttribute("type","text/babel");
@@ -575,6 +578,25 @@ window.TOOLBOX_AUTH = {
     if (window._onPreiseGeladen) { try { window._onPreiseGeladen(); } catch(e){} }
     window._KONTO_HORCHER.slice().forEach(function(fn){ try { fn(); } catch(e){} });
   };
+  // Eigene Textbausteine ueber die Originale legen. T wird dabei MUTIERT, nicht
+  // ersetzt — alle T.<schluessel>-Zugriffe im Bericht bleiben damit unveraendert.
+  // Beim ersten Aufruf wird der Originalstand in _T_ORIG gesichert.
+  window.textbausteineAnwenden = function(){
+    var T0 = window._DATA && window._DATA.optexte && window._DATA.optexte.T;
+    if (!T0) return;                                   // Daten noch nicht da
+    if (!window._T_ORIG) window._T_ORIG = Object.assign({}, T0);
+    var orig = window._T_ORIG, eigene = window._TEXTBAUSTEINE || {};
+    Object.keys(orig).forEach(function(k){ T0[k] = orig[k]; });
+    Object.keys(eigene).forEach(function(k){
+      var z = eigene[k];
+      if (z && z.art === "ersatz" && (k in orig) && typeof z.text === "string") T0[k] = z.text;
+    });
+    // Zaehler fuer die Memo-Abhaengigkeit des Berichtstextes: T wird mutiert,
+    // die uebrigen Abhaengigkeiten aendern sich dabei nicht.
+    window._TB_REV = (window._TB_REV || 0) + 1;
+  };
+  function textbausteineAnwenden(){ return window.textbausteineAnwenden(); }
+
   function ladePreise(client, zweiterVersuch){
     window._SB = client;
     // Rundgang-Merker laufen unabhaengig von den Preisen: ein Preisfehler darf
@@ -592,11 +614,12 @@ window.TOOLBOX_AUTH = {
     if (window._onPreiseGeladen) window._onPreiseGeladen();
     return Promise.all([
       client.from("implantatpreise").select("*"),
-      client.from("materialsatz").select("*")
+      client.from("materialsatz").select("*"),
+      client.from("nutzer_textbausteine").select("*")
     ]).then(function(res){
       // supabase-js wirft bei 401 nicht, sondern liefert {data:null, error}.
       // Ohne diese Pruefung wird ein abgelehnter Abruf zu einer leeren Liste.
-      var fehler = (res[0] && res[0].error) || (res[1] && res[1].error);
+      var fehler = (res[0] && res[0].error) || (res[1] && res[1].error) || (res[2] && res[2].error);
       if (fehler) throw fehler;
       var pr = {}, ms = {};
       (res[0].data || []).forEach(function(r){
@@ -611,8 +634,12 @@ window.TOOLBOX_AUTH = {
       });
       Object.keys(ms).forEach(function(e){ Object.keys(ms[e]).forEach(function(v){
         ms[e][v].sort(function(a,b){ return a._sort - b._sort; }); }); });
+      var tb = {};
+      (res[2].data || []).forEach(function(r){ tb[r.schluessel] = r; });
       window._PREISE = pr;
       window._MATSATZ = ms;
+      window._TEXTBAUSTEINE = tb;
+      textbausteineAnwenden();
       window._KONTO_STATUS = "ok";
       geisterEntfernen(client, pr);
       window._kontoGeaendert();
@@ -624,6 +651,10 @@ window.TOOLBOX_AUTH = {
         });
       }
       window._PREISE = {}; window._MATSATZ = {};
+      // Ohne eigene Bausteine gilt der Originaltext — nicht der zuletzt
+      // geladene Stand, sonst haenge der Bericht von der Reihenfolge ab.
+      window._TEXTBAUSTEINE = {};
+      textbausteineAnwenden();
       window._KONTO_STATUS = "fehler";
       window._KONTO_FEHLER = (e && e.message) ? e.message : String(e);
       console.warn("Preise konnten nicht geladen werden:", window._KONTO_FEHLER);
@@ -917,9 +948,9 @@ function KontoSperre(props){
       border:"1px solid "+(laedt?"#D6E2E3":"#E0A800"),
       background:laedt?"#FAFAF7":"#FBF3DF", color:laedt?"#5C6660":"#8A5A00"}}>
     {laedt
-      ? "Ihre Preisliste wird geladen … Materialkosten und Deckungsbeitrag erscheinen, sobald die Daten vollständig sind."
-      : <span><strong>Ihre Preisliste konnte nicht geladen werden</strong> — bitte neu laden oder neu anmelden.
-          Es werden bewusst keine Zahlen angezeigt, solange die Daten unvollständig sind.</span>}
+      ? (props.ladeText || "Ihre Preisliste wird geladen … Materialkosten und Deckungsbeitrag erscheinen, sobald die Daten vollständig sind.")
+      : (props.fehlerText || <span><strong>Ihre Preisliste konnte nicht geladen werden</strong> — bitte neu laden oder neu anmelden.
+          Es werden bewusst keine Zahlen angezeigt, solange die Daten unvollständig sind.</span>)}
   </div>;
 }
 
@@ -4571,6 +4602,411 @@ var _s = useState, _m = useMemo;
 // ============================================================
 const T = window._DATA.optexte.T;
 
+// ============================================================
+// MEINE TEXTBAUSTEINE
+// Eigene Fassungen der OP-Berichtstexte, je Konto in Supabase
+// (nutzer_textbausteine, RLS). textbausteineAnwenden() legt sie beim Laden
+// ueber die Originale; der Bericht liest weiter T.<schluessel>. Kodes,
+// Fallsteuerung und Kopie bleiben unberuehrt.
+// BAUSTEIN_INDEX ordnet jeden Schluessel aus T dem Chip zu, der ihn einfuegt;
+// er wandert spaeter nach optexte.json.
+// ============================================================
+var BAUSTEIN_INDEX = [
+  { sektion: "Vorfuß", eintraege: [
+    { key: "chevron", titel: "Chevron-Osteotomie" },
+    { key: "akin", titel: "Chevron / MTP-I-Arthrodese: + Akin" },
+    { key: "rebalancing", titel: "Chevron / Lapidus / Scarf: Rebalancing" },
+    { key: "ahl_transfer", titel: "AHL-Transfer (Zusatz)" },
+    { key: "ahl_transfer_ende", titel: "AHL-Transfer: Abschluss (Zusatz)" },
+    { key: "lapidus", titel: "Lapidus-Arthrodese" },
+    { key: "subcapitale", titel: "Lapidus: + Subcap." },
+    { key: "akin_lapidus", titel: "Lapidus: + Akin" },
+    { key: "lapidus_spongiosa", titel: "Lapidus: Spongiosaplastik (Zusatz)" },
+    { key: "scarf", titel: "Scarf / Mehrdim. OT" },
+    { key: "mtp1_arthrodese", titel: "MTP-I-Arthrodese" },
+    { key: "hoffmann_tillmann", titel: "MTP-I-Arthrodese: Hoffmann-Tillmann" },
+    { key: "cheilektomie", titel: "Cheilektomie" },
+    { key: "exostose", titel: "Exostose-Abtragung" },
+    { key: "morton_neurom", titel: "Morton-Neurom: erster Zwischenraum" },
+    { key: "morton_neurom_weiterer", titel: "Morton-Neurom: weiterer Zwischenraum" },
+    { key: "weil", titel: "Weil-Osteotomie (Metatarsale)" },
+  ] },
+  { sektion: "Mittelfuß", eintraege: [
+    { key: "cotton_ot_autolog", titel: "Cotton-Osteotomie: autologer Knochen" },
+    { key: "cotton_ot_allogen", titel: "Cotton-Osteotomie: allogener Knochen" },
+    { key: "tmt1_arthrodese", titel: "TMT-Arthrodese: TMT 1" },
+    { key: "tmt23_arthrodese", titel: "TMT-Arthrodese: TMT 2–3" },
+    { key: "tmt123_arthrodese", titel: "TMT-Arthrodese: TMT 1–3" },
+    { key: "tmt_arthrodese_2", titel: "TMT-Arthrodese: TMT 2" },
+    { key: "tmt_arthrodese", titel: "TMT-Arthrodese: übrige Kombinationen" },
+  ] },
+  { sektion: "Rückfuß", eintraege: [
+    { key: "haglund_mini", titel: "Calcaneoplastie" },
+    { key: "haglund", titel: "Haglund + AS-Split/Refix" },
+    { key: "haglund_bursektomie", titel: "Haglund: Bursektomie (Zusatz)" },
+    { key: "mdo_mini", titel: "MDO minimalinvasiv" },
+    { key: "mdo_offen", titel: "MDO offen" },
+    { key: "mdo_fdl", titel: "MDO: + FDL-Transfer" },
+    { key: "arthrorise_bds", titel: "Arthrorise: beidseitig" },
+    { key: "arthrorise_einseitig", titel: "Arthrorise: einseitig" },
+    { key: "subtalar", titel: "Arthrodese Subtalar" },
+    { key: "tn_arthrodese", titel: "TN-Arthrodese" },
+    { key: "double_arthrodese", titel: "Double-Arthrodese" },
+    { key: "triple_arthrodese", titel: "Triple-Arthrodese" },
+    { key: "lambrinudi", titel: "Lambrinudi-Arthrodese" },
+    { key: "coal_lcot", titel: "LCOT (Verlängerung) · Coalitio: + LCOT" },
+    { key: "dwyer", titel: "Dwyer-Osteotomie" },
+    { key: "dwyer_steindler", titel: "Dwyer: + Steindler" },
+    { key: "dwyer_elev_mt1", titel: "Dwyer: + Elev. MT I" },
+    { key: "dwyer_jones", titel: "Dwyer: + Jones Transfer" },
+    { key: "dwyer_peroneal", titel: "Dwyer: + Peronealsehnentransfer" },
+    { key: "os_tib_ext", titel: "Resektion Os Tib Ext" },
+    { key: "peroneal_naht", titel: "Peronealsehnen: Naht Brevis / Longus" },
+    { key: "peroneal_tenodese", titel: "Peronealsehnen: Tenodese" },
+    { key: "peroneal_luxation", titel: "Peronealsehnen: Luxation" },
+    { key: "peroneal_lux_naht_ja", titel: "Peronealsehnen-Luxation: + Naht der Sehne" },
+    { key: "peroneal_lux_naht_nein", titel: "Peronealsehnen-Luxation: ohne Naht der Sehne" },
+    { key: "peroneal_lux_rinne_ja", titel: "Peronealsehnen-Luxation: + Rinnenvertiefung" },
+    { key: "peroneal_lux_rinne_nein", titel: "Peronealsehnen-Luxation: ohne Rinnenvertiefung" },
+    { key: "peroneal_lux_quartus", titel: "Peronealsehnen-Luxation: + Peroneus quartus" },
+    { key: "peroneal_lux_retinaculum", titel: "Peronealsehnen-Luxation: Retinaculum-Rekonstruktion" },
+    { key: "fhl_transfer", titel: "FHL-Transfer" },
+    { key: "as_naht_offen", titel: "Achillessehnennaht (offen)" },
+    { key: "as_tendoskopie", titel: "AS-Tendoskopie" },
+    { key: "as_debridement", titel: "AS-Débridement (Tendinose)" },
+    { key: "supramal_wedge", titel: "Supramalleolare OT: Open / Closed Wedge" },
+    { key: "supramal_dome", titel: "Supramalleolare OT: Dome-Osteotomie" },
+    { key: "supramal_zusatz_fibula_ot", titel: "Supramalleolare OT: + Fibula-Verkürzungsosteotomie" },
+    { key: "supramal_zusatz_brostrom", titel: "Supramalleolare OT: + Laterale Stabilisierung" },
+    { key: "coal_tc", titel: "Coalitio: Talocalcaneare" },
+    { key: "coal_cn", titel: "Coalitio: Calcaneo-Naviculare" },
+    { key: "coal_fascie", titel: "Coalitio: + Fascienflap Unterschenkel" },
+    { key: "coal_wachs", titel: "Coalitio: Deckung mit Knochenwachs" },
+  ] },
+  { sektion: "Oberes Sprunggelenk", eintraege: [
+    { key: "ask_vorher_brostrom", titel: "Brostrom-Gould: + ASK vorher" },
+    { key: "brostrom", titel: "Brostrom-Gould" },
+    { key: "amic", titel: "AMIC-Talus" },
+    { key: "amic_iko", titel: "AMIC-Talus: + Innenknöchelosteotomie" },
+    { key: "arthrodesenagel_retro", titel: "Arthrodesenagel (TTC)" },
+    { key: "tep_infinity_standard", titel: "OSG-TEP Infinity: Standard" },
+    { key: "tep_infinity_prophecy", titel: "OSG-TEP Infinity: + Prophecy (CT-basiert)" },
+    { key: "tep_vantage_standard", titel: "OSG-TEP Vantage: Standard (kurviert)" },
+    { key: "tep_vantage_flatcut", titel: "OSG-TEP Vantage: Flat Cut" },
+    { key: "tep_inbone", titel: "OSG-TEP Inbone II" },
+    { key: "tep_brostrom", titel: "OSG-TEP: + Stabilisierung (Broström) (Zusatz)" },
+  ] },
+  { sektion: "Diabetischer Fuß / Infekt", eintraege: [
+    { key: "df_debridement", titel: "Debridement bei Ulkus und Infekt" },
+    { key: "df_zusatz_teilamputation", titel: "Debridement: + Teilamputation Knochen" },
+    { key: "df_zusatz_lavanox", titel: "Debridement: + Lavanox-Spülung" },
+    { key: "df_zusatz_vancomycin", titel: "Debridement: + Vancomycin lokal" },
+    { key: "df_zusatz_lasche", titel: "Debridement: + Drainage-Lasche" },
+    { key: "df_zusatz_vac", titel: "Debridement: + VAC-Auflage" },
+    { key: "df_amputation_tibia", titel: "Amputation proximale Tibia" },
+  ] },
+  { sektion: "Frakturen", eintraege: [
+    { key: "fraktur_fibula_einf", titel: "Weber B einfach (WSP) · Weber B/C Mehrfragment" },
+  ] },
+  { sektion: "Metallentfernung", eintraege: [
+    { key: "me_standard", titel: "Metallentfernung (Standard)" },
+    { key: "me_zusatz_788_00", titel: "ME-Zusatz: Resektion Exostose Os metatarsale I" },
+    { key: "me_zusatz_788_06", titel: "ME-Zusatz: Resektion Exostose Os metatarsale II–V" },
+    { key: "me_zusatz_859_2a", titel: "ME-Zusatz: Resektion eines Ganglions Fuß" },
+    { key: "me_zusatz_800_9n", titel: "ME-Zusatz: Zystenexstirpation Tarsalgelenk" },
+    { key: "me_zusatz_800_9p", titel: "ME-Zusatz: Zystenexstirpation Tarsometatarsalgelenk" },
+    { key: "me_zusatz_782_1u", titel: "ME-Zusatz: Partielle Resektion Tarsale" },
+    { key: "me_zusatz_782_at", titel: "ME-Zusatz: Partielle Resektion Calcaneus (Haglund-Exostose)" },
+    { key: "me_zusatz_859_1a", titel: "ME-Zusatz: Totale Resektion Schleimbeutel Fuß" },
+  ] },
+  { sektion: "Sonstiges", eintraege: [
+    { key: "duokopf", titel: "Unfallchirurgie: Duokopf (prox. Femur)" },
+    { key: "tfna", titel: "Unfallchirurgie: TFNA (prox. Femur)" },
+    { key: "radius_aptus", titel: "Unfallchirurgie: Radius distal (Platte)" },
+    { key: "radius_prox_einf", titel: "Unfallchirurgie: Radius proximal einfach" },
+    { key: "radius_prox_mehr", titel: "Unfallchirurgie: Radius proximal Mehrfragment" },
+    { key: "olekranon_einf", titel: "Unfallchirurgie: Olekranon einfach" },
+    { key: "olekranon_mehr", titel: "Unfallchirurgie: Olekranon Mehrfragment" },
+    { key: "olek_ose_zg", titel: "Unfallchirurgie: Olekranon — Zuggurtung" },
+    { key: "olek_ose_wsp", titel: "Unfallchirurgie: Olekranon — winkelstabile Platte" },
+    { key: "olek_ose_schr", titel: "Unfallchirurgie: Olekranon — Schraube" },
+    { key: "humerus_subcap_wsp", titel: "Unfallchirurgie: Humerus subcapital (winkelstab. Platte)" },
+    { key: "humerus_targon_nagel", titel: "Unfallchirurgie: Humerusschaft (Nagel)" },
+    { key: "klav_wsp", titel: "Unfallchirurgie: Klavikula (Platte)" },
+    { key: "as_naht", titel: "Achillessehnennaht — Datentext, zurzeit nicht eingefügt" },
+    { key: "arthrodese_osg", titel: "Arthrodese OSG — Datentext, zurzeit nicht eingefügt" },
+    { key: "ask_nano", titel: "ASK + Nanofrakturierung — Datentext, zurzeit nicht eingefügt" },
+    { key: "ask_vorher_amic", titel: "ASK vor AMIC — Datentext, zurzeit nicht eingefügt" },
+    { key: "tep_infinity_flatcut", titel: "OSG-TEP Infinity Flat Cut — Datentext, zurzeit nicht eingefügt" },
+    { key: "fasziotomie_offen", titel: "Plantarfasziotomie offen — Datentext, zurzeit nicht eingefügt" },
+    { key: "gastroc_pmgr", titel: "Gastrocnemius-Verlängerung PMGR — Datentext, zurzeit nicht eingefügt" },
+    { key: "gastroc_strayer", titel: "Gastrocnemius-Verlängerung Strayer — Datentext, zurzeit nicht eingefügt" },
+    { key: "me_stell", titel: "Metallentfernung Stellschraube — Datentext, zurzeit nicht eingefügt" },
+  ] },
+];
+var T_STAND = window._DATA.optexte.T_STAND || {};
+// Platzhalter, die der Zusammenbau ersetzt: §SEITE§ und {ZUSATZ:…}.
+var BAUSTEIN_MARKER = /§[A-Z_]+§|\{ZUSATZ:[a-z0-9_]+\}/g;
+// Bausteine, deren Absatzgliederung der Zusammenbau auseinandernimmt
+// (df_debridement wird am Anker "Beurteilung des Knochens:" geteilt).
+var DF_BAUSTEINE = ["df_debridement","df_zusatz_vac","df_zusatz_teilamputation","df_amputation_tibia"];
+var PATIENTENDATEN = [
+  { re: /\b\d{1,2}\.\d{1,2}\.(19|20)\d{2}\b/, was: "ein Datum mit Jahreszahl" },
+  { re: /\b\d{6,}\b/,                          was: "eine lange Zahlenfolge" },
+  { re: /\b(Herr|Frau)\s+[A-ZÄÖÜ][a-zäöüß]+/,  was: "eine Anrede mit Namen" }
+];
+function bausteinOriginal(k){
+  var o = window._T_ORIG;
+  return (o && typeof o[k] === "string") ? o[k] : (T[k] || "");
+}
+function bausteinEigen(k){
+  var e = (window._TEXTBAUSTEINE || {})[k];
+  return (e && e.art === "ersatz") ? e : null;
+}
+function markerListe(t){
+  var gefunden = String(t || "").match(BAUSTEIN_MARKER) || [];
+  return gefunden.filter(function(m, i, a){ return a.indexOf(m) === i; });
+}
+function bausteinUid(fn){
+  var u = window._KONTO_USER;
+  if (u) return Promise.resolve().then(function(){ return fn(u); });
+  return window._SB.auth.getUser().then(function(r){
+    var id = r && r.data && r.data.user && r.data.user.id;
+    if (!id) throw new Error("nicht angemeldet");
+    window._KONTO_USER = id;
+    return fn(id);
+  });
+}
+// Wie viele eigene Fassungen stecken im fertigen Bericht? Verglichen wird das
+// laengste markerfreie Stueck — die Marker sind im Bericht laengst ersetzt.
+function eigeneImBericht(bericht){
+  var eigene = window._TEXTBAUSTEINE || {}, n = 0;
+  if (!bericht) return 0;
+  Object.keys(eigene).forEach(function(k){
+    var z = eigene[k];
+    if (!z || z.art !== "ersatz" || typeof z.text !== "string") return;
+    var stuecke = z.text.split(BAUSTEIN_MARKER).map(function(x){ return x.trim(); })
+                        .sort(function(a,b){ return b.length - a.length; });
+    var probe = stuecke[0] || "";
+    if (probe.length >= 12 && bericht.indexOf(probe) >= 0) n++;
+  });
+  return n;
+}
+
+function MeineTextbausteine(){
+  const status = useKontoStatus();
+  const [q,setQ] = useState("");
+  const [sel,setSel] = useState(null);
+  const [text,setText] = useState("");
+  const [zeigeOrig,setZeigeOrig] = useState(false);
+  const [toast,setToast] = useState("");
+  const [tick,setTick] = useState(0);
+  const [speichert,setSpeichert] = useState(false);
+
+  function melde(m){ setToast(m); setTimeout(function(){ setToast(""); }, 2500); }
+  function oeffne(k){
+    setSel(k); setZeigeOrig(false);
+    var e = bausteinEigen(k);
+    setText(e ? e.text : bausteinOriginal(k));
+  }
+
+  const suche = q.trim().toLowerCase();
+  const gefiltert = BAUSTEIN_INDEX.map(function(sek){
+    var eintraege = suche
+      ? sek.eintraege.filter(function(e){
+          return e.titel.toLowerCase().indexOf(suche) >= 0 || e.key.toLowerCase().indexOf(suche) >= 0; })
+      : sek.eintraege;
+    return eintraege.length ? { sektion: sek.sektion, eintraege: eintraege } : null;
+  }).filter(Boolean);
+
+  const anzahlEigene = Object.keys(window._TEXTBAUSTEINE || {}).filter(function(k){
+    return bausteinEigen(k); }).length;
+
+  if (status !== "ok") return <div style={{padding:16}}>
+    <KontoSperre status={status}
+      ladeText="Ihre Textbausteine werden geladen … Der Editor erscheint, sobald die Daten vollständig sind."
+      fehlerText={<span><strong>Ihre Textbausteine konnten nicht geladen werden</strong> — bitte neu laden oder neu anmelden.
+        Im OP-Bericht gilt so lange der Originaltext.</span>}/>
+  </div>;
+
+  const orig = sel ? bausteinOriginal(sel) : "";
+  const fehlendeMarker = sel ? markerListe(orig).filter(function(m){ return text.indexOf(m) < 0; }) : [];
+  const alleMarker = sel ? markerListe(orig) : [];
+  const dfAbsatzFehler = (sel && DF_BAUSTEINE.indexOf(sel) >= 0)
+    ? (text.split("\n").length !== orig.split("\n").length) : false;
+  const dfAnkerFehlt = (sel === "df_debridement") && orig.indexOf("Beurteilung des Knochens:") >= 0
+    && text.indexOf("Beurteilung des Knochens:") < 0;
+  const eigeneFassung = sel ? bausteinEigen(sel) : null;
+  const titelVon = function(k){
+    var t = null;
+    BAUSTEIN_INDEX.forEach(function(s){ s.eintraege.forEach(function(e){ if(e.key===k) t = e.titel; }); });
+    return t || k;
+  };
+
+  function speichern(){
+    if (!sel) return;
+    var neu = text;
+    if (!neu.trim()) { melde("Leer nicht möglich — bitte Zurücksetzen benutzen"); return; }
+    if (neu.length > 6000) { melde("Zu lang — höchstens 6.000 Zeichen"); return; }
+    var pd = PATIENTENDATEN.filter(function(r){ return r.re.test(neu); });
+    if (pd.length) {
+      melde("Bitte keine Patientendaten in Textbausteine eintragen.");
+      return;
+    }
+    if (fehlendeMarker.length &&
+        !window.confirm("Im Text fehlen Platzhalter des Originals: " + fehlendeMarker.join(", ")
+          + "\n\nOhne sie bleiben die entsprechenden Angaben im Bericht leer. Trotzdem speichern?")) return;
+    setSpeichert(true);
+    bausteinUid(function(uid){
+      return window._SB.from("nutzer_textbausteine").upsert({
+        user_id: uid, schluessel: sel, art: "ersatz", sektion: sektionVon(sel),
+        titel: titelVon(sel), text: neu, original_stand: T_STAND[sel] || null,
+        aktualisiert: new Date().toISOString()
+      }, { onConflict: "user_id,schluessel" });
+    }).then(function(r){
+      if (r && r.error) throw r.error;
+      window._TEXTBAUSTEINE = window._TEXTBAUSTEINE || {};
+      window._TEXTBAUSTEINE[sel] = { schluessel: sel, art: "ersatz", text: neu,
+        original_stand: T_STAND[sel] || null, titel: titelVon(sel), sektion: sektionVon(sel) };
+      window.textbausteineAnwenden();
+      setTick(function(x){ return x + 1; });
+      melde("Gespeichert");
+    }).catch(function(e){
+      console.warn("Textbaustein konnte nicht gespeichert werden:", e && e.message ? e.message : e);
+      melde("Konnte nicht gespeichert werden");
+    }).then(function(){ setSpeichert(false); });
+  }
+
+  function zuruecksetzen(){
+    if (!sel || !eigeneFassung) return;
+    if (!window.confirm("Eigene Fassung verwerfen und wieder den Originaltext verwenden?")) return;
+    setSpeichert(true);
+    bausteinUid(function(uid){
+      return window._SB.from("nutzer_textbausteine").delete()
+        .eq("user_id", uid).eq("schluessel", sel);
+    }).then(function(r){
+      if (r && r.error) throw r.error;
+      if (window._TEXTBAUSTEINE) delete window._TEXTBAUSTEINE[sel];
+      window.textbausteineAnwenden();
+      setText(bausteinOriginal(sel));
+      setTick(function(x){ return x + 1; });
+      melde("Zurückgesetzt");
+    }).catch(function(e){
+      console.warn("Textbaustein konnte nicht zurückgesetzt werden:", e && e.message ? e.message : e);
+      melde("Konnte nicht zurückgesetzt werden");
+    }).then(function(){ setSpeichert(false); });
+  }
+
+  const marke = function(k){
+    var e = bausteinEigen(k);
+    if (!e) return <span style={{fontSize:10,color:"#718096"}}>Original</span>;
+    var alt = T_STAND[k] && e.original_stand && e.original_stand !== T_STAND[k];
+    return <span style={{fontSize:10,padding:"2px 7px",borderRadius:4,background:"#FBF3DF",
+      border:"1px solid #E0A800",color:"#8A5A00",whiteSpace:"nowrap"}}>
+      {alt ? "eigener Text · Original aktualisiert" : "eigener Text"}</span>;
+  };
+
+  return <div style={{padding:16}} data-tick={tick}>
+    <div style={{display:"flex",gap:8,marginBottom:14}}>
+      <input value={q} onChange={function(e){ setQ(e.target.value); }}
+        placeholder="Suche nach Titel oder Schlüssel …"
+        style={{flex:1,minWidth:0,padding:"8px 12px",borderRadius:6,border:"1px solid rgba(0,0,0,.12)",fontSize:12}}/>
+      {q && <div onClick={function(){ setQ(""); }} style={{padding:"8px 12px",borderRadius:6,
+        background:"rgba(0,0,0,.06)",fontSize:12,cursor:"pointer",color:"#718096"}}>✕</div>}
+    </div>
+
+    {gefiltert.length === 0 && <div style={{padding:20,textAlign:"center",color:"#718096",fontSize:13}}>
+      Keine Treffer für „{q}“</div>}
+
+    {gefiltert.map(function(sek){
+      return <div key={sek.sektion} style={{marginBottom:14}}>
+        <div style={{fontSize:11,fontWeight:700,color:"#718096",textTransform:"uppercase",
+          letterSpacing:1,margin:"10px 0 4px"}}>{sek.sektion}</div>
+        {sek.eintraege.map(function(e){
+          var offen = sel === e.key;
+          return <div key={e.key}>
+            <div onClick={function(){ offen ? setSel(null) : oeffne(e.key); }}
+              style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,
+                padding:"8px 10px",borderRadius:6,cursor:"pointer",
+                background:offen?"rgba(0,107,111,.06)":"transparent",
+                borderBottom:"1px solid rgba(0,0,0,.06)"}}>
+              <span style={{fontSize:12,color:"#2D3748"}}>{e.titel}</span>
+              {marke(e.key)}
+            </div>
+            {offen && <div style={{border:"1px solid rgba(0,107,111,.25)",borderRadius:8,
+              padding:12,margin:"6px 0 12px",background:"rgba(0,107,111,.03)"}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#006B6F",marginBottom:4}}>{e.titel}</div>
+              <div style={{fontSize:10,color:"#718096",marginBottom:8,lineHeight:1.5}}>
+                Gilt nur für Ihr Konto. Kodes und Fallsteuerung ändern sich dadurch nicht.
+                Keine Patientendaten eintragen.
+              </div>
+              <textarea value={text} onChange={function(ev){ setText(ev.target.value.slice(0,6000)); }}
+                rows={12} style={{width:"100%",padding:10,borderRadius:6,border:"1px solid rgba(0,0,0,.14)",
+                  fontSize:12,lineHeight:1.6,fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"}}/>
+              <div style={{fontSize:10,color:"#A0AEC0",textAlign:"right",marginTop:2}}>
+                {text.length} / 6.000 Zeichen</div>
+
+              {alleMarker.length > 0 && (fehlendeMarker.length === 0
+                ? <div style={{fontSize:10,marginTop:6,padding:"6px 8px",borderRadius:5,
+                    background:"rgba(0,137,123,.08)",border:"1px solid rgba(0,137,123,.3)",color:"#00695C"}}>
+                    Alle Platzhalter des Originals sind enthalten: {alleMarker.join(", ")}
+                  </div>
+                : <div style={{fontSize:10,marginTop:6,padding:"6px 8px",borderRadius:5,
+                    background:"#FBF3DF",border:"1px solid #E0A800",color:"#8A5A00"}}>
+                    Es fehlen Platzhalter des Originals: {fehlendeMarker.join(", ")} — die zugehörigen
+                    Angaben bleiben im Bericht dann leer.
+                  </div>)}
+
+              {(dfAbsatzFehler || dfAnkerFehlt) && <div style={{fontSize:10,marginTop:6,padding:"6px 8px",
+                borderRadius:5,background:"#FBF3DF",border:"1px solid #E0A800",color:"#8A5A00"}}>
+                {dfAbsatzFehler ? "Die Zahl der Absätze weicht vom Original ab (" + text.split("\n").length
+                  + " statt " + orig.split("\n").length + "). " : ""}
+                {dfAnkerFehlt ? "Der Satzanfang „Beurteilung des Knochens:“ fehlt. " : ""}
+                Der Bericht setzt die Zusätze dieses Bausteins anhand der Absätze ein.
+              </div>}
+
+              <div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:10}}>
+                <div onClick={speichert ? undefined : speichern}
+                  style={{padding:"6px 14px",borderRadius:6,background:speichert?"#A0AEC0":"#006B6F",
+                    color:"#F5F7FA",fontWeight:600,fontSize:11,cursor:speichert?"default":"pointer"}}>Speichern</div>
+                <div onClick={function(){ setZeigeOrig(!zeigeOrig); }}
+                  style={{padding:"6px 14px",borderRadius:6,border:"1px solid rgba(0,0,0,.12)",
+                    color:"#718096",fontSize:11,cursor:"pointer"}}>
+                  {zeigeOrig ? "Original ausblenden" : "Original anzeigen"}</div>
+                {eigeneFassung && <div onClick={speichert ? undefined : zuruecksetzen}
+                  style={{padding:"6px 14px",borderRadius:6,border:"1px solid rgba(198,40,40,.4)",
+                    color:"#C62828",fontSize:11,cursor:speichert?"default":"pointer"}}>Zurücksetzen</div>}
+              </div>
+
+              {zeigeOrig && <div style={{marginTop:10}}>
+                <div style={{fontSize:10,color:"#718096",marginBottom:3}}>Originaltext</div>
+                <textarea readOnly value={orig} rows={10} style={{width:"100%",padding:10,borderRadius:6,
+                  border:"1px solid rgba(0,0,0,.10)",background:"rgba(0,0,0,.03)",fontSize:11,
+                  lineHeight:1.6,color:"#5C6660"}}/>
+              </div>}
+            </div>}
+          </div>;
+        })}
+      </div>;
+    })}
+
+    <div style={{marginTop:16,paddingTop:10,borderTop:"1px solid rgba(0,0,0,.08)",
+      fontSize:10,color:"#A0AEC0",textAlign:"center"}}>
+      {anzahlEigene} {anzahlEigene === 1 ? "eigener Baustein" : "eigene Bausteine"}
+    </div>
+
+    {toast && <div style={{position:"fixed",bottom:20,left:"50%",transform:"translateX(-50%)",
+      background:"#2D3748",color:"#fff",padding:"10px 18px",borderRadius:8,fontSize:12,zIndex:9999}}>{toast}</div>}
+  </div>;
+}
+function sektionVon(k){
+  var s = "";
+  BAUSTEIN_INDEX.forEach(function(sek){
+    sek.eintraege.forEach(function(e){ if (e.key === k) s = sek.sektion; });
+  });
+  return s;
+}
+
 // Ordnungszahl des Intermetatarsalraumes fuer den Morton-Text ({IMR}).
 var IMR_ZAHL = {"23":"2.", "34":"3."};
 
@@ -5268,6 +5704,11 @@ function OPBerichtApp(props){
   // Ist ein ASK-Chip gewaehlt, braucht es den Schalter "+ ASK vorher" nicht —
   // es gaebe sonst zwei Wege zu demselben Arthroskopie-Absatz.
   const askChipDa=osgOp.includes("ask")||osgOp.includes("ask_nano");
+  // Zustand des Kontos fuer die Zeile "n eigene Bausteine in diesem Bericht".
+  const kontoSt=useKontoStatus();
+  // Stand der eigenen Textbausteine — haengt in den Abhaengigkeiten des
+  // Berichtstextes, weil T beim Anwenden mutiert und nicht ersetzt wird.
+  const tbStand=window._TB_REV||0;
   const hasTEP=!!tepType;
   const hasRF=rfOp.length>0;
   const hasMF=mfCotton||mfTmt.length>0;
@@ -6295,9 +6736,19 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   // Die folgenden Unter-Schalter fehlten hier: der Berichtstext wurde erst
   // neu gebaut, wenn zufaellig ein anderer Wert mitkippte. FDL-Transfer und
   // Cotton liessen sich so anklicken, ohne dass der Text erschien.
-  },[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,fxOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,fxSyndes,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width]);
+  },[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,fxOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,fxSyndes,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
 
   const canExport=gender&&side&&hasAny;
+  // Wie viele eigene Fassungen stehen im fertigen Bericht? Der Bericht selbst
+  // bleibt davon unberuehrt — keine Marken, keine Unterlegung.
+  const eigeneZahl=eigeneImBericht(fullText);
+  const eigeneZeile=(kontoSt==="fehler"||eigeneZahl>0)
+    ? <div style={{fontSize:11,color:kontoSt==="fehler"?"#8A5A00":"#718096",marginBottom:6}}>
+        {kontoSt==="fehler"
+          ? "Eigene Textbausteine nicht geladen, es gilt der Originaltext."
+          : eigeneZahl+(eigeneZahl===1?" eigener Baustein in diesem Bericht":" eigene Bausteine in diesem Bericht")}
+      </div>
+    : null;
   const showToast=m=>{setToast(m);setTimeout(()=>setToast(""),2500);};
   function obFallbackCopy(text){
     // Modern API: liefert plain text ohne HTML/CSS-Styles → in Word saubere Standard-Formatierung
@@ -7007,6 +7458,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             <div style={{padding:"6px 14px",border:"none",borderRadius:6,background:"#006B6F",color:"#F5F7FA",fontWeight:600,fontSize:11,cursor:"pointer"}} onClick={copy}>📋</div>
           </div>
         </div>
+        {eigeneZeile}
         <div style={{cursor:"pointer",fontSize:11,color:"#006B6F",marginBottom:6}} onClick={()=>setShowPv(!showPv)}>{showPv?"▼ Ausblenden":"▶ Anzeigen"}</div>
         {showPv&&<div style={{background:"transparent",border:"none",borderRadius:0,padding:"14px 0",fontFamily:"'Trebuchet MS',sans-serif",fontSize:"10pt",lineHeight:1.7,whiteSpace:"pre-wrap",color:"#2D3748",maxHeight:500,overflowY:"auto"}}>{fullText}</div>}
       </div>}
@@ -7719,6 +8171,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           <div style={{display:"flex",gap:4}}>
             <div style={{padding:"5px 10px",border:"none",borderRadius:5,background:"#006B6F",color:"#F5F7FA",fontWeight:600,fontSize:10,cursor:"pointer"}} onClick={copy}>📋 Kopieren</div>
           </div>
+        {eigeneZeile}
         </div>
         <div style={{background:"transparent",border:"none",borderRadius:0,padding:"14px 0",fontFamily:"'Trebuchet MS',sans-serif",fontSize:"10pt",lineHeight:1.7,whiteSpace:"pre-wrap",color:"#2D3748",overflowY:"auto",maxHeight:"calc(100vh - 180px)"}}>{fullText}</div>
         {erloesData&&<div style={{marginTop:10,fontSize:10,padding:10,background:"rgba(0,107,111,.04)",border:"1px solid rgba(0,107,111,.12)",borderRadius:6,color:"#006B6F",whiteSpace:"pre-line"}}><span style={{fontWeight:700}}>Fallsteuerung – {erloesData.label}</span>{"\n"}H-DRG: {erloesData.hdrg} | EBM: {erloesData.ebm}{"\n"}Gekürzt: {erloesData.kurz} | Volle DRG: {erloesData.drg}{"\n"}Codierziel: {erloesData.empf==="amb"&&erloesData.hdrg!=="—"?"Ambulant Hybrid-DRG":erloesData.empf==="amb"?"Ambulant EBM":"Stationär ≥2N volle DRG"}{erloesData.kodier?"\n"+erloesData.kodier:""}</div>}
@@ -7819,54 +8272,6 @@ function HDRGSearch(){
       Quellen ({META.jahr}): Hybrid-DRG: {META.hybrid} ({nf(COUNTS.hybrid)} OPS) · AOP: {META.aop} ({nf(COUNTS.aop)} OPS) · {META.kontext} ({nf(COUNTS.kontext)} OPS)<br/>
       {nf(COUNTS.gesamt)} eindeutige Codes · Regel: Hybrid-Vorrang; Kodes in beiden Katalogen tragen beide Marken
     </div>
-  </div>;
-}
-
-function OPManuale(){
-  const [q,setQ]=useState("");
-  const [openCat,setOpenCat]=useState({});
-  const togCat=k=>setOpenCat(p=>({...p,[k]:!p[k]}));
-
-  const MANUALE = window._DATA.referenz.MANUALE;
-
-  const BASE_URL="https://benjaminbreuer-85.github.io/Fu-zentrum-Sprechstunde/manuale/";
-
-  const filtered=q.trim()?MANUALE.map(function(cat){
-    var items=cat.items.filter(function(it){
-      var term=q.trim().toLowerCase();
-      return it.title.toLowerCase().includes(term)||it.desc.toLowerCase().includes(term)||cat.cat.toLowerCase().includes(term);
-    });
-    return items.length>0?{cat:cat.cat,items:items}:null;
-  }).filter(Boolean):MANUALE;
-
-  return <div style={{padding:16}}>
-    <div style={{display:"flex",gap:8,marginBottom:16}}>
-      <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Suche nach Titel, Implantat, Technik..." style={{flex:1,minWidth:0,padding:"8px 12px",borderRadius:6,border:"1px solid rgba(0,107,111,.3)",fontSize:12,background:"rgba(255,255,255,.95)"}}/>
-      {q&&<div onClick={()=>setQ("")} style={{padding:"8px 12px",borderRadius:6,background:"rgba(0,0,0,.06)",fontSize:12,cursor:"pointer",color:"#718096"}}>✕</div>}
-    </div>
-    {filtered.length===0&&<div style={{padding:20,textAlign:"center",color:"#718096"}}>
-      <div style={{fontSize:13}}>Keine Treffer für "{q}"</div>
-    </div>}
-    {filtered.map(function(cat){
-      var isOpen=openCat[cat.cat]===true;
-      return <LMGruppe key={cat.cat} titel={cat.cat} offen={isOpen} onToggle={function(){togCat(cat.cat);}}
-                info={cat.items.length+" "+(cat.items.length===1?"Dokument":"Dokumente")}>
-        {isOpen&&<div>
-          {cat.items.map(function(it,i){return <a key={i} href={it.url||BASE_URL+it.file} target="_blank" rel="noopener noreferrer" style={{display:"block",textDecoration:"none",padding:"10px 12px",marginBottom:4,borderRadius:6,border:"1px solid rgba(0,0,0,.08)",background:"rgba(255,255,255,.95)",transition:"all .15s",cursor:"pointer"}}
-            onMouseEnter={function(e){e.currentTarget.style.border="1px solid #006B6F";e.currentTarget.style.background="rgba(0,107,111,.04)";}}
-            onMouseLeave={function(e){e.currentTarget.style.border="1px solid rgba(0,0,0,.08)";e.currentTarget.style.background="rgba(255,255,255,.95)";}}>
-            <div style={{display:"flex",alignItems:"center",gap:8}}>
-              <span style={{fontSize:20}}>📄</span>
-              <div>
-                <div style={{fontSize:12,fontWeight:600,color:"#006B6F"}}>{it.title}</div>
-                <div style={{fontSize:10,color:"#718096",marginTop:2}}>{it.desc}</div>
-              </div>
-            </div>
-          </a>;})}
-        </div>}
-      </LMGruppe>;
-    })}
-    <div style={{marginTop:16,fontSize:10,color:"#A0AEC0",textAlign:"center"}}>PDFs werden direkt von GitHub/Google Drive geladen · Klick öffnet in eigenem Fenster</div>
   </div>;
 }
 
@@ -9674,9 +10079,9 @@ const RUNDGANG_SCHRITTE = [
   { ziele: ['[data-tour="preise"]'], titel: "Implantatpreise",
     text: "Ihre eigene Preisliste. Sie hinterlegen Einkaufspreise, ordnen sie den Eingriffen zu und sehen für jeden Eingriff den Deckungsbeitrag.",
     hinweis: "Diese Preise sind vertraulich und liegen ausschließlich in Ihrem Konto." },
-  { ziele: ['[data-tour="manuale"]','[data-tour="klassifikationen"]','[data-tour="roentgen"]','[data-tour="aufklaerung"]','[data-tour="hdrg"]'],
+  { ziele: ['[data-tour="klassifikationen"]','[data-tour="roentgen"]','[data-tour="aufklaerung"]','[data-tour="hdrg"]'],
     titel: "Zum Nachschlagen",
-    text: "Hier finden Sie die OP-Manuale, die Klassifikationen der Fußchirurgie, Röntgenaufnahmen mit ihren Messmethoden und fertige Aufklärungstexte. Die OPS-Code-Zuordnung beantwortet Fragen zu AOP und Hybrid-DRG." },
+    text: "Hier finden Sie die Klassifikationen der Fußchirurgie, Röntgenaufnahmen mit ihren Messmethoden und fertige Aufklärungstexte. Die OPS-Code-Zuordnung beantwortet Fragen zu AOP und Hybrid-DRG." },
   { titel: "Zurechtfinden", navBeispiel: true,
     text: "Sobald Sie ein Werkzeug geöffnet haben, führt Sie „← Menü“ einen Schritt zurück, das Haus bringt Sie sofort hierher. Über das Fragezeichen oben rechts starten Sie diesen Rundgang jederzeit erneut." },
   { titel: "Immer griffbereit", homescreen: true }
@@ -10027,6 +10432,22 @@ function selbsttestPruefen(D){
   Object.keys(UCM).forEach(function(k){ ref[UCM[k]] = true; });
   p.push({nr:"4a", art:"Hinweis", titel:"optexte.T ohne Verweis im Code", treffer:Object.keys(T).filter(function(k){ return !ref[k] && k.indexOf("me_zusatz_") !== 0; }).sort()});
   p.push({nr:"4b", art:"Fehler", titel:"Verweise auf optexte.T ohne Text", treffer:Object.keys(ref).filter(function(k){ return !(k in T); }).sort()});
+
+  // 16 (12.12.2026): Werkzeug "Meine Textbausteine" — jeder Baustein braucht
+  // einen Stand in T_STAND (fuer die Marke "Original aktualisiert") und einen
+  // Platz im BAUSTEIN_INDEX, sonst ist er im Werkzeug nicht zu finden.
+  var TST = OT.T_STAND || {}, p16 = [], imIndex = {};
+  (typeof BAUSTEIN_INDEX !== "undefined" ? BAUSTEIN_INDEX : []).forEach(function(sek){
+    (sek.eintraege || []).forEach(function(e){
+      imIndex[e.key] = true;
+      if (!(e.key in T)) p16.push(e.key + " → im BAUSTEIN_INDEX, aber nicht in optexte.T");
+    });
+  });
+  Object.keys(T).forEach(function(k){
+    if (!(k in TST)) p16.push(k + " → kein Eintrag in T_STAND");
+    if (!imIndex[k]) p16.push(k + " → kein Eintrag im BAUSTEIN_INDEX");
+  });
+  p.push({nr:"16", art:"Fehler", titel:"Textbausteine: optexte.T gegen T_STAND und BAUSTEIN_INDEX", treffer:p16.sort()});
 
   var p5 = [];
   Object.keys(T).forEach(function(k){ var v = T[k]; if (typeof v !== "string") return;
@@ -10491,12 +10912,12 @@ function LandingPage({onSelect, rundgangWunsch, onWunschVerbraucht}) {
           <div style={{fontSize:14,fontWeight:700,color:"#006B6F",marginBottom:3,lineHeight:1.2}}>OPS-Code Zuordnung</div>
           <div style={{fontSize:10,color:"#718096",lineHeight:1.4}}>H-DRG / AOP / Kontext prüfen</div>
         </div>
-        <div data-tour="manuale" onClick={()=>onSelect("manuale")} style={{cursor:"pointer",background:"#fff",border:"1px solid rgba(0,0,0,.08)",borderRadius:12,padding:"10px 10px",flex:"1 1 140px",maxWidth:200,textAlign:"center",boxShadow:"0 1px 3px rgba(0,0,0,.06)",transition:"all .2s"}}
+        <div data-tour="textbausteine" onClick={()=>onSelect("textbausteine")} style={{cursor:"pointer",background:"#fff",border:"1px solid rgba(0,0,0,.08)",borderRadius:12,padding:"10px 10px",flex:"1 1 140px",maxWidth:200,textAlign:"center",boxShadow:"0 1px 3px rgba(0,0,0,.06)",transition:"all .2s"}}
           onMouseEnter={e=>{e.currentTarget.style.border="1px solid #006B6F";e.currentTarget.style.boxShadow="0 4px 12px rgba(0,107,111,.12)"}}
           onMouseLeave={e=>{e.currentTarget.style.border="1px solid rgba(0,0,0,.08)";e.currentTarget.style.boxShadow="0 1px 3px rgba(0,0,0,.06)"}}>
-          <div style={{fontSize:32,marginBottom:4}}>📚</div>
-          <div style={{fontSize:14,fontWeight:700,color:"#006B6F",marginBottom:3,lineHeight:1.2}}>OP-Manuale</div>
-          <div style={{fontSize:10,color:"#718096",lineHeight:1.4}}>OP-Technik- & Implantat-PDFs</div>
+          <div style={{fontSize:32,marginBottom:4}}>✏️</div>
+          <div style={{fontSize:14,fontWeight:700,color:"#006B6F",marginBottom:3,lineHeight:1.2}}>Meine Textbausteine</div>
+          <div style={{fontSize:10,color:"#718096",lineHeight:1.4}}>Eigene Formulierungen für den OP-Bericht</div>
         </div>
         <div data-tour="klassifikationen" onClick={()=>onSelect("klassifikationen")} style={{cursor:"pointer",background:"#fff",border:"1px solid rgba(0,0,0,.08)",borderRadius:12,padding:"10px 10px",flex:"1 1 140px",maxWidth:200,boxShadow:"0 1px 3px rgba(0,0,0,.06)",transition:"all .2s",textAlign:"center"}}
           onMouseEnter={e=>{e.currentTarget.style.border="1px solid #006B6F";e.currentTarget.style.boxShadow="0 4px 12px rgba(0,107,111,.12)"}}
@@ -10624,15 +11045,15 @@ function App() {
   );
 
 
-  if (tool === "manuale") return (
+  if (tool === "textbausteine") return (
     <div>
-      <ToolKopfleiste titel="OP-Manuale" onHome={()=>wechselTool(null)} onEinstellungen={zurEinstellung}/>
+      <ToolKopfleiste titel="Meine Textbausteine" onHome={()=>wechselTool(null)} onEinstellungen={zurEinstellung}/>
       <div style={{fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",maxWidth:700,margin:"0 auto",padding:"20px 16px 40px"}}>
         <div style={{textAlign:"center",marginBottom:24}}>
-          <div style={{fontFamily:"'Source Serif 4',Georgia,serif",fontSize:22,fontWeight:700,color:"#006B6F"}}>📚 OP-Manuale</div>
+          <div style={{fontFamily:"'Source Serif 4',Georgia,serif",fontSize:22,fontWeight:700,color:"#006B6F"}}>✏️ Meine Textbausteine</div>
         </div>
         <div style={{background:"#fff",border:"1px solid rgba(0,0,0,.08)",borderRadius:14,boxShadow:"0 1px 3px rgba(0,0,0,.06)"}}>
-          <OPManuale/>
+          <MeineTextbausteine/>
         </div>
       </div>
     </div>
