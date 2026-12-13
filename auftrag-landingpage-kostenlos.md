@@ -26,6 +26,8 @@ Die Seite sagt heute, am Tag des Leipziger Vortrags, „Fuss-Track Clinic ersche
 
 8. **Kaufstrecke bleibt ruhend.** `VERKAUF_AKTIV` bleibt `false`, Kaufblock, Dankeansicht, Fehlerhinweis und Paddle-Skript bleiben unverändert; es wird weiterhin kein Paddle.js geladen. Im Kommentar Z. 778–779 („Umstellung auf Live …“) ergänzen: „Vor dem Livegang die Preiskarte (Punkt 1 des Auftrags vom 12.12.2026) und die FAQ wieder auf Verkaufsfassung bringen.“ Der Text „Bis zum offiziellen Verkaufsstart …“ (Z. 592, hidden) bleibt, er erscheint nur mit aktiver Kaufstrecke.
 
+9. **Nachtrag 12.12.2026, Block „OP-Anleitungen und Röntgenmessungen griffbereit“, Z. 478.** Die OP-Manuale entfallen in der App (Auftrag `auftrag-textbausteine-a.md`). Überschrift → „Röntgenmessungen griffbereit“; im Absatz darunter die Sätze zu OP-Anleitungen oder Hersteller-PDFs streichen, die Angabe „26 Messmethoden“ bleibt.
+
 ## Nichts anderes
 
 Hero-Überschrift, Werkzeugkasten-Abschnitte, Autorenbereich, Fußzeile, `app.html`, `nutzungsbedingungen.html`, `datenschutz.html` unverändert.
