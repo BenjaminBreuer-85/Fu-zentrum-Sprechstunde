@@ -2268,6 +2268,11 @@ var _s = useState, _m = useMemo;
   var mcs = _s(""), meBriefBefund = mcs[0], setMeBriefBefund = mcs[1];
   // Kontrolle-Modus (Sprechstundenbrief Fuß Sonder-Flow)
   var kms = _s(false), kontrolleMode = kms[0], setKontrolleMode = kms[1];
+  // ZNA-Kurzbrief: Begleiter-Code der Patienten-App statt Diagnose und Befund.
+  var zns = _s(false), znaMode = zns[0], setZnaMode = zns[1];
+  var zzs = _s(""), znaZiel = zzs[0], setZnaZiel = zzs[1];      // id aus kurzlinks.json
+  var zss = _s(""), znaSeite = zss[0], setZnaSeite = zss[1];
+  var zhs = _s(""), znaHinweis = zhs[0], setZnaHinweis = zhs[1];
   var kts = _s(""), kontrolleType = kts[0], setKontrolleType = kts[1];
   // Verlaufsdokumentation: Anlass, OP-Datum, Bausteinauswahl, Platzhalterwerte.
   // Die Auswahl liegt flach als {"<Gruppe>/<id>": true}, weil dieselbe id in
@@ -2389,7 +2394,18 @@ var _s = useState, _m = useMemo;
   }, [aufVarianten]);
 
   // Der eine Code: Ziel, Kurzadresse und Beschriftung in einem Stueck.
+  // Nicht-OP-Begleiter der Patienten-App. Reihenfolge wie in kurzlinks.json;
+  // fehlt die Datei oder die Art "nonop", bleibt die Liste leer.
+  var znaBegleiter = _m(function() {
+    var Z = window._KURZLINKS || {};
+    return Object.keys(Z).filter(function(k){ return Z[k] && Z[k].art === "nonop"; })
+      .map(function(k){ var e = Z[k]; return {id:k, titel:e.titel||k, url:e.url||"", briefSatz:e.briefSatz||""}; });
+  }, []);
+  var znaEintrag = znaBegleiter.filter(function(b){ return b.id === znaZiel; })[0] || null;
+
   var qr = _m(function() {
+    // ZNA: das Ziel steht fertig in kurzlinks.json, es wird nicht gebaut.
+    if (znaMode) return znaEintrag ? { art:"nonop", ziel: znaEintrag.id, url: znaEintrag.url } : null;
     if (opWeg) {
       return {
         art: "eingriff",
@@ -2410,9 +2426,17 @@ var _s = useState, _m = useMemo;
       };
     }
     return null;
-  }, [opWeg, aufZielKey, aufVarianten, aufVariante, kbArtikel]);
+  }, [znaMode, znaEintrag, opWeg, aufZielKey, aufVarianten, aufVariante, kbArtikel]);
 
-  var qrShow = qrAktiv && !!qr;
+  // Im ZNA-Kurzbrief ist der Code der Zweck des Briefes — der Schalter
+  // "QR-Code beifügen" des OP-Briefes gilt dort nicht.
+  var qrShow = (znaMode ? true : qrAktiv) && !!qr;
+  // Beschriftung neben dem Code in der Vorschau. Je nach Art des Zieles kommt
+  // sie aus der OP-Methode, der Diagnose oder dem Begleiter-Eintrag.
+  var qrAnzeigeTitel = !qr ? ""
+    : qr.art === "eingriff" ? ((aufActive && aufActive.entry && aufActive.entry.label) || "")
+    : qr.art === "nonop"    ? (znaEintrag ? znaEintrag.titel : "")
+    :                         ((diagActive && diagActive.label) || "");
 
   function togSec(k) { setSec(function(p) { var n = {}; for (var x in p) n[x] = p[x]; n[k] = !p[k]; return n; }); }
   function togArr(v, arr, setArr) { setArr(function(p) { return p.indexOf(v) >= 0 ? p.filter(function(x) { return x !== v; }) : p.concat([v]); }); }
@@ -2872,6 +2896,28 @@ var _s = useState, _m = useMemo;
     // Verlaufsdokumentation: interner Karteieintrag, keine Anrede und keine
     // Grussformel — deshalb VOR der Geschlechtsabfrage.
     if (kontrolleMode) return kv2Volltext;
+    // ZNA-Kurzbrief: Anrede, ein Absatz, Codezeile. Keine Diagnose, kein
+    // Befund, kein Risiko- und kein Schlusssatz des OP-Briefes.
+    if (znaMode) {
+      if (!znaEintrag) return "";
+      var znaAnrede = gender === "w" ? "Sehr geehrte Patientin,"
+                    : gender === "m" ? "Sehr geehrter Patient,"
+                    : "Sehr geehrte Patientin, sehr geehrter Patient,";
+      // Die Seite im ZNA-Block hat Vorrang; ohne sie gilt die Seite aus dem
+      // Kopf des Briefes, damit nicht zwei Angaben gegeneinander stehen.
+      var znaS = znaSeite || (seite === "rechts" || seite === "links" ? seite : "");
+      var znaWas = znaEintrag.briefSatz || znaEintrag.titel;
+      var znaHin = znaHinweis.trim();
+      return znaAnrede + "\n"
+        + "nach der heutigen Vorstellung in unserer Notaufnahme mit " + znaWas
+        + (znaS ? " " + znaS : "")
+        + " begleitet Sie die kostenlose Patienten-App Fuss-Track in den nächsten Wochen Schritt für Schritt: "
+        + "Belastung, Übungen, Warnzeichen und wann eine Wiedervorstellung nötig ist."
+        + (znaHin ? " " + znaHin + (/[.!?]$/.test(znaHin) ? "" : ".") : "")
+        + " Scannen Sie dazu den Code oder geben Sie die Adresse im Browser ein; "
+        + "die App ist kostenlos, werbefrei und ohne Konto nutzbar."
+        + "\n\n" + QR_LABEL + znaEintrag.id;
+    }
     // Frueher stieg der Brief hier ohne Geschlecht aus. Er wird jetzt neutral
     // formuliert; ohne Seite entfallen die Seitenangaben ersatzlos.
     // ME-MODUS: eigener Brief-Flow
@@ -3356,7 +3402,7 @@ var _s = useState, _m = useMemo;
     var rawOut = p.join("");
     // Schutzschicht: falls trotz aller Defaults das Wort "undefined" als String entsteht, kosmetisch ersetzen
     return briefSauber(rawOut.replace(/\bundefined\b/g, "___"));
-  }, [kontrolleMode, kv2Volltext, gender, begleitung, seite, alter, diagnosen, coalitio, coalitioVar, opMethode, opMods, opEmpfohlen, therapieversuch, amicSpongiosa, opZusatz, sbTeilamp, sbTeilampHoehe, scEfas, scEfasSport, scFaos, scVas, oclZyste, oclLok, oclLaenge, oclBreite, oclTiefe, dauer, dauerEinheit, haeufigkeit, belastung, leidensdruck, beruf, aktivitaet, sportEingeschr, vorOPs, stnText, konservBisher, risiken, freitextRisiko, befState, befInputs, availBef, freitextUnters, bilder, freitextAbschluss, dd, dd2, dem, sich, meMode, meBriefRegion, meBriefImpl, meBriefZusatz, meBriefDauer, meBriefDauerEinheit, meBriefOS, meBriefBeschwerden, meBriefBefund, kontrolleMode, kontrolleType, pfad, endoDiag, endoSep, endoUni, endoBmi, nurDiagnostik, wd, wdNeuroFrage, wdMrtRegion, wdCtRegion, qrShow, qr, aufActive, diagActive, availSono, sonoState, sonoText, sonoDatum, sonoFrei]);
+  }, [kontrolleMode, kv2Volltext, znaMode, znaEintrag, znaSeite, znaHinweis, gender, begleitung, seite, alter, diagnosen, coalitio, coalitioVar, opMethode, opMods, opEmpfohlen, therapieversuch, amicSpongiosa, opZusatz, sbTeilamp, sbTeilampHoehe, scEfas, scEfasSport, scFaos, scVas, oclZyste, oclLok, oclLaenge, oclBreite, oclTiefe, dauer, dauerEinheit, haeufigkeit, belastung, leidensdruck, beruf, aktivitaet, sportEingeschr, vorOPs, stnText, konservBisher, risiken, freitextRisiko, befState, befInputs, availBef, freitextUnters, bilder, freitextAbschluss, dd, dd2, dem, sich, meMode, meBriefRegion, meBriefImpl, meBriefZusatz, meBriefDauer, meBriefDauerEinheit, meBriefOS, meBriefBeschwerden, meBriefBefund, kontrolleMode, kontrolleType, pfad, endoDiag, endoSep, endoUni, endoBmi, nurDiagnostik, wd, wdNeuroFrage, wdMrtRegion, wdCtRegion, qrShow, qr, aufActive, diagActive, availSono, sonoState, sonoText, sonoDatum, sonoFrei]);
 
   function showToast(m) { setToast(m); setTimeout(function() { setToast(""); }, 2500); }
   // Die aktiven Codes mit ihrer Feld-Beschriftung im Brief. Die Rich-Text-Kopie
@@ -3482,6 +3528,7 @@ var _s = useState, _m = useMemo;
     setShowPv(false);
     setMeMode(false); setMeBriefRegion(""); setMeBriefImpl(""); setMeBriefZusatz("");
     setKontrolleMode(false); setKontrolleType("");
+    setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setZnaHinweis("");
     setMeBriefDauer(""); setMeBriefDauerEinheit("Monaten"); setMeBriefOS("");
     setMeBriefBeschwerden(""); setMeBriefBefund("");
     setPfad("fuss"); setEndoDiag(""); setEndoSep(""); setEndoUni(""); setEndoHoehe(""); setEndoGewicht("");
@@ -3542,13 +3589,47 @@ var _s = useState, _m = useMemo;
         {/* Sonder-Flows stehen ueber den Diagnosen und tragen eine eigene
             Ueberschrift. Zwischen Ueberschrift und Raster gestellt wirkten sie
             wie zwei Diagnosen unter vielen. */}
-        <div style={LM.sekt}>Anlass ohne neue Diagnose</div>
+        <div style={LM.sekt}>Alternative Anlässe</div>
         <div style={{marginBottom:6, display:"flex", gap:8, flexWrap:"wrap"}}>
-          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:meMode?"2px solid #E65100":"1px dashed rgba(230,81,0,.4)",background:meMode?"rgba(230,81,0,.12)":"rgba(230,81,0,.02)",color:meMode?"#E65100":"#BF360C",fontWeight:600,userSelect:"none"}} onClick={function(){var nv=!meMode;setMeMode(nv);if(nv){setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
-          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:kontrolleMode?"2px solid #00897B":"1px dashed rgba(0,107,111,.4)",background:kontrolleMode?"rgba(0,107,111,.12)":"rgba(0,107,111,.02)",color:kontrolleMode?"#006B6F":"#006B6F",fontWeight:600,userSelect:"none"}} onClick={function(){var nv=!kontrolleMode;setKontrolleMode(nv);if(nv){setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setDiagnosen([]);setOpMethode([]);}else{setKontrolleType("");}}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
+          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:meMode?"2px solid #E65100":"1px dashed rgba(230,81,0,.4)",background:meMode?"rgba(230,81,0,.12)":"rgba(230,81,0,.02)",color:meMode?"#E65100":"#BF360C",fontWeight:600,userSelect:"none"}} onClick={function(){var nv=!meMode;setMeMode(nv);if(nv){setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setDiagnosen([]);setOpMethode([]);}}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
+          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:kontrolleMode?"2px solid #00897B":"1px dashed rgba(0,107,111,.4)",background:kontrolleMode?"rgba(0,107,111,.12)":"rgba(0,107,111,.02)",color:kontrolleMode?"#006B6F":"#006B6F",fontWeight:600,userSelect:"none"}} onClick={function(){var nv=!kontrolleMode;setKontrolleMode(nv);if(nv){setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setDiagnosen([]);setOpMethode([]);}else{setKontrolleType("");}}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
+          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:znaMode?"2px solid #00695C":"1px dashed rgba(0,105,92,.4)",background:znaMode?"rgba(0,105,92,.12)":"rgba(0,105,92,.02)",color:"#00695C",fontWeight:600,userSelect:"none"}} onClick={function(){var nv=!znaMode;setZnaMode(nv);if(nv){setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}}>🚑 ZNA{znaMode?" (aktiv)":""}</div>
           {meMode&&<span style={{fontSize:10,color:"#BF360C",alignSelf:"center",fontStyle:"italic"}}>Diagnose „Störendes Implantat" wird automatisch gesetzt.</span>}
           {kontrolleMode&&<span style={{fontSize:10,color:"#006B6F",alignSelf:"center",fontStyle:"italic"}}>Schlanker Kontroll-Brief – Diagnose/Anamnese/Untersuchung entfallen.</span>}
+          {znaMode&&<span style={{fontSize:10,color:"#00695C",alignSelf:"center",fontStyle:"italic"}}>Kurzbrief für die Notaufnahme: Diagnose, Anamnese und Untersuchung entfallen, Begleiter-Code wird eingefügt.</span>}
         </div>
+        {znaMode&&<div style={{marginBottom:6, padding:"8px 10px", background:"rgba(0,107,111,.04)", border:"1px solid rgba(0,107,111,.2)", borderRadius:6}}>
+          <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:4}}>BEGLEITER</div>
+          {znaBegleiter.length === 0
+            ? <div style={{fontSize:11,color:"#8A5A00",background:"#FBF3DF",border:"1px solid #E0A800",borderRadius:5,padding:"6px 8px"}}>Begleiter-Codes nicht verfügbar</div>
+            : <div style={row}>
+                {znaBegleiter.map(function(b){
+                  return <div key={b.id} style={GB(znaZiel === b.id)} onClick={function(){ setZnaZiel(znaZiel === b.id ? "" : b.id); }}>{b.titel}</div>;
+                })}
+              </div>}
+
+          {znaEintrag && <div style={{marginTop:10,display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+            <QRCanvas text={znaEintrag.url} size={110}/>
+            <div style={{minWidth:0}}>
+              <div style={{fontSize:12,fontWeight:700,color:"#006B6F"}}>{znaEintrag.titel}</div>
+              <div style={{fontSize:11,color:"#2D3748",marginTop:3,fontFamily:"monospace",wordBreak:"break-all"}}>{QR_LABEL + znaEintrag.id}</div>
+            </div>
+          </div>}
+
+          <div style={{marginTop:10,display:"flex",alignItems:"center",gap:8,flexWrap:"wrap"}}>
+            <span style={{fontSize:10,color:"#718096",fontWeight:700}}>SEITE</span>
+            <div style={GB(znaSeite === "links")} onClick={function(){ setZnaSeite(znaSeite === "links" ? "" : "links"); }}>links</div>
+            <div style={GB(znaSeite === "rechts")} onClick={function(){ setZnaSeite(znaSeite === "rechts" ? "" : "rechts"); }}>rechts</div>
+          </div>
+
+          <div style={{marginTop:8}}>
+            <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>HINWEIS FÜR DEN PATIENTEN (optional)</div>
+            <input value={znaHinweis} onChange={function(e){ setZnaHinweis(e.target.value); }}
+                   placeholder="z. B. Teilbelastung in der Orthese für zwei Wochen"
+                   style={{width:"100%",padding:"6px 8px",border:"1px solid rgba(0,0,0,.15)",borderRadius:6,fontSize:11,fontFamily:"inherit"}}/>
+          </div>
+        </div>}
+
         {kontrolleMode&&KV2&&<div style={{marginBottom:6, padding:"8px 10px", background:"rgba(0,107,111,.04)", border:"1px solid rgba(0,107,111,.2)", borderRadius:6}}>
           <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:4}}>ANLASS</div>
           <div style={row}>
@@ -3588,7 +3669,7 @@ var _s = useState, _m = useMemo;
             </div>}
           </div>}
         </div>}
-        {!meMode&&!kontrolleMode&&<div data-tour="sb-diagnose">
+        {!meMode&&!kontrolleMode&&!znaMode&&<div data-tour="sb-diagnose">
           <div style={LM.sekt}>Diagnose(n) – max. 2</div>
           {DIAG_GRUPPEN.map(function(g){
             var n = g.diagnosen.filter(function(k){ return diagnosen.indexOf(k) >= 0; }).length;
@@ -3743,6 +3824,9 @@ var _s = useState, _m = useMemo;
         {/* Die diagnosebezogenen Unterblöcke stehen jetzt in der Karte. */}
         {/* Die OP-Methoden stehen jetzt in der Karte am Ort der Diagnosewahl. */}
         <div data-tour="sb-qr">
+        {/* Im ZNA-Kurzbrief steht der Code im eigenen Block; dieser hier
+            beschreibt Diagnose oder Eingriff und hat dort nichts zu sagen. */}
+        {!znaMode && <>
         {!qr && (diagOhneZiel.length > 0 || aufOhneZiel.length > 0) && <div style={{ marginTop: 6, marginLeft: 14, borderLeft: "2px solid rgba(138,90,0,.3)", paddingLeft: 10 }}>
           <div style={{ fontSize: 10, color: "#8A5A00", fontWeight: 600, marginBottom: 4 }}>📱 Keine Online-Information</div>
           <div style={{ fontSize: 10, color: "#718096", marginBottom: 4, lineHeight: 1.5 }}>
@@ -3779,6 +3863,7 @@ var _s = useState, _m = useMemo;
             </div>
           </div>}
         </div>}
+        </>}
         </div>
         {/* Die OP-spezifischen Unterblöcke stehen jetzt in der Karte, beim Chip. */}
 
@@ -4203,7 +4288,7 @@ var _s = useState, _m = useMemo;
         </div>}
       </div>
 
-      {(diagnosen.length > 0 || (pfad === "endo" && endoDiag)) && !meMode && !kontrolleMode && <div ref={sektionenRef} style={{ scrollMarginTop: 12 }}>
+      {(diagnosen.length > 0 || (pfad === "endo" && endoDiag)) && !meMode && !kontrolleMode && !znaMode && <div ref={sektionenRef} style={{ scrollMarginTop: 12 }}>
         <Sec title="① Anamnese" open={sec.anam} onToggle={function() { togSec("anam"); }}>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
             <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Dauer</div><div style={row}>{["1","2","3","4","5","6","7","8","9","10"].map(function(n) { return <div key={n} style={CB(dauer === n)} onClick={function() { setDauer(dauer === n ? "" : n); }}>{n}</div>; })}</div></div>
@@ -4543,8 +4628,8 @@ var _s = useState, _m = useMemo;
             Sonder-Flows unerreichbar — unter 1024 px gab es dort keinen Weg,
             den Brief zu sehen oder zu kopieren. Sie erscheint jetzt, sobald
             auch das Desktop-Panel einen Brief zeigt. */}
-        {(((diagnosen.length > 0 || (pfad === "endo" && endoDiag)) && !meMode && !kontrolleMode)
-          || ((meMode || kontrolleMode) && !!fullText)) &&
+        {(((diagnosen.length > 0 || (pfad === "endo" && endoDiag)) && !meMode && !kontrolleMode && !znaMode)
+          || ((meMode || kontrolleMode) && !!fullText) || znaMode) &&
         <div className="sb-mobile-preview" data-tour="sb-export">
           <div style={card}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8, flexWrap: "wrap", gap: 6 }}>
@@ -4555,13 +4640,14 @@ var _s = useState, _m = useMemo;
               </div>
             </div>
             {neutralHinweis && <div style={{ fontSize: 10, color: "#5C6660", background: "rgba(0,137,123,.06)", border: "1px solid rgba(0,137,123,.2)", borderRadius: 5, padding: "6px 8px", marginBottom: 8, lineHeight: 1.5 }}>{neutralHinweis}</div>}
+            {znaMode && !znaEintrag && <div style={{ fontSize: 11, color: "#8A5A00", background: "#FBF3DF", border: "1px solid #E0A800", borderRadius: 5, padding: "6px 8px", marginBottom: 6 }}>Bitte Begleiter wählen</div>}
             <div style={{ cursor: "pointer", fontSize: 11, color: "#00897B", marginBottom: 6 }} onClick={function() { setShowPv(!showPv); }}>{showPv ? "▼ Ausblenden" : "▶ Anzeigen"}</div>
             {showPv && <div style={{ background: "transparent", border: "none", borderRadius: 0, padding: "14px 0", fontFamily: "'Trebuchet MS',sans-serif", fontSize: "10pt", lineHeight: 1.7, whiteSpace: "pre-wrap", color: "#2D3748", maxHeight: 500, overflowY: "auto" }}>{fullText}</div>}
             {showPv && qrShow && <div style={{ marginTop: 8, padding: 10, background: "rgba(0,137,123,.04)", borderRadius: 6, border: "1px dashed rgba(0,137,123,.25)", display: "flex", alignItems: "center", gap: 10 }}>
               <QRCanvas text={qr.url} size={120} />
               <div style={{ flex: 1, fontSize: 10, color: "#4A5568", lineHeight: 1.4 }}>
                 <div style={{ fontWeight: 700, color: "#00897B", marginBottom: 2 }}>📱 Ihr Code</div>
-                <div>{qr.art === "eingriff" ? aufActive.entry.label : diagActive.label}</div>
+                <div>{qrAnzeigeTitel}</div>
               </div>
             </div>}
           </div>
@@ -4578,12 +4664,13 @@ var _s = useState, _m = useMemo;
             </div>
           </div>
           {neutralHinweis && <div style={{ fontSize: 10, color: "#5C6660", background: "rgba(0,137,123,.06)", border: "1px solid rgba(0,137,123,.2)", borderRadius: 5, padding: "6px 8px", marginBottom: 8, lineHeight: 1.5 }}>{neutralHinweis}</div>}
+          {znaMode && !znaEintrag && <div style={{ fontSize: 11, color: "#8A5A00", background: "#FBF3DF", border: "1px solid #E0A800", borderRadius: 5, padding: "6px 8px" }}>Bitte Begleiter wählen</div>}
           <div style={{ background: "transparent", border: "none", borderRadius: 0, padding: "14px 0", fontFamily: "'Trebuchet MS',sans-serif", fontSize: "10pt", lineHeight: 1.7, whiteSpace: "pre-wrap", color: "#2D3748" }}>{fullText || "Wähle Geschlecht und Diagnose um den Brief zu generieren..."}</div>
           {qrShow && <div style={{ marginTop: 10, padding: 12, background: "rgba(0,137,123,.04)", borderRadius: 6, border: "1px dashed rgba(0,137,123,.25)", display: "flex", alignItems: "center", gap: 12 }}>
             <QRCanvas text={qr.url} size={140} />
             <div style={{ flex: 1, fontSize: 10, color: "#4A5568", lineHeight: 1.5 }}>
               <div style={{ fontWeight: 700, color: "#00897B", marginBottom: 4, fontSize: 11 }}>📱 Ihr Code</div>
-              <div>{qr.art === "eingriff" ? aufActive.entry.label : diagActive.label}</div>
+              <div>{qrAnzeigeTitel}</div>
             </div>
           </div>}
         </div>
