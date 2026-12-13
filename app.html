@@ -3576,9 +3576,17 @@ var _s = useState, _m = useMemo;
         <div style={{ marginBottom: 8 }}>
           <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>FACHRICHTUNG</div>
           <div style={row}>
-            <div style={GB(pfad === "fuss")} onClick={function() { setPfad("fuss"); setEndoDiag(""); setEndoSep(""); setEndoUni(""); }}>🦶 Fuß / Sprunggelenk</div>
+            {/* Fachrichtung und Alternative Anlaesse sind EINE Auswahl: der
+                Fuss-Chip ist nur aktiv, solange kein Sonder-Flow laeuft, und
+                fuehrt aus jedem von ihnen zurueck. Diagnosen bleiben stehen. */}
+            <div style={GB(pfad === "fuss" && !meMode && !kontrolleMode && !znaMode)} onClick={function() {
+              setPfad("fuss"); setEndoDiag(""); setEndoSep(""); setEndoUni("");
+              setMeMode(false); setMeBriefRegion(""); setMeBriefImpl(""); setMeBriefZusatz("");
+              setKontrolleMode(false); setKontrolleType("");
+              setZnaMode(false); setZnaZiel(""); setZnaSeite("");
+            }}>🦶 Fuß / Sprunggelenk</div>
             {ENDO_AKTIV
-              ? <div style={GB(pfad === "endo")} onClick={function() { setPfad("endo"); setDiagnosen([]); setMeMode(false); setKontrolleMode(false); setKontrolleType(""); setOpMethode([]); }}>🦿 Endoprothetik</div>
+              ? <div style={GB(pfad === "endo")} onClick={function() { setPfad("endo"); setDiagnosen([]); setMeMode(false); setKontrolleMode(false); setKontrolleType(""); setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setOpMethode([]); }}>🦿 Endoprothetik</div>
               : <div style={stillgelegt(GB(false))} title="Endoprothetik ist noch nicht freigegeben." aria-disabled="true">🦿 Endoprothetik <span style={{fontSize:10,fontWeight:600}}>(in Arbeit)</span></div>}
           </div>
         </div>
@@ -3591,9 +3599,9 @@ var _s = useState, _m = useMemo;
             wie zwei Diagnosen unter vielen. */}
         <div style={LM.sekt}>Alternative Anlässe</div>
         <div style={{marginBottom:6, display:"flex", gap:8, flexWrap:"wrap"}}>
-          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:meMode?"2px solid #E65100":"1px dashed rgba(230,81,0,.4)",background:meMode?"rgba(230,81,0,.12)":"rgba(230,81,0,.02)",color:meMode?"#E65100":"#BF360C",fontWeight:600,userSelect:"none"}} onClick={function(){var nv=!meMode;setMeMode(nv);if(nv){setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setDiagnosen([]);setOpMethode([]);}}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
-          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:kontrolleMode?"2px solid #00897B":"1px dashed rgba(0,107,111,.4)",background:kontrolleMode?"rgba(0,107,111,.12)":"rgba(0,107,111,.02)",color:kontrolleMode?"#006B6F":"#006B6F",fontWeight:600,userSelect:"none"}} onClick={function(){var nv=!kontrolleMode;setKontrolleMode(nv);if(nv){setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setDiagnosen([]);setOpMethode([]);}else{setKontrolleType("");}}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
-          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:znaMode?"2px solid #00695C":"1px dashed rgba(0,105,92,.4)",background:znaMode?"rgba(0,105,92,.12)":"rgba(0,105,92,.02)",color:"#00695C",fontWeight:600,userSelect:"none"}} onClick={function(){var nv=!znaMode;setZnaMode(nv);if(nv){setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}}>🚑 ZNA{znaMode?" (aktiv)":""}</div>
+          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:meMode?"2px solid #E65100":"1px dashed rgba(230,81,0,.4)",background:meMode?"rgba(230,81,0,.12)":"rgba(230,81,0,.02)",color:meMode?"#E65100":"#BF360C",fontWeight:600,userSelect:"none"}} onClick={function(){if(meMode)return;setPfad("fuss");setMeMode(true);setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
+          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:kontrolleMode?"2px solid #00897B":"1px dashed rgba(0,107,111,.4)",background:kontrolleMode?"rgba(0,107,111,.12)":"rgba(0,107,111,.02)",color:kontrolleMode?"#006B6F":"#006B6F",fontWeight:600,userSelect:"none"}} onClick={function(){if(kontrolleMode)return;setPfad("fuss");setKontrolleMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
+          <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:znaMode?"2px solid #00695C":"1px dashed rgba(0,105,92,.4)",background:znaMode?"rgba(0,105,92,.12)":"rgba(0,105,92,.02)",color:"#00695C",fontWeight:600,userSelect:"none"}} onClick={function(){if(znaMode)return;setPfad("fuss");setZnaMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}>🚑 ZNA{znaMode?" (aktiv)":""}</div>
           {meMode&&<span style={{fontSize:10,color:"#BF360C",alignSelf:"center",fontStyle:"italic"}}>Diagnose „Störendes Implantat" wird automatisch gesetzt.</span>}
           {kontrolleMode&&<span style={{fontSize:10,color:"#006B6F",alignSelf:"center",fontStyle:"italic"}}>Schlanker Kontroll-Brief – Diagnose/Anamnese/Untersuchung entfallen.</span>}
           {znaMode&&<span style={{fontSize:10,color:"#00695C",alignSelf:"center",fontStyle:"italic"}}>Kurzbrief für die Notaufnahme: Diagnose, Anamnese und Untersuchung entfallen, Begleiter-Code wird eingefügt.</span>}
