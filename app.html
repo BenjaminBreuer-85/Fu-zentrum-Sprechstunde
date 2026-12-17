@@ -5083,6 +5083,7 @@ var BAUSTEIN_INDEX = [
   { sektion: "Oberes Sprunggelenk", eintraege: [
     { key: "ask_vorher_brostrom", titel: "Brostrom-Gould: + ASK vorher" },
     { key: "brostrom", titel: "Brostrom-Gould" },
+    { key: "brostrom_int_brace", titel: "Brostrom-Gould: + Internal Brace" },
     { key: "amic", titel: "AMIC-Talus" },
     { key: "amic_iko", titel: "AMIC-Talus: + Innenknöchelosteotomie" },
     { key: "arthrodesenagel_retro", titel: "Arthrodesenagel (TTC)" },
@@ -6913,14 +6914,16 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         p.push("\n\n"+buildAskOsg(osgSeiteGen,nanoSeite,askOsteo,true));
       }
       else if(op==="brostrom"){
-        p.push("\n\n"+T.brostrom);
+        // Eigener Baustein fuer die Augmentation. Fehlt er (alter Bucket-Stand),
+        // bleibt es beim Standardtext.
+        p.push("\n\n"+((brostromIB && T.brostrom_int_brace) ? T.brostrom_int_brace : T.brostrom));
       }
       else if(op==="arthrodese_osg"){
         var osgArtText="Anteriorer Zugang zum OSG, Längsinzision zwischen Tibialis anterior und Extensor hallucis longus. Vorsichtiges Spalten des Subcutangewebes unter Schonung der Gefäß-Nervenstrukturen, subtile Blutstillung. Darstellung der Gelenkkapsel, Arthrotomie. Schutz des Nervengefäßbündels mit stumpfen Haken. Zum Schutz des Wundrandes wird bei dem gesamten Eingriff nur mit stumpfen Haken, sanftem Hakenzug und intermittierender Entlastung der Wundränder gearbeitet. Es zeigt sich ein destruiertes Gelenk mit weitgehendem Knorpelverlust, Osteophytenbildung und Synovialitis. Komplette Synovektomie, Entfernung aller Osteophyten. Entknorpelung der Tibia-Gelenkfläche und der Talusrolle mittels Meißel und Kürette unter Beachtung der physiologischen Achse. Ebenfalls Debridement Sklerose und Knorpelreste an der medialen und lateralen Talusschulter sowie talo-fibular.";
         if(osgArtSpongiosa)osgArtText+=" Augmentation der Gelenkflächen und kürretierter Zysten mit autologer Spongiosa.";
         osgArtText+=" Anbohrung beider Gelenkflächen zur Förderung der Durchblutung. Einstellung des OSG in 0° Dorsalextension, 5° Valgus, 5-10° Außenrotation. Temporäre Transfixation mittels K-Drähten, radiologische und klinische Kontrolle der Achse. Definitive Arthrodese mittels Schrauben";
         if(osgArtPlatte)osgArtText+=" und winkelstabiler anteriorer Platte";
-        osgArtText+=". Die Implantate werden unter BV Kontrolle und Gewebeschutz eingebracht. Radiologische Abschlusskontrolle zeigt korrekte Implantatlage und gute Achsstellung. Spülung des Situs.";
+        osgArtText+=". Die Implantate werden unter BV Kontrolle und Gewebeschutz eingebracht. Radiologische Abschlusskontrolle zeigt korrekte Implantatlage und gute Achsstellung.";
         p.push("\n\n"+osgArtText);
       }
       else if(op==="amic"){
@@ -7144,12 +7147,12 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     fxOp.forEach(op=>{
       if(op==="fibula_einf"){
         var fxText=T.fraktur_fibula_einf.replace(/§FRAKTURART§/g,"").replace(/§REPOSITION§/g,"Reposition der Fraktur").replace(/§PLATTENART§/g,"winkelstabilen Platte").replace(/§SCHRAUBENART§/g,", teilweise mit winkelstabilen Schrauben");
-        if(fxSyndes)fxText=fxText.replace("Hakenzugtest: Die Syndesmose ist stabil, medial clear space regelrecht, Spülung des Situs, Blutstillung.","Hakenzugtest: Die Syndesmose ist instabil, medial clear space pathologisch. Darstellung der gerissenen vorderen Syndesmose und Reposition von eingeschlagenen Syndesmosenanteilen. Reposition der Syndesmose und Retention mit Klemme, genaue Prüfung auf korrekte Einstellung und Rotation. Vorbohren für die Stellschraube ca. 30° von plantar geneigt zur Horizontalen unter BV Kontrolle, dann Einbringen einer tricorticalen Stellschraube, diese wird sanft angezogen. Naht der Syndesmose. Nun korrekte Einstellung der Syndesmose, korrekte Schraubenlage in 2 Ebenen. Spülung des Situs, Blutstillung.");
+        if(fxSyndes)fxText=fxText.replace("Hakenzugtest: Die Syndesmose ist stabil, medial clear space regelrecht, Blutstillung.","Hakenzugtest: Die Syndesmose ist instabil, medial clear space pathologisch. Darstellung der gerissenen vorderen Syndesmose und Reposition von eingeschlagenen Syndesmosenanteilen. Reposition der Syndesmose und Retention mit Klemme, genaue Prüfung auf korrekte Einstellung und Rotation. Vorbohren für die Stellschraube ca. 30° von plantar geneigt zur Horizontalen unter BV Kontrolle, dann Einbringen einer tricorticalen Stellschraube, diese wird sanft angezogen. Naht der Syndesmose. Nun korrekte Einstellung der Syndesmose, korrekte Schraubenlage in 2 Ebenen. Blutstillung.");
         p.push("\n\nZuwendung zur Frakturversorgung der distalen Fibula.\n"+fxText);
       }
       else if(op==="fibula_mehr"){
         var fxMText=T.fraktur_fibula_einf.replace(/§FRAKTURART§/g,"mehrfragmentären ").replace(/§REPOSITION§/g,"sorgfältige Reposition der Fragmente bzw. der Fraktur").replace(/§PLATTENART§/g,"winkelstabilen Platte").replace(/§SCHRAUBENART§/g,", teilweise mit winkelstabilen Schrauben");
-        if(fxSyndes)fxMText=fxMText.replace("Hakenzugtest: Die Syndesmose ist stabil, medial clear space regelrecht, Spülung des Situs, Blutstillung.","Hakenzugtest: Die Syndesmose ist instabil, medial clear space pathologisch. Darstellung der gerissenen vorderen Syndesmose und Reposition von eingeschlagenen Syndesmosenanteilen. Reposition der Syndesmose und Retention mit Klemme, genaue Prüfung auf korrekte Einstellung und Rotation. Vorbohren für die Stellschraube ca. 30° von plantar geneigt zur Horizontalen unter BV Kontrolle, dann Einbringen einer tricorticalen Stellschraube, diese wird sanft angezogen. Naht der Syndesmose. Nun korrekte Einstellung der Syndesmose, korrekte Schraubenlage in 2 Ebenen. Spülung des Situs, Blutstillung.");
+        if(fxSyndes)fxMText=fxMText.replace("Hakenzugtest: Die Syndesmose ist stabil, medial clear space regelrecht, Blutstillung.","Hakenzugtest: Die Syndesmose ist instabil, medial clear space pathologisch. Darstellung der gerissenen vorderen Syndesmose und Reposition von eingeschlagenen Syndesmosenanteilen. Reposition der Syndesmose und Retention mit Klemme, genaue Prüfung auf korrekte Einstellung und Rotation. Vorbohren für die Stellschraube ca. 30° von plantar geneigt zur Horizontalen unter BV Kontrolle, dann Einbringen einer tricorticalen Stellschraube, diese wird sanft angezogen. Naht der Syndesmose. Nun korrekte Einstellung der Syndesmose, korrekte Schraubenlage in 2 Ebenen. Blutstillung.");
         p.push("\n\nZuwendung zur Frakturversorgung der distalen Fibula (Mehrfragment).\n"+fxMText);
       }
       else p.push(`\n\n[Fraktur: ${op} – Text wird ergänzt]`);
@@ -7211,7 +7214,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   // Die folgenden Unter-Schalter fehlten hier: der Berichtstext wurde erst
   // neu gebaut, wenn zufaellig ein anderer Wert mitkippte. FDL-Transfer und
   // Cotton liessen sich so anklicken, ohne dass der Text erschien.
-  },[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,fxOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,fxSyndes,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
+  },[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,fxOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,brostromIB,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,fxSyndes,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
 
   const canExport=gender&&side&&hasAny;
   // Wie viele eigene Fassungen stehen im fertigen Bericht? Der Bericht selbst
@@ -11125,7 +11128,7 @@ function SelbsttestView(){
 // Zaehlung ("v4"/"v5") — beide Stellen lesen jetzt von hier.
 // Regel seit 13.12.2026: jede fuer Nutzer sichtbare Aenderung zaehlt
 // APP_VERSION hoch und setzt APP_STAND auf den Monat der Freigabe.
-const APP_VERSION = "v2.9";
+const APP_VERSION = "v2.10";
 const APP_STAND   = "Dezember 2026";
 
 // Hängt an eine Funktion ihren Rundgang. Er läuft beim ERSTEN Öffnen von selbst
