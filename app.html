@@ -132,13 +132,52 @@ typeof e)throw Error("bad rs block @ typeNumber:"+b+"/errorCorrectLevel:"+a);b=e
 // werden zur Laufzeit geladen. index.html ist nur noch die Hülle.
 // Abrechnungs-/Katalogdaten sind behördlich festgelegt — 1:1, nie "korrigieren".
 // ============================================================================
-// --- Erlös-Helper (Code, keine Daten) — rechnen mit window._DRG/_HDRG/_KURZ ---
+// --- Abrechnungsjahr: die einzige Jahreszahl im Code ------------------------
+// Jahreswechsel: 2027-Dateien im Bucket, dann hier umstellen
+// (Umbauplan 2027, D2). Die Datennamen katalog<JAHR>/erloes<JAHR> und alle
+// Zugriffe darauf bilden sich daraus; im App-Skript steht die Konstante
+// ABRECHNUNGSJAHR neben APP_VERSION und liest diesen Wert.
+window.ABRECHNUNGSJAHR = 2026;
+window._JK = function(basis){ return basis + window.ABRECHNUNGSJAHR; };
+window.datenKatalog = function(){ return (window._DATA||{})[window._JK("katalog")] || {}; };
+window.datenErloes  = function(){ return (window._DATA||{})[window._JK("erloes")]  || {}; };
+// --- Erlös-Helper (Code, keine Daten) — rechnen mit window._DRG/_HDRG --------
 window._E = function(code){ var d=window._DRG[code]; return (d&&d.bwr!=null)?Math.round(d.bwr*window._ERLOES_META.lbfw):null; };
 window._EF = function(code){ var v=window._E(code); return v==null?"—":v.toLocaleString("de-DE"); };
+// Hybrid-Pauschale. Format 2026 kennt einen Betrag (pauschale), Format 2027
+// zwei Wege: ohne Uebernachtung (Same-Day) und mit. Wo der Weg keine Rolle
+// spielt, gilt "mit" — 2026 sind beide gleich.
+// Basis-DRG je Hybrid-Stufe als Rueckfall, solange die Daten sie nicht nennen.
+window._HYBRID_BASIS = { I20O: "I20F", I20N: "I20E", I20M: "I20D" };
+window._H = function(code, weg){
+  var h = window._HDRG && window._HDRG[code]; if(!h) return null;
+  if (h.pauschale != null) return h.pauschale;            // Format 2026
+  var v = (weg === "ohne") ? h.ohne : h.mit;              // Format 2027
+  return v == null ? null : v;
+};
+// Basis-DRG der Hybrid-Stufe (dorthin faellt der Fall ohne Hybrid) und
+// Same-Day-Kuerzel. Fehlt beides in den Daten, greift die Code-Tabelle.
+window._HB = function(code){
+  var h = window._HDRG && window._HDRG[code];
+  return h ? (h.basis || (window._HYBRID_BASIS||{})[code] || null) : ((window._HYBRID_BASIS||{})[code] || null);
+};
+window._HK = function(code){ var h = window._HDRG && window._HDRG[code]; return (h && h.kuerzelOhne) ? h.kuerzelOhne : null; };
+// Gekuerzte DRG (Kurzlieger). Steht als gepflegter Wert in _KURZ; fehlt der
+// Block, bleibt nur der volle DRG-Erloes.
+window._KZ = function(code){ var k=(window._KURZ||{})[code]; return k!=null?k:window._E(code); };
 window._fx = function(t){
   if(typeof t!=="string") return t;
-  var M=window._ERLOES_META, D=window._DRG, H=window._HDRG, K=window._KURZ;
+  var M=window._ERLOES_META, D=window._DRG, H=window._HDRG;
   var f=function(n){ return n.toLocaleString("de-DE"); };
+  var hb=function(code,weg){ var v=window._H(code,weg); return v!=null?v:window._E(code); };
+  // Platzhalter: {LBFW} {JAHR} {E:DRG} {H:HDRG} {HO:HDRG} {B:HDRG}
+  // Fehlt ein Wert, steht "ausstehend" (Umbauplan 2027, D4).
+  t=t.replace(/\{LBFW\}/g, function(){ return M&&M.lbfw!=null?f(M.lbfw):"ausstehend"; });
+  t=t.replace(/\{JAHR\}/g, function(){ return M&&M.jahr!=null?String(M.jahr):"ausstehend"; });
+  t=t.replace(/\{E:([A-Z0-9]+)\}/g, function(_m,c){ var v=window._E(c); return v!=null?f(v)+" €":"ausstehend"; });
+  t=t.replace(/\{H:([A-Z0-9]+)\}/g, function(_m,c){ var v=window._H(c,"mit"); return v!=null?f(v)+" €":"ausstehend"; });
+  t=t.replace(/\{HO:([A-Z0-9]+)\}/g,function(_m,c){ var v=window._H(c,"ohne"); return v!=null?f(v)+" €":"ausstehend"; });
+  t=t.replace(/\{B:([A-Z0-9]+)\}/g, function(_m,c){ var b=window._HB(c); return b||"ausstehend"; });
   // R1: "CM x,y = [+~]Betrag €" → Betrag aus CM
   t=t.replace(/(CM\s*\+?\s*)(\d+,\d+)(\s*=\s*)(\+?~?)([\d.]+)(\s*€)/g,function(_m,a,cm,b,pfx,amt,eur){
     return a+cm+b+pfx+f(Math.round(parseFloat(cm.replace(",","."))*M.lbfw))+eur; });
@@ -147,16 +186,16 @@ window._fx = function(t){
     return cm+b+pfx+f(Math.round(parseFloat(cm.replace(",","."))*M.lbfw))+eur; });
   // R3: "A (X €) statt B (Y €) → +Z €" → alles berechnen
   t=t.replace(/([A-Z]\d{2}[A-Z]) \(([\d.]+) €\) statt ([A-Z]\d{2}[A-Z]) \(([\d.]+) €\)( → \+)([\d.]+)( €)/g,function(m0,a,x,b,y,arr,z,eur){
-    var ea=H[a]?H[a].pauschale:window._E(a), eb=H[b]?H[b].pauschale:window._E(b);
+    var ea=hb(a,"mit"), eb=hb(b,"mit");
     if(ea==null||eb==null) return m0;
     return a+" ("+f(ea)+" €) statt "+b+" ("+f(eb)+" €)"+arr+f(ea-eb)+eur; });
   // R2a: "XnnX ~Betrag €" → Kurzwert, sonst H-DRG/DRG
   t=t.replace(/([A-Z]\d{2}[A-Z])(\s*\(?\s*~)([\d.]+)(\s*€)/g,function(m0,code,mid,amt,eur){
-    var v=(K[code]!=null)?K[code]:(H[code]?H[code].pauschale:window._E(code));
+    var v=(window._KURZ&&window._KURZ[code]!=null)?window._KURZ[code]:hb(code,"mit");
     return v==null?m0:code+mid+f(v)+eur; });
   // R2b: "XnnX [(|·] Betrag €" → H-DRG-Pauschale bzw. voller DRG-Erlös
   t=t.replace(/([A-Z]\d{2}[A-Z])(\s*[(·]?\s*)([\d.]{4,6})(\s*€)/g,function(m0,code,mid,amt,eur){
-    var v=H[code]?H[code].pauschale:window._E(code);
+    var v=hb(code,"mit");
     return v==null?m0:code+mid+f(v)+eur; });
   return t;
 };
@@ -173,7 +212,7 @@ window.TOOLBOX_AUTH = {
 
 (function(){
   // Lizenzpflichtige Inhalte: lokal aus ./data/, produktiv aus dem privaten Supabase-Bucket
-  var GROUPS=["katalog2026","erloes2026","diagnosen","sono","opmethoden","opsteuerung","endo","preise","optexte","aufklaerung","referenz"];
+  var GROUPS=[window._JK("katalog"),window._JK("erloes"),"diagnosen","sono","opmethoden","opsteuerung","endo","preise","optexte","aufklaerung","referenz"];
   // Der Standard-Materialsatz enthält KEINE Preise und ist markenfrei — er liegt
   // deshalb offen im Repo (zuordnung/) und nicht im geschützten Bucket.
   var ZUORDNUNG_PFAD="zuordnung/implantat_zuordnung.json";
@@ -222,13 +261,15 @@ window.TOOLBOX_AUTH = {
 
   // Gemeinsame Pipeline (Stufe 1): Globale setzen, __fx-Reviver, App-Skript aktivieren
   function start(D){
-    window._KATALOG_META=D.katalog2026._KATALOG_META;
-    window._HD=D.katalog2026._HD;
-    window._KX=D.katalog2026._KX;
-    window._ERLOES_META=D.erloes2026._ERLOES_META;
-    window._DRG=D.erloes2026._DRG;
-    window._HDRG=D.erloes2026._HDRG;
-    window._KURZ=D.erloes2026._KURZ;
+    var KAT=D[window._JK("katalog")]||{}, ERL=D[window._JK("erloes")]||{};
+    window._KATALOG_META=KAT._KATALOG_META;
+    window._HD=KAT._HD;
+    window._KX=KAT._KX||null;          // Format 2026; 2027 steht es in _HTAB
+    window._HTAB=KAT._HTAB||null;      // Format 2027: Tabellen des Handbuchs
+    window._ERLOES_META=ERL._ERLOES_META;
+    window._DRG=ERL._DRG;
+    window._HDRG=ERL._HDRG;
+    window._KURZ=ERL._KURZ||null;
     // __fx-Reviver: {"__fx":"…"} → window._fx("…") — exakt an den markierten Stellen,
     // damit €-Beträge weiterhin zur Laufzeit aus dem Erlösdaten-Block berechnet werden.
     function revive(o){
@@ -1155,8 +1196,9 @@ const ENDO_DRG = window._DATA.endo.ENDO_DRG;
 // fallTotal/fallOp/fallNormal/fallAnaesth/fallRest/fallStdAbw/pflegeProTag = TODO_VERIFY (Excel-Daten ausstehend)
 // ============================================================
 
-// ===== ERLÖSDATEN 2026: ausgelagert nach data/erloes2026.json ====
-// Single Source: Erloesdaten_2026_MASTER.xlsx · Jahres-Update: JSON-Datei komplett ersetzen, nie mischen.
+// ===== ERLÖSDATEN: ausgelagert nach data/erloes<JAHR>.json ====
+// Single Source: Erloesdaten-MASTER des Jahres · Jahres-Update: JSON-Datei
+// komplett ersetzen, nie mischen; das Jahr steht in window.ABRECHNUNGSJAHR.
 // Geladen im Daten-Loader (<head>); Helper window._E/_EF/_fx sind ebenfalls dorthin umgezogen.
 
 const FUSS_DRG = (function(){
@@ -1169,11 +1211,15 @@ const FUSS_DRG = (function(){
       fallTotal:d.fallTotal, fallOp:d.fallOp, fallNormal:d.fallNormal, fallAnaesth:d.fallAnaesth,
       fallRest:d.fallRest, fallStdAbw:d.fallStdAbw, _quelle:d.quelle };
   });
-  ["I20O","I20N","I20M"].forEach(function(k){
+  // Fuss-Hybrids: alle Hybrid-DRGs, deren Basis-DRG eine I20x ist. Die Liste
+  // stand frueher fest im Code und musste beim Jahreswechsel nachgezogen werden.
+  Object.keys(window._HDRG).filter(function(k){
+    var b = window._HB(k); return !!b && /^I20/.test(b);
+  }).forEach(function(k){
     var h = window._HDRG[k];
     o[k] = { bwr:null, mvd:null, label:h.label, inekImpl:null, pflegeProTag:null, fallTotal:null,
       fallOp:null, fallNormal:null, fallAnaesth:null, fallRest:null, fallStdAbw:null,
-      hdrgE:h.pauschale, _quelle:h.quelle };
+      hdrgE:window._H(k,"mit"), _quelle:h.quelle };
   });
   return o;
 })();
@@ -1399,13 +1445,55 @@ function implAmpel(ist,drg){
 // METALLENTFERNUNGEN (untere Extremität)
 // ME-Codes selbst sind NICHT auf H-DRG-Positivliste → ME allein = nur EBM.
 // Mit zusätzlichem Positivlisten-Code (medizinisch indiziert, dokumentiert)
-// → H-DRG I20O (1.007 €).
+// → Hybrid-DRG nach OP_STEUERUNG.metallentfernung.zusatzHdrg.
 // ==========================================================================
 const ME_REGIONEN = window._DATA.opsteuerung.ME_REGIONEN;
 
 const AUFKLAERUNG_RISIKEN = window._DATA.aufklaerung.AUFKLAERUNG_RISIKEN;
 
 const OP_STEUERUNG = window._DATA.opsteuerung.OP_STEUERUNG;
+
+// Rueckfall-Zuordnungen, solange der Datenschritt die Felder nicht liefert
+// (Umbauplan 2027). Die DRG-Namen stehen hier als Code-Konstante und nie in
+// einem Anzeigetext — die Oberflaeche liest ausschliesslich die Helfer unten.
+var DRG_RUECKFALL = {
+  meZusatz: "I20O",
+  dmmoAufwertung: { "3":"I20D", "4":"I20C" },
+  cheilekStat: "I20E",
+  dfOhneTraeger: "F27C", dfMitTraeger: "F27B",
+  dfPcclTraeger: "F27A", dfPcclAmputation: "F13B",
+  dfBurgess: "F27A", dfBurgessPccl: "F13B", dfBurgessZweizeitig: "F13A"
+};
+// Hybrid-DRG, in die ein Zusatzeingriff die Metallentfernung ambulant fuehrt.
+function meZusatzHdrg(){
+  return ((OP_STEUERUNG.metallentfernung||{}).zusatzHdrg) || DRG_RUECKFALL.meZusatz;
+}
+// Betrag einer Hybrid-DRG als fertiger Text. Fehlt er, steht "ausstehend".
+function hdrgBetrag(code, weg){
+  var v = window._H(code, weg||"mit");
+  return v!=null ? v.toLocaleString("de-DE")+" €" : "ausstehend";
+}
+// Ziel-DRG der MTP-I-Aufwertung nach Zahl der DMMO-Strahlen.
+function dmmoZielDrg(n){
+  var m = ((OP_STEUERUNG.mtp1_arthrodese||{}).dmmoAufwertung) || DRG_RUECKFALL.dmmoAufwertung;
+  return m[String(n)] || DRG_RUECKFALL.dmmoAufwertung[String(n)];
+}
+// Zahlen der DMMO-Aufwertung: DRG, Erloes, CM und Verweildauern aus _DRG.
+function dmmoZielWerte(n){
+  var z = dmmoZielDrg(n), d = (window._DRG||{})[z] || {};
+  return { drg:z, drgE:(window._E(z)||0),
+           cm:(d.bwr!=null?d.bwr:null), ugvd:(d.ugvd!=null?d.ugvd:null), mvwd:(d.mvwd!=null?d.mvwd:null) };
+}
+// DRG eines Eingriffs aus der Steuerungsdatei (Anzeigetexte lesen nie Literale).
+function steuerDrg(key, feld){
+  var e = OP_STEUERUNG[key] || {};
+  return e[feld||"drg"] || "";
+}
+// DRG eines Modifikators (z. B. "nur Naht" bei der Peronealsehnenluxation).
+function steuerModDrg(key, modId){
+  var m = ((OP_STEUERUNG[key]||{}).modifikatoren||[]).filter(function(x){ return x.id===modId; })[0];
+  return (m && m.drg) || "";
+}
 
 // ============================================================
 // Hybrid-Regeln je Hybrid-DRG (Konzept 07.09.2026).
@@ -1424,8 +1512,10 @@ const HDRG_KOMBI = window._DATA.opsteuerung.HDRG_KOMBI || null;
 const DRG_RANG_LG = window._DATA.opsteuerung.DRG_RANG_LG || null;
 
 // Rangfolge der Voll-DRGs, hoechstwertig zuerst; und der Hybrid-DRGs.
-var DRG_RANG  = ["I20B","I20C","I20D","I20E","I20F"];
-var HDRG_RANG = ["I20M","I20N","I20O"];
+// Steht die Struktur in den Erloesdaten (HDRG_STRUKTUR.rang), gilt sie;
+// sonst die hier gepflegte Reihenfolge.
+var DRG_RANG  = ((window.datenErloes().HDRG_STRUKTUR||{}).rang) || ["I20B","I20C","I20D","I20E","I20F"];
+var HDRG_RANG = ((window.datenErloes().HDRG_STRUKTUR||{}).rangHybrid) || ["I20M","I20N","I20O"];
 function hoechste(liste, rang){
   var t = null;
   liste.forEach(function(x){
@@ -1458,17 +1548,61 @@ function imAopKatalog(code){
   }
   return ((_AOP_IDX[code]||0)&1)===1;
 }
-// Positivliste I20-V68 (Katalogflag, Bit 2): ohne einen solchen Kode gibt es
-// keine Fuss-Hybrid-DRG (H-04).
+// Positivliste der Fuss-Hybrids: ohne einen solchen Kode gibt es keine
+// Fuss-Hybrid-DRG (H-04). Drei Quellen in dieser Reihenfolge:
+// 1. _HTAB (Format 2027): die Tabelle des Handbuchs, Kode fuer Kode.
+// 2. Bit 8 des Katalogflags (Format 2027 ohne _HTAB).
+// 3. Bit 2 wie bisher (Format 2026).
+var _HTAB_POSITIV = "I20-V18";
 function inPositivliste(code){
+  var tab = window._HTAB && window._HTAB[_HTAB_POSITIV];
+  if (tab) return tab.indexOf(code) >= 0;
   if(!_AOP_IDX){
     _AOP_IDX={};
     (window._HD||[]).forEach(function(e){ _AOP_IDX[e[0]]=e[2]; });
   }
-  return ((_AOP_IDX[code]||0)&2)===2;
+  var f = _AOP_IDX[code]||0;
+  if (window._HTAB || (f&8)===8) return (f&8)===8;
+  return (f&2)===2;
 }
-// Basis-DRG der Hybrid-Stufe: dorthin faellt der Fall ohne Hybrid.
-var HYBRID_BASIS = { I20O: "I20F", I20N: "I20E", I20M: "I20D" };
+// Kontextprozedur: mit _HTAB die Vereinigung der Listen, die die Regeln unter
+// kontextAusschluss nennen; sonst Bit 4 des Katalogflags.
+var _KONTEXT_IDX=null;
+function kontextZuHdrg(code){
+  if (window._HTAB) {
+    var R = (typeof HDRG_REGELN !== "undefined" && HDRG_REGELN) || {}, treffer = [];
+    Object.keys(R).forEach(function(g){
+      if (g.charAt(0) === "_" || !R[g].hdrg) return;
+      var trifft = (R[g].kontextAusschluss||[]).some(function(tab){
+        return (window._HTAB[tab]||[]).indexOf(code) >= 0;
+      });
+      if (trifft) treffer.push(R[g].hdrg);
+    });
+    if (treffer.length) return treffer;
+  }
+  return (window._KX && window._KX[code]) || null;
+}
+function inKontextliste(code){
+  if (window._HTAB) {
+    if (!_KONTEXT_IDX) {
+      _KONTEXT_IDX={};
+      var R = (typeof HDRG_REGELN !== "undefined" && HDRG_REGELN) || {};
+      Object.keys(R).forEach(function(g){
+        (R[g].kontextAusschluss||[]).forEach(function(tab){
+          (window._HTAB[tab]||[]).forEach(function(c){ _KONTEXT_IDX[c]=true; });
+        });
+      });
+    }
+    return !!_KONTEXT_IDX[code];
+  }
+  if(!_AOP_IDX){
+    _AOP_IDX={};
+    (window._HD||[]).forEach(function(e){ _AOP_IDX[e[0]]=e[2]; });
+  }
+  return ((_AOP_IDX[code]||0)&4)===4;
+}
+// Basis-DRG der Hybrid-Stufe: dorthin faellt der Fall ohne Hybrid. Die Werte
+// kommen aus den Daten (_HDRG[..].basis), ersatzweise aus window._HYBRID_BASIS.
 // Partnerbedingung: mindestens ein Kode des Falls steht in der
 // Grosszehen-Tabelle, oder der Eintrag selbst bringt einen solchen Kode mit
 // (partnerEintraege; im Sprechstundenbrief fehlen die Hauptkodes in fallCodes).
@@ -1516,10 +1650,10 @@ function hdrgGruppiere(liste){
 }
 // Belegungszeile je Ziel-DRG, aus den Erloesdaten gerechnet statt als Freitext
 // gepflegt: die festen Betraege veralten sonst. Untere Grenzverweildauer und
-// Abschlag stehen in erloes2026 beziehungsweise in UGVD_ABSCHLAG.
+// Abschlag stehen in den Erloesdaten beziehungsweise in UGVD_ABSCHLAG.
 function belegungsSatz(drg){
   if (!drg) return "";
-  var g = (window._DATA.erloes2026.GVD && window._DATA.erloes2026.GVD[drg])
+  var g = (window.datenErloes().GVD && window.datenErloes().GVD[drg])
        || (window._DRG && window._DRG[drg]) || null;
   if (!g || g.ugvd == null) return "";
   var ab = (window._DATA.opsteuerung.UGVD_ABSCHLAG || {})[drg];
@@ -1701,7 +1835,7 @@ function hdrgAuswertung(opts){
   if (erg.hybrid && best.hebel && DRG_RANG_LG) {
     var hebelCodes = String(best.hebel).split("+").map(function(x){ return x.trim(); }).filter(Boolean);
     var hebelDa = hebelCodes.length && hebelCodes.every(function(c){ return hat(c); });
-    var basis = HYBRID_BASIS[hdrgStart];
+    var basis = window._HB(hdrgStart);
     var rangHebel = best.drg ? DRG_RANG_LG[best.drg] : undefined;
     var rangBasis = basis ? DRG_RANG_LG[basis] : undefined;
     if (hebelDa && typeof rangHebel === "number" && typeof rangBasis === "number" && rangHebel < rangBasis) {
@@ -1745,7 +1879,7 @@ function hdrgAuswertung(opts){
     return v;
   };
   // MVWD fehlt in _DRG bei einzelnen DRGs (etwa I43B); dann aus GVD, wie im OP-Bericht.
-  var _GVD=(window._DATA&&window._DATA.erloes2026&&window._DATA.erloes2026.GVD)||{};
+  var _GVD=window.datenErloes().GVD||{};
   var mvwdAus=function(drg){ return window._DRG[drg].mvwd!=null?window._DRG[drg].mvwd:(_GVD[drg]&&_GVD[drg].mvwd!=null?_GVD[drg].mvwd:null); };
   Object.keys(OP_STEUERUNG).forEach(function(k){
     var e=OP_STEUERUNG[k];
@@ -1754,7 +1888,7 @@ function hdrgAuswertung(opts){
       if(window._DRG[e.drg].ugvd!=null) e.ugvd=window._DRG[e.drg].ugvd;
       if(mvwdAus(e.drg)!=null) e.mvwd=mvwdAus(e.drg);
     }
-    if(e.hdrg&&window._HDRG[e.hdrg]) e.hdrgE=window._HDRG[e.hdrg].pauschale;
+    if(e.hdrg&&window._HDRG[e.hdrg]) e.hdrgE=window._H(e.hdrg,"mit");
     // Zusatzeingriffe tragen ihre eigene DRG. Ohne diese Zeilen haetten sie
     // kein Kostengewicht und koennten den Fall nicht verschieben.
     (e.modifikatoren||[]).forEach(function(m){
@@ -1763,7 +1897,7 @@ function hdrgAuswertung(opts){
         if(window._DRG[m.drg].ugvd!=null) m.ugvd=window._DRG[m.drg].ugvd;
         if(mvwdAus(m.drg)!=null) m.mvwd=mvwdAus(m.drg);
       }
-      if(m.hdrg&&window._HDRG[m.hdrg]) m.hdrgE=window._HDRG[m.hdrg].pauschale;
+      if(m.hdrg&&window._HDRG[m.hdrg]) m.hdrgE=window._H(m.hdrg,"mit");
     });
     walk(e);
   });
@@ -4109,7 +4243,7 @@ var _s = useState, _m = useMemo;
             </div>
           </div>}
           {meBriefRegion&&meBriefImpl&&<div style={{marginBottom:8}}>
-            <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>ZUSATZEINGRIFF (optional, führt ambulant nach I20O)</div>
+            <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>{"ZUSATZEINGRIFF (optional, führt ambulant nach "+meZusatzHdrg()+")"}</div>
             <div style={{display:"flex",flexDirection:"column",gap:3}}>
               <div style={C(meBriefZusatz==="none")} onClick={function(){setMeBriefZusatz("none");}}>— kein Zusatzeingriff —</div>
               {ME_REGIONEN[meBriefRegion].zusatz.map(function(z){return <div key={z.code} style={{...C(meBriefZusatz===z.code),textAlign:"left"}} onClick={function(){setMeBriefZusatz(z.code);}}><span style={{fontFamily:"monospace",fontWeight:600}}>{z.code}</span> — {z.name}</div>;})}
@@ -4154,7 +4288,7 @@ var _s = useState, _m = useMemo;
               ?<div style={{display:"grid",gridTemplateColumns:"1fr",gap:4}}>
                 <div style={{padding:"7px 10px",borderRadius:5,border:"2px solid #00897B",background:"rgba(0,137,123,.08)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                   <div><span style={{fontSize:10,fontWeight:700,color:"#00897B"}}>⭐ EMPFEHLUNG</span> <span style={{fontSize:10,color:"#2D3748"}}>· Ambulant mit Zusatzeingriff <span style={{fontFamily:"monospace",fontWeight:600}}>{meBriefZusatz}</span></span></div>
-                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>H-DRG I20O · 1.007 €</div>
+                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{"H-DRG "+meZusatzHdrg()+" · "+hdrgBetrag(meZusatzHdrg(),"ohne")}</div>
                 </div>
                 <div style={{padding:"7px 10px",borderRadius:5,border:"1px solid rgba(160,160,160,.4)",background:"rgba(160,160,160,.05)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                   <div><span style={{fontSize:10,fontWeight:700,color:"#718096"}}>Alternative</span> <span style={{fontSize:10,color:"#718096"}}>· isolierte ME ohne Zusatzeingriff</span></div>
@@ -4169,7 +4303,7 @@ var _s = useState, _m = useMemo;
                 </div>
                 <div style={{padding:"7px 10px",borderRadius:5,border:"1px dashed #00897B",background:"rgba(0,137,123,.04)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                   <div><span style={{fontSize:10,fontWeight:700,color:"#00897B"}}>möglich bei medizinischer Indikation:</span> <span style={{fontSize:10,color:"#2D3748"}}>· Zusatzeingriff aus der Positivliste oben</span></div>
-                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>H-DRG I20O · 1.007 €</div>
+                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{"H-DRG "+meZusatzHdrg()+" · "+hdrgBetrag(meZusatzHdrg(),"ohne")}</div>
                 </div>
               </div>
             }
@@ -4299,22 +4433,22 @@ var _s = useState, _m = useMemo;
                 // Grundkonstellation stehen. Dann muss dabeistehen, dass sie
                 // fuer diese Hoehe nicht gelten.
                 else override={empf:"stat",note:" ("+_h.label+" → "+_h.drgTraeger+")",altHinweise:[
-                  {typ:"warn",txt:_h.label+" führt in die "+_h.drgTraeger+". Für diese DRG liegt in erloes2026.json noch keine Zeile — die unten gezeigten Beträge gehören zur Grundkonstellation und gelten hier nicht."}
+                  {typ:"warn",txt:_h.label+" führt in die "+_h.drgTraeger+". Für diese DRG liegt in den Erlösdaten noch keine Zeile — die unten gezeigten Beträge gehören zur Grundkonstellation und gelten hier nicht."}
                 ]};
               }
               // MTP-I + 3× DMMO → I20D; + 4× DMMO → I20C (beide nur stationär, keine Kontextprozedur nötig)
-              else if(bestKey==="mtp1_arthrodese"&&opMethode.indexOf("dmmo")>=0&&dmmo3)override={hdrg:null,hdrgE:0,drg:"I20D",drgE:4710,cm:1.033,ugvd:1,mvwd:3.4,empf:"stat",hideKontext:true,note:window._fx(" + 3× DMMO (5-788.54) → KEINE H-DRG mehr → I20D (4.710 €) stationär"),altHinweise:[
+              else if(bestKey==="mtp1_arthrodese"&&opMethode.indexOf("dmmo")>=0&&dmmo3)override=Object.assign({hdrg:null,hdrgE:0},dmmoZielWerte(3),{empf:"stat",hideKontext:true,note:window._fx(" + 3× DMMO (5-788.54) → KEINE H-DRG mehr → I20D (4.710 €) stationär"),altHinweise:[
                 {typ:"warn",txt:"Ab 3× DMMO MT II–V (5-788.54) entfällt die H-DRG-Fähigkeit komplett."},
                 {typ:"erloes",txt:window._fx("Bei stationärer Führung greift I20D (4.710 €) statt I20E (3.923 €), ein Unterschied von 787 €.")},
                 {typ:"info",txt:"Eine Kontextprozedur ist nicht mehr erforderlich, da H-DRG ohnehin ausgeschlossen."}
-              ]};
-              else if(bestKey==="mtp1_arthrodese"&&opMethode.indexOf("dmmo")>=0&&dmmo4)override={hdrg:null,hdrgE:0,drg:"I20C",drgE:5068,cm:1.111,ugvd:1,mvwd:5.2,empf:"stat",hideKontext:true,note:window._fx(" + 4× DMMO (5-788.55) → KEINE H-DRG mehr → I20C (5.068 €) stationär"),altHinweise:[
+              ]});
+              else if(bestKey==="mtp1_arthrodese"&&opMethode.indexOf("dmmo")>=0&&dmmo4)override=Object.assign({hdrg:null,hdrgE:0},dmmoZielWerte(4),{empf:"stat",hideKontext:true,note:window._fx(" + 4× DMMO (5-788.55) → KEINE H-DRG mehr → I20C (5.068 €) stationär"),altHinweise:[
                 {typ:"warn",txt:"Ab 4× DMMO MT II–V (5-788.55) entfällt die H-DRG-Fähigkeit komplett."},
                 {typ:"erloes",txt:window._fx("Bei stationärer Führung greift I20C (5.068 €) statt I20E (3.923 €), ein Unterschied von 1.145 €.")},
                 {typ:"info",txt:"Eine Kontextprozedur ist nicht mehr erforderlich, da H-DRG ohnehin ausgeschlossen."}
-              ]};
-              // Konstruktiv: Chevron/Scarf + ≤2 DMMO → I20N
-              else if(isChevGroup&&opMethode.indexOf("dmmo")>=0&&dmmoSmall)override={hdrg:"I20N",hdrgE:2085,empf:best.empf,note:" → Aufwertung zur H-DRG I20N durch Kombination"};
+              ]});
+              // Konstruktiv: Chevron/Scarf + ≤2 DMMO → Hybrid-Aufwertung
+              else if(isChevGroup&&opMethode.indexOf("dmmo")>=0&&dmmoSmall)override={hdrg:"I20N",hdrgE:(window._H("I20N","mit")||0),empf:best.empf,note:" → Aufwertung zur H-DRG I20N durch Kombination"};
               var hdrg=override&&override.hdrg!==undefined?override.hdrg:best.hdrg;
               var hdrgE=override&&override.hdrgE!==undefined?override.hdrgE:best.hdrgE;
               var drg=override&&override.drg!==undefined?override.drg:best.drg;
@@ -4364,7 +4498,7 @@ var _s = useState, _m = useMemo;
               if(hAus.regel){
                 hdrg  = hAus.hdrg;
                 // Hybrid-Pauschalen stehen in _HDRG, nicht in _DRG.
-                hdrgE = hdrg ? ((window._HDRG[hdrg]&&window._HDRG[hdrg].pauschale)||best.hdrgE||0) : 0;
+                hdrgE = hdrg ? (window._H(hdrg,"mit")||best.hdrgE||0) : 0;
                 drg   = hAus.drg;
                 drgE  = (drg&&window._E(drg)!=null) ? window._E(drg) : best.drgE;
                 var _z = window._DRG[drg];
@@ -4401,7 +4535,8 @@ var _s = useState, _m = useMemo;
               var ampelIcon=ampel?(ampel.state==="gruen"?"🟢":ampel.state==="gelb"?"🟡":"🔴"):null;
               var ampelText=ampel?(ampel.state==="gruen"?(ampel.ist<=ampel.soll?"im InEK-Rahmen":"bis 20% über InEK — akzeptabel"):ampel.state==="gelb"?ampel.pct+"% über InEK":ampel.pct+"% über InEK — kritisch"):null;
               return <div>
-                <div style={{fontSize:12,fontWeight:700,color:"#2D3748",marginBottom:8}}>Fallsteuerung – {OPS[bestKey]?OPS[bestKey].k:bestKey}{extraNote}</div>
+                <div style={{fontSize:12,fontWeight:700,color:"#2D3748",marginBottom:2}}>Fallsteuerung – {OPS[bestKey]?OPS[bestKey].k:bestKey}{extraNote}</div>
+                <div style={{fontSize:10,color:"#718096",marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}</div>
                 {implGesperrt && <KontoSperre status={implGesperrt.status} />}
                 <div style={{display:"grid",gridTemplateColumns:hasStat?"1fr 1fr":"1fr",gap:8,marginBottom:10}}>
                   {/* AMBULANT-BOX — vier Zustände */}
@@ -4410,8 +4545,10 @@ var _s = useState, _m = useMemo;
                       var ambEmpf=empf==="amb"||empf==="both";
                       return <div style={{padding:10,borderRadius:8,border:ambEmpf?"2px solid #00897B":"1px solid rgba(0,0,0,.1)",background:ambEmpf?"rgba(0,137,123,.08)":"transparent"}}>
                         <div style={{fontSize:10,fontWeight:700,color:ambEmpf?"#00897B":"#718096",marginBottom:4}}>AMBULANT{ambEmpf?" ✓ EMPFOHLEN":""}</div>
-                        <div style={{fontSize:16,fontWeight:700,color:"#00897B"}}>{hdrg} {hdrgE.toLocaleString("de-DE")} €</div>
+                        <div style={{fontSize:16,fontWeight:700,color:"#00897B"}}>{hdrg+" "+((window._H(hdrg,"ohne")!=null?window._H(hdrg,"ohne"):hdrgE).toLocaleString("de-DE"))+" €"+(window._HK(hdrg)?" ("+window._HK(hdrg)+")":"")}</div>
                         <div style={{fontSize:10,color:"#718096",marginTop:2}}>Hybrid-DRG · pauschal</div>
+                        {window._H(hdrg,"ohne")!=null&&window._H(hdrg,"mit")!=null&&window._H(hdrg,"ohne")!==window._H(hdrg,"mit")&&
+                          <div style={{fontSize:10,color:"#718096",marginTop:2}}>{"mit einer Übernachtung: "+window._H(hdrg,"mit").toLocaleString("de-DE")+" €"}</div>}
                         {implZahl>0&&<div style={{fontSize:10,color:"#555",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> {implZahl.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})} €</div>}
                         {implZahl===0&&implantatfrei(bestKey,best._mods)&&<div style={{fontSize:10,color:"#555",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> kein Implantat</div>}
                         {implUnvoll&&<div style={{fontSize:10,color:"#8A5A00",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> unvollständig — {implUnvoll.fehlend} von {implUnvoll.positionen} Positionen ohne Preis <span style={{textDecoration:"underline",cursor:"pointer"}} onClick={()=>setTool("preise")}>Preise hinterlegen</span></div>}
@@ -4556,7 +4693,7 @@ var _s = useState, _m = useMemo;
                     {best.kontext.map(function(k,i){return <span key={i} style={{display:"inline-block",marginRight:8,marginBottom:2}}><span style={{fontWeight:600,fontFamily:"monospace"}}>{k.code}</span> <span style={{color:"#718096"}}>({OPS_LABELS[k.code]||k.name||k.code})</span></span>;})}
                   </div>}
                   {best.kontextExcluded&&best.kontextExcluded.length>0&&<div style={{marginTop:4,padding:"4px 6px",background:"rgba(198,40,40,.06)",border:"1px dashed rgba(198,40,40,.3)",borderRadius:4}}>
-                    <div style={{fontSize:10,fontWeight:700,color:"#C62828",marginBottom:2}}>NICHT als Kontextprozedur für {hdrg||"I20M"} wirksam:</div>
+                    <div style={{fontSize:10,fontWeight:700,color:"#C62828",marginBottom:2}}>NICHT als Kontextprozedur für {hdrg||HDRG_RANG[0]} wirksam:</div>
                     <div>
                       {best.kontextExcluded.map(function(k,i){return <span key={i} style={{display:"inline-block",marginRight:8,marginBottom:2,fontSize:10}}><span style={{fontFamily:"monospace",textDecoration:"line-through",color:"#C62828"}}>{k.code}</span> <span style={{color:"#999"}}>({OPS_LABELS[k.code]||k.name||k.code})</span></span>;})}
                     </div>
@@ -4838,7 +4975,7 @@ var _s = useState, _m = useMemo;
           </div>
           {endoErlOpen && <div style={{ padding: "10px 12px", background: "rgba(0,107,111,.04)", fontSize: 11 }}>
             <div style={{ padding: "6px 10px", background: "rgba(0,107,111,.06)", border: "1px solid rgba(0,107,111,.25)", borderRadius: 6, fontSize: 10, color: "#006B6F", marginBottom: 10, lineHeight: 1.5 }}>
-              ℹ <strong>InEK-Werte Datenjahr 2024</strong> (gruppiert nach 2026, abgerufen 04/2026). Erlös-Berechnung: CM-Wert × LBFW NRW {window._ERLOES_META.jahr} ({window._ERLOES_META.lbfw.toLocaleString("de-DE")} €) – DRG-Anteil ohne Pflege.
+              ℹ <strong>{window._ERLOES_META.quelleDRG||"Quelle ausstehend"}</strong>. Erlös-Berechnung: CM-Wert × LBFW NRW {window._ERLOES_META.jahr} ({window._ERLOES_META.lbfw.toLocaleString("de-DE")} €) – DRG-Anteil ohne Pflege.
             </div>
             {/* PCCL-Toggle */}
             <div style={{ marginBottom: 10 }}>
@@ -5589,12 +5726,16 @@ function LMGruppe({titel,anzahl,info,offen,onToggle,rechts,children}){
 
 // Amputationshoehen des diabetischen Fußes. OPS und DRG-Stufen sind am
 // 29./30.08.2026 im Webgrouper einzeln geprueft; die Betraege stehen NICHT
-// hier, sie werden zur Laufzeit aus erloes2026 abgeleitet.
+// hier, sie werden zur Laufzeit aus den Erloesdaten abgeleitet.
 // Resektions- und Amputationshoehen im Rahmen des Debridements. Die DRG haengt
 // an der Hoehe UND daran, ob ein Medikamententraeger eingelegt wird; beide
 // Spalten sind am 29./30.08.2026 im Webgrouper einzeln geprueft. Betraege
-// stehen hier bewusst nicht — sie kommen aus erloes2026.
-var DF_TEILAMP_HOEHEN = [
+// stehen hier bewusst nicht — sie kommen aus den Erloesdaten.
+// Die Konstellationen stehen in der Steuerungsdatei, sobald der Datenschritt
+// sie liefert (opsteuerung.DF_KONSTELLATIONEN: entweder die Liste selbst oder
+// ein Objekt mit hoehen/ohneHoehe/mitTraeger). Bis dahin gilt die Liste hier.
+var DF_DATEN = (window._DATA.opsteuerung||{}).DF_KONSTELLATIONEN || null;
+var DF_HOEHEN_RUECKFALL = [
   { id:"teilres_2",      label:"Teilresektion Knochen, bis zwei Strahlen",       ops:"5-865.90", drg:"F13C", drgTraeger:"F27B", teilres:true, brief:"mit Teilresektion des betroffenen Knochens" },
   { id:"teilres_mehr",   label:"Teilresektion Knochen, mehr als zwei Strahlen",  ops:"5-865.91", drg:"F13C", drgTraeger:"F27B", teilres:true, brief:"mit Teilresektion des betroffenen Knochens" },
   { id:"teilres_wurzel", label:"Teilresektion Fußwurzel",                        ops:"5-865.92", drg:"F13C", drgTraeger:"F27B", teilres:true, brief:"mit Teilresektion des betroffenen Knochens" },
@@ -5604,6 +5745,19 @@ var DF_TEILAMP_HOEHEN = [
   { id:"tmt",            label:"Mittelfuß, tarsometatarsal",                     ops:"5-865.5",  drg:"F27A", drgTraeger:"F27A", brief:"mit Amputation in tarsometatarsaler Höhe" },
   { id:"chopart",        label:"Rückfuß, mediotarsal (Chopart)",                 ops:"5-865.4",  drg:"F27A", drgTraeger:"F27A", brief:"mit mediotarsaler Amputation" }
 ];
+var DF_TEILAMP_HOEHEN = (DF_DATEN && (Array.isArray(DF_DATEN) ? DF_DATEN : DF_DATEN.hoehen)) || DF_HOEHEN_RUECKFALL;
+// DRG der Konstellation ohne gewaehlte Hoehe, mit und ohne Medikamententraeger.
+function dfStandardDrg(mitTraeger){
+  var d = (DF_DATEN && !Array.isArray(DF_DATEN)) ? DF_DATEN : {};
+  return mitTraeger ? (d.mitTraeger || DRG_RUECKFALL.dfMitTraeger)
+                    : (d.ohneHoehe  || DRG_RUECKFALL.dfOhneTraeger);
+}
+// DRG der naechsten PCCL-4-Stufe (mit Traeger beziehungsweise mit Amputationskode).
+function dfPcclDrg(art){
+  var d = (DF_DATEN && !Array.isArray(DF_DATEN)) ? DF_DATEN : {};
+  if(art==="amputation") return d.pcclAmputation || DRG_RUECKFALL.dfPcclAmputation;
+  return d.pcclTraeger || DRG_RUECKFALL.dfPcclTraeger;
+}
 function dfHoehe(id){ return DF_TEILAMP_HOEHEN.filter(function(x){ return x.id===id; })[0] || DF_TEILAMP_HOEHEN[0]; }
 
 // Eine DRG mit ihrem Betrag benennen. Der Betrag kommt aus window._E, also aus
@@ -5611,7 +5765,7 @@ function dfHoehe(id){ return DF_TEILAMP_HOEHEN.filter(function(x){ return x.id==
 // die Zeile im Erloesblock, sagt die Box das, statt eine Zahl zu erfinden.
 function drgMitBetrag(code){
   var e = (typeof window._E === "function") ? window._E(code) : null;
-  return code + (e != null ? " (" + e.toLocaleString("de-DE") + " €)" : " (Betrag fehlt: keine Zeile in erloes2026.json)");
+  return code + (e != null ? " (" + e.toLocaleString("de-DE") + " €)" : " (Betrag fehlt: keine Zeile in den Erlösdaten)");
 }
 
 // Kodier- und Abrechnungsbox des diabetischen Fußes.
@@ -5953,7 +6107,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
     </div>}
     {/* Zusatz */}
     {region&&impl&&<div style={{marginBottom:10}}>
-      <div style={{fontSize:10,fontWeight:700,color:"#2D3748",marginBottom:4}}>Zusatzeingriff (führt ambulant nach I20O)</div>
+      <div style={{fontSize:10,fontWeight:700,color:"#2D3748",marginBottom:4}}>{"Zusatzeingriff (führt ambulant nach "+meZusatzHdrg()+")"}</div>
       <div style={{display:"flex",flexDirection:"column",gap:3}}>
         <div style={{...btn(zusatz==="none"),padding:"6px 10px",textAlign:"left"}} onClick={function(){setZusatz("none");}}>
           <span style={{fontWeight:600}}>— kein Zusatzeingriff —</span>
@@ -5971,7 +6125,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:zusatzAktiv?8:0}}>
           {zusatzAktiv&&bdsME!=="sperre"?<div style={{padding:8,borderRadius:6,border:"2px solid #00897B",background:"rgba(0,137,123,.08)"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#00897B",marginBottom:2}}>AMBULANT ✓ EMPFOHLEN</div>
-            <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>I20O 1.007 €</div>
+            <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{meZusatzHdrg()+" "+hdrgBetrag(meZusatzHdrg(),"ohne")}</div>
             {bdsME==="bleibt"&&<div style={{fontSize:10,color:"#E65100",marginTop:4}}>Beidseits: Hybrid bleibt nach Definitionshandbuch möglich (Kode nicht in I20-V67), vor Abrechnung im Webgrouper prüfen</div>}
           </div>:zusatzAktiv?<div style={{padding:8,borderRadius:6,border:"1px solid rgba(0,0,0,.1)",background:"rgba(160,160,160,.05)"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:2}}>AMBULANT · nur EBM</div>
@@ -5980,7 +6134,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
           </div>:<div style={{padding:8,borderRadius:6,border:"1px solid rgba(0,0,0,.1)",background:"rgba(160,160,160,.05)"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:2}}>AMBULANT · nur EBM</div>
             <div style={{fontSize:11,fontWeight:700,color:"#718096"}}>keine H-DRG</div>
-            <div style={{fontSize:10,color:"#C62828",marginTop:4}}>⚠ Mit Positivlisten-Zusatzcode wäre H-DRG I20O möglich.</div>
+            <div style={{fontSize:10,color:"#C62828",marginTop:4}}>{"⚠ Mit Positivlisten-Zusatzcode wäre H-DRG "+meZusatzHdrg()+" möglich."}</div>
           </div>}
           <div style={{padding:8,borderRadius:6,border:"1px solid rgba(0,0,0,.1)"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:2}}>STATIONÄR</div>
@@ -5990,7 +6144,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
         {zusatzAktiv&&<div style={{padding:"6px 8px",background:"rgba(21,101,192,.06)",border:"1px solid rgba(21,101,192,.25)",borderRadius:5,fontSize:10,color:"#2D3748",lineHeight:1.5}}>
           <div style={{fontWeight:700,color:"#1565C0",marginBottom:4}}>Zu kodierende OPS-Codes</div>
           <div><span style={{fontFamily:"monospace",fontWeight:600}}>{meCode}</span> — {OPS_LABELS[meCode]}</div>
-          <div><span style={{fontFamily:"monospace",fontWeight:600,color:"#2E7D32"}}>{zusatzEintrag.code}</span> — {zusatzEintrag.name} {bdsME!=="sperre"&&<span style={{color:"#2E7D32",fontWeight:600}}>(führt nach I20O)</span>}</div>
+          <div><span style={{fontFamily:"monospace",fontWeight:600,color:"#2E7D32"}}>{zusatzEintrag.code}</span> — {zusatzEintrag.name} {bdsME!=="sperre"&&<span style={{color:"#2E7D32",fontWeight:600}}>{"(führt nach "+meZusatzHdrg()+")"}</span>}</div>
         </div>}
       </div>
     </div>}
@@ -6255,8 +6409,8 @@ function OPBerichtApp(props){
 
 
 
-  // Grenzverweildauer (InEK Fallpauschalen-Katalog 2026)
-  const GVD = window._DATA.erloes2026.GVD;
+  // Grenzverweildauer (InEK Fallpauschalen-Katalog des Abrechnungsjahres)
+  const GVD = window.datenErloes().GVD;
 
   
   // InEK Implantatkosten-Referenz (Datenbrowser 2026, Datenjahr 2024, Spalte 5 OP-Bereich)
@@ -6646,10 +6800,15 @@ function OPBerichtApp(props){
     var obAnz=steuerAnzeige(obKey)||{};
     var eur=function(code){ var e=code?window._E(code):null; return e!=null?(code+" "+e.toLocaleString("de-DE")+" €"):(code||"—"); };
     var hdrgTxt=obAus.hdrg
-      ? (obAus.hdrg+" "+(((window._HDRG[obAus.hdrg]||{}).pauschale||0).toLocaleString("de-DE"))+" €")
+      ? (obAus.hdrg+" "+((window._H(obAus.hdrg,"mit")||0).toLocaleString("de-DE"))+" €")
+      : "—";
+    // Ambulant: Weg ohne Uebernachtung; 2027 mit eigenem Betrag und Kuerzel.
+    var hdrgOhneTxt=obAus.hdrg
+      ? (obAus.hdrg+" "+((window._H(obAus.hdrg,"ohne")||0).toLocaleString("de-DE"))+" €"
+         +(window._HK(obAus.hdrg)?" ("+window._HK(obAus.hdrg)+")":""))
       : "—";
     var drgCode=obAus.drg||obEff.drg||null;
-    var kurzBetrag=(window._KURZ||{})[drgCode];
+    var kurzBetrag=drgCode?window._KZ(drgCode):null;
     // Beschriftung der Modifikatoren kommt sonst aus opsteuerung.json. Fuer
     // den Morton-Zwischenraum stehen dort keine Modifikatoren (der Eintrag
     // bleibt der EBM-Hinweis); die Bezeichnung liefert OP_ZUSATZWAHL, wie im
@@ -6661,7 +6820,7 @@ function OPBerichtApp(props){
       +(obListe.length>1?" (führend)":"");
     return [o,{label:label, ops:o, key:obKey, mods:obBest.x.mods,
       eintraege:obKeys,
-      hdrg:hdrgTxt, hdrg_n1:hdrgTxt,
+      hdrg:hdrgTxt, hdrg_n1:hdrgTxt, hdrg_amb:hdrgOhneTxt,
       ebm:(obAus.setting&&obAus.setting.ambulant==="ebm")?"EBM":"—",
       kurz:kurzBetrag?(drgCode+" ~"+kurzBetrag.toLocaleString("de-DE")+" €"):(drgCode||"—"),
       drg:eur(drgCode),
@@ -6753,7 +6912,8 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     // Single Source: Voll-DRG- und H-DRG-Erlöse aus window._DRG/_HDRG ableiten (keine Doppelpflege).
     // Literale (e.basisE/e.hdrgE) dienen nur als Fallback, wenn der Code nicht im Block steht (z.B. Platzhalter "___").
     var _bE=(e.basis&&window._E(e.basis)!=null)?window._EF(e.basis):e.basisE;
-    var _hE=(e.hdrg&&window._HDRG[e.hdrg])?window._HDRG[e.hdrg].pauschale.toLocaleString("de-DE"):e.hdrgE;
+    var _hE=(e.hdrg&&window._H(e.hdrg,"mit")!=null)?window._H(e.hdrg,"mit").toLocaleString("de-DE"):e.hdrgE;
+    var _hEohne=(e.hdrg&&window._H(e.hdrg,"ohne")!=null)?window._H(e.hdrg,"ohne").toLocaleString("de-DE"):e.hdrgE;
     var hasHDRG=e.hdrg!=="—"&&!ucHdrgAusgeschlossen;
     var parseEU=function(s){if(!s||s==="—")return 0;return Number(String(s).replace(/\./g,"").replace(",","."))||0;};
     var fmt=function(n){return n.toLocaleString("de-DE");};
@@ -6762,12 +6922,12 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     var t1abschlag=abschlagPerDay!==null?fmt(basisNum-abschlagPerDay):null;
     var t1abschlagPerDay=abschlagPerDay!==null?fmt(abschlagPerDay):null;
     return {label:e.l,ops:e.ops,kontextOps:e.kontextOps||[],
-      amb:hasHDRG?"H-DRG "+e.hdrg+" "+_hE+" €":"KEINE H-DRG",
+      amb:hasHDRG?"H-DRG "+e.hdrg+" "+_hEohne+" €"+(window._HK(e.hdrg)?" ("+window._HK(e.hdrg)+")":""):"KEINE H-DRG",
       n1:hasHDRG?"Kurzlieger ≈ H-DRG":"Kurzlieger "+e.basis+" ~"+_bE+" €",
       n2:e.basis+" "+_bE+" €",
       n3:e.basis+" "+_bE+" €",
       empf:hasHDRG?"amb":"n2",hint:e.hint,kodier:e.kodier,
-      pct:e.pct,hdrg:hasHDRG?e.hdrg:"—",hdrgE:hasHDRG?_hE:"—",basis:e.basis,basisE:_bE,
+      pct:e.pct,hdrg:hasHDRG?e.hdrg:"—",hdrgE:hasHDRG?_hE:"—",hdrgEOhne:hasHDRG?_hEohne:"—",basis:e.basis,basisE:_bE,
       hasHDRG:hasHDRG,
       t1abschlag:t1abschlag,
       t1abschlagPerDay:t1abschlagPerDay,
@@ -7385,8 +7545,8 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         </div>
         {gz==="chevron"&&<div style={sub}><div style={{...row,gap:4}}><div style={tog(mitAkin)} onClick={()=>setMitAkin(!mitAkin)}>+ Akin</div><div style={tog(vfSehnentransfer)} onClick={()=>setVfSehnentransfer(!vfSehnentransfer)}>AHL-Transfer</div></div><div style={{fontSize:10,color:"#718096",marginTop:3}}>Rebalancing auto · OPS: 5-788.5c, 5-788.40, 5-93b.0, 5-854.2c{mitAkin?", 5-788.56":""}</div></div>}
         {gz==="lapidus"&&<div style={sub}><div style={{...row,gap:4}}><div style={tog(mitSubcap)} onClick={()=>setMitSubcap(!mitSubcap)}>+ Subcap.</div><div style={tog(mitAkin)} onClick={()=>setMitAkin(!mitAkin)}>+ Akin</div><div style={tog(vfSehnentransfer)} onClick={()=>setVfSehnentransfer(!vfSehnentransfer)}>AHL-Transfer</div><div style={tog(vfSpongiosa)} onClick={()=>setVfSpongiosa(!vfSpongiosa)}>Spongiosaplastik</div></div><div style={{fontSize:10,color:"#718096",marginTop:3}}>Rebalancing auto · OPS: 5-808.a4, 5-93b.0, 5-93b.e{mitSubcap?", 5-788.5c":""}{mitAkin?", 5-788.56":""}</div></div>}
-        {gz==="mtp1art"&&<div style={sub}><div style={tog(mitAkin)} onClick={()=>setMitAkin(!mitAkin)}>+ Akin</div><div style={tog(hoffTill)} onClick={()=>setHoffTill(!hoffTill)}>Hoffmann-Tillmann</div><div style={{fontSize:10,color:"#EF6C00",marginTop:3}}>⚠ Ruhigstellung! · OPS: 5-808.b0, 5-93b.0, 5-93b.e{mitAkin?", 5-788.56":""} · stationär mit Spongiosaplastik 5-784.0v → I20E · ambulant ohne Spongiosaplastik → I20N</div></div>}
-        {gz==="cheilek"&&<div style={sub}><div style={{fontSize:10,color:"#718096"}}>OPS: 5-788.00 (Exostosenabtragung MT I) · Amb: H-DRG I20O · Stat: 5-854.2c/0c bei tatsächlich erbrachter Leistung → I20E</div></div>}
+        {gz==="mtp1art"&&<div style={sub}><div style={tog(mitAkin)} onClick={()=>setMitAkin(!mitAkin)}>+ Akin</div><div style={tog(hoffTill)} onClick={()=>setHoffTill(!hoffTill)}>Hoffmann-Tillmann</div><div style={{fontSize:10,color:"#EF6C00",marginTop:3}}>⚠ Ruhigstellung! · OPS: 5-808.b0, 5-93b.0, 5-93b.e{mitAkin?", 5-788.56":""}{" · stationär mit Spongiosaplastik 5-784.0v → "+steuerDrg("mtp1_arthrodese")+" · ambulant ohne Spongiosaplastik → "+steuerDrg("mtp1_arthrodese","hdrg")}</div></div>}
+        {gz==="cheilek"&&<div style={sub}><div style={{fontSize:10,color:"#718096"}}>{"OPS: 5-788.00 (Exostosenabtragung MT I) · Amb: H-DRG "+steuerDrg("cheilektomie","hdrg")+" · Stat: 5-854.2c/0c bei tatsächlich erbrachter Leistung → "+((OP_STEUERUNG.cheilektomie||{}).statDrg||DRG_RUECKFALL.cheilekStat)}</div></div>}
         {gz==="scarf"&&<div style={sub}><div style={tog(vfSehnentransfer)} onClick={()=>setVfSehnentransfer(!vfSehnentransfer)}>AHL-Transfer</div><div style={{fontSize:10,color:"#718096",marginTop:3}}>OPS: 5-788.5e{vfSehnentransfer?", 5-854.2c":""}</div></div>}
 
         <div style={cat}>Kleinzehen D2–D5</div>
@@ -7559,7 +7719,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
             <div style={tog(rfBursektomie)} onClick={()=>setRfBursektomie(!rfBursektomie)}>Bursektomie</div>
           </div>
-          <div style={{fontSize:10,color:"#718096",marginTop:3}}>Mit Bursektomie (5-859.19) gruppiert der Fall nach I27E, keine Hybrid-DRG · ohne Bursektomie Hybrid I20O möglich</div>
+          <div style={{fontSize:10,color:"#718096",marginTop:3}}>{"Mit Bursektomie (5-859.19) gruppiert der Fall nach "+steuerDrg("haglund_mini","drg")+", keine Hybrid-DRG · ohne Bursektomie Hybrid "+steuerDrg("haglund_mini","hdrg")+" möglich"}</div>
         </div>}
         {rfOp.includes("dwyer")&&<div style={{marginTop:4,marginBottom:4}}>
           <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
@@ -7599,7 +7759,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             <div style={tog(luxRinne)} onClick={()=>setLuxRinne(!luxRinne)}>+ Rinnenvertiefung</div>
             <div style={tog(luxQuartus)} onClick={()=>setLuxQuartus(!luxQuartus)}>+ Peroneus quartus</div>
           </div>}
-          <div style={{fontSize:10,color:"#718096",marginTop:2}}>{peronealTyp==="naht"?"Naht Peroneus Brevis":peronealTyp==="tenodese"?"Tenodese Per. "+(peronealLongus?"Longus":"Brevis"):peronealTyp==="luxation"?"Luxation"+(luxRinne?" + Rinnenvertiefung (5-781.ar → I13G)":luxNaht?" + Naht (→ I27E)":" (→ I59Z)")+(luxQuartus?" + Peroneus quartus":""):"Variante wählen"}</div>
+          <div style={{fontSize:10,color:"#718096",marginTop:2}}>{peronealTyp==="naht"?"Naht Peroneus Brevis":peronealTyp==="tenodese"?"Tenodese Per. "+(peronealLongus?"Longus":"Brevis"):peronealTyp==="luxation"?"Luxation"+(luxRinne?" + Rinnenvertiefung (5-781.ar → "+steuerDrg("peroneal_lux")+")":luxNaht?" + Naht (→ "+steuerModDrg("peroneal_lux","nur_naht")+")":" (→ "+steuerModDrg("peroneal_lux","ohne_naht")+")")+(luxQuartus?" + Peroneus quartus":""):"Variante wählen"}</div>
         </div>}
         {rfOp.includes("os_tib_ext")&&<div style={{marginTop:4,marginBottom:4}}>
           <div style={tog(osTibMDO)} onClick={()=>setOsTibMDO(!osTibMDO)}>+ MDO (Calcaneusosteotomie)</div>
@@ -7726,13 +7886,13 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             if(dfVanco)kodes.push({code:"5-896.2g",txt:"großflächiges Debridement mit Einlegen eines Medikamententrägers, Fuß"});
             if(_h)kodes.push({code:_h.ops,txt:_h.label});
             if(dfVac)kodes.push({code:"5-916.a1",txt:"Vakuumtherapie tiefreichend, Extremitäten (oberflächlich 5-916.a0) — DRG-neutral, trotzdem kodieren"});
-            var drg = _h ? (dfVanco ? _h.drgTraeger : _h.drg) : (dfVanco ? "F27B" : "F27C");
+            var drg = _h ? (dfVanco ? _h.drgTraeger : _h.drg) : dfStandardDrg(dfVanco);
             // Der Traeger-Hinweis steht nur dort, wo der Traeger die DRG wirklich hebt.
             var traegerHebt = _h ? (_h.drgTraeger !== _h.drg) : true;
             var hinweise=[
-              (dfVanco||!traegerHebt) ? null : {txt:"Mit eingelegtem Medikamententräger (5-896.2g) steigt die Konstellation auf "+drgMitBetrag(_h?_h.drgTraeger:"F27B")+". Voraussetzung: Der Träger wird tatsächlich eingelegt und ist im OP-Bericht beschrieben."},
+              (dfVanco||!traegerHebt) ? null : {txt:"Mit eingelegtem Medikamententräger (5-896.2g) steigt die Konstellation auf "+drgMitBetrag(_h?_h.drgTraeger:dfStandardDrg(true))+". Voraussetzung: Der Träger wird tatsächlich eingelegt und ist im OP-Bericht beschrieben."},
               (_h&&!dfVanco&&traegerHebt) ? {typ:"warn",txt:_h.label+" ohne Medikamententräger fällt in die "+drgMitBetrag(_h.drg)+" — mit Träger gilt die "+drgMitBetrag(_h.drgTraeger)+"."} : null,
-              {txt:"Mit äußerst schweren CC (PCCL 4) steigt die Konstellation weiter: mit Träger auf "+drgMitBetrag("F27A")+", mit Amputationskode auf "+drgMitBetrag("F13B")+". PCCL 4 verlangt spezifische Kodes (z. B. A41.5- statt A41.9, R57.2); rein klinische Schwere ohne Kodes zählt nicht."},
+              {txt:"Mit äußerst schweren CC (PCCL 4) steigt die Konstellation weiter: mit Träger auf "+drgMitBetrag(dfPcclDrg("traeger"))+", mit Amputationskode auf "+drgMitBetrag(dfPcclDrg("amputation"))+". PCCL 4 verlangt spezifische Kodes (z. B. A41.5- statt A41.9, R57.2); rein klinische Schwere ohne Kodes zählt nicht."},
               dfOsteo ? {txt:"Nebendiagnose Osteomyelitis als M86.-7 kodieren, und zwar spezifisch: M86.47 (chronisch mit Fistel) zählt CCL 2, M86.97 (nicht näher bezeichnet) zählt CCL 0."} : null
             ];
             return <DFKodierBox titel="KODIERUNG UND ABRECHNUNG" kodes={kodes} drg={drg} hinweise={hinweise}/>;
@@ -7744,10 +7904,10 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           </div>
           <DFKodierBox titel="KODIERUNG UND ABRECHNUNG"
             kodes={[{code:"5-864.9",txt:"Amputation Unterschenkel proximal (Burgess)"}]}
-            drg="F27A"
+            drg={DRG_RUECKFALL.dfBurgess}
             hinweise={[
-              {txt:"Mit äußerst schweren CC (PCCL 4) steigt die Konstellation auf "+drgMitBetrag("F13B")+"."},
-              {txt:"Zweizeitiges Vorgehen an verschiedenen Tagen ergibt mit PCCL 4 die "+drgMitBetrag("F13A")+". Bei zweizeitigem Vorgehen die Eingriffe mit ihren tatsächlichen OPS-Daten kodieren — verschiedene Tage sind Voraussetzung der F13A."}
+              {txt:"Mit äußerst schweren CC (PCCL 4) steigt die Konstellation auf "+drgMitBetrag(DRG_RUECKFALL.dfBurgessPccl)+"."},
+              {txt:"Zweizeitiges Vorgehen an verschiedenen Tagen ergibt mit PCCL 4 die "+drgMitBetrag(DRG_RUECKFALL.dfBurgessZweizeitig)+". Bei zweizeitigem Vorgehen die Eingriffe mit ihren tatsächlichen OPS-Daten kodieren — verschiedene Tage sind Voraussetzung der F13A."}
             ]}/>
         </div>}
       </OBSec>
@@ -7793,10 +7953,11 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       </div>}
       {erloesBds==="bleibt"&&erloesData&&<div style={{margin:"0 0 6px",padding:"8px 12px",borderRadius:8,border:"1px solid rgba(230,81,0,.4)",background:"rgba(230,81,0,.04)",fontSize:11,color:"#BF360C"}}>Beidseits: Hybrid bleibt nach Definitionshandbuch möglich (Kode nicht in I20-V67), vor Abrechnung im Webgrouper prüfen</div>}
       {erloesData&&<div data-tour="ob-erloes" style={card}><div style={{fontSize:13,fontWeight:700,color:"#2D3748",marginBottom:10}}>Fallsteuerung – {erloesData.label}</div>
+        <div style={{fontSize:10,color:"#718096",marginTop:-6,marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}</div>
 
         {/* 4 ERLÖS-SPALTEN */}
         {function(){var drgCode=erloesData.drg?erloesData.drg.split(" ")[0]:"";var ugvd=GVD[drgCode]?GVD[drgCode].ugvd:1;var vollAbN=ugvd+1;return <div className="rmob4" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:4,marginBottom:10}}>
-          {[["amb","AMBULANT",erloesData.hdrg,erloesData.ebm,"H-DRG","EBM"],
+          {[["amb","AMBULANT",erloesData.hdrg_amb||erloesData.hdrg,erloesData.ebm,"H-DRG","EBM"],
             ["n1","1 NACHT",erloesData.hdrg_n1||erloesData.hdrg||"—",erloesData.kurz||"—","H-DRG","Gekürzte DRG"],
             ["n2","2 NÄCHTE",erloesData.hdrg||"—","—","H-DRG",ugvd>=2?"Gekürzte DRG":"Volle DRG"],
             ["n3","3+ NÄCHTE","—","—","—","Volle DRG"]
@@ -7820,14 +7981,14 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         {function(){var _dc=erloesData.drg?erloesData.drg.split(" ")[0]:"";var _ugvd=GVD[_dc]?GVD[_dc].ugvd:1;var _minT=_ugvd+1;return <div style={{marginBottom:8,padding:"8px 12px",background:"rgba(0,107,111,.06)",border:"1px solid rgba(0,107,111,.15)",borderRadius:6}}>
           <div style={{fontSize:10,fontWeight:700,color:"#006B6F",marginBottom:4}}>Zuordnung nach Setting:</div>
           {(erloesData.label.includes("Metallentfernung")||erloesData.label==="Cheilektomie"||erloesData.label.indexOf("Kleinzehen/DMMO")===0||erloesData.label==="Exostose")
-            ?<div style={{fontSize:11,color:"#2D3748"}}>Bei ambulanter Führung: {erloesBds==="sperre"?"nur EBM (beidseitiger Eingriff, keine Hybrid-DRG)":"Hybrid-DRG "+erloesData.hdrg}</div>
+            ?<div style={{fontSize:11,color:"#2D3748"}}>Bei ambulanter Führung: {erloesBds==="sperre"?"nur EBM (beidseitiger Eingriff, keine Hybrid-DRG)":"Hybrid-DRG "+(erloesData.hdrg_amb||erloesData.hdrg)}</div>
             :erloesData.hdrg==="—"
             ?<div style={{fontSize:11,color:"#2D3748"}}>
               <div>Bei stationärer Führung: Volle DRG {erloesData.drg||"—"}, Liegezeit ≥ {_minT} Tage</div>
               {false&&<div style={{marginTop:4,fontSize:10,color:"#E65100"}}>Bei ambulanter Führung: Abrechnung per EBM möglich. Hierfür Auseinandersetzung mit EBM-Logik und Abrechnungsregeln zwingend nötig.</div>}
             </div>
             :<div style={{fontSize:11,color:"#2D3748"}}>
-              <div>Bei ambulanter Führung: {erloesBds==="sperre"?"nur EBM (beidseitiger Eingriff, keine Hybrid-DRG)":"Hybrid-DRG "+erloesData.hdrg}</div>
+              <div>Bei ambulanter Führung: {erloesBds==="sperre"?"nur EBM (beidseitiger Eingriff, keine Hybrid-DRG)":"Hybrid-DRG "+(erloesData.hdrg_amb||erloesData.hdrg)}</div>
               <div>Bei stationärer Führung: Volle DRG {erloesData.drg||"—"}, Liegezeit ≥ {_minT} Tage</div>
             </div>
           }
@@ -8090,7 +8251,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           <OBSec title="Sehnen" open={ucSec.sehn} onToggle={()=>setUcSec(p=>({...p,sehn:!p.sehn}))} active={false} onReset={()=>{}}>
             <div style={{padding:"10px 12px",background:"rgba(0,0,0,.02)",border:"1px solid rgba(0,0,0,.08)",borderRadius:6,fontSize:11,color:"#4A5568",lineHeight:1.5}}>
               <strong>↩ Achillessehnennaht:</strong> bitte über die <strong>Fuß-Sektion</strong> ansteuern (dort als <code style={{background:"#fff",padding:"1px 4px",borderRadius:3}}>as_naht</code> verfügbar). <br/>
-              <span style={{fontSize:10,color:"#718096",fontStyle:"italic"}}>Codierung: 5-855.19 (Hauptcode) + 5-855.39 (Sehnenscheide), beide Codes zwingend → DRG I27E.</span>
+              <span style={{fontSize:10,color:"#718096",fontStyle:"italic"}}>Codierung: 5-855.19 (Hauptcode) + 5-855.39 (Sehnenscheide), {"beide Codes zwingend → DRG "+steuerDrg("as_naht","drg")+"."}</span>
             </div>
           </OBSec>
           <OBSec title="Metallentfernung" open={ucSec.me} onToggle={()=>setUcSec(p=>({...p,me:!p.me}))} active={!!ucMeRegion} onReset={()=>{setUcMeRegion("");setUcMeImpl("");setUcMeZusatz("");setUcMe(false);}}>
@@ -8163,7 +8324,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             <div style={{fontSize:10,fontWeight:700,color:"#00697B",alignSelf:"center",lineHeight:1.3}}>OHNE Kontext<div style={{fontSize:10,fontWeight:400,color:"#718096"}}>Hybrid-Pfad</div></div>
             <div style={{background:"rgba(0,137,123,.12)",border:"2px solid #00897B",borderRadius:6,padding:8,textAlign:"center"}}>
               <div style={{fontSize:11,fontWeight:600,color:"#00897B"}}>H-DRG {ucErloesData.hdrg}</div>
-              <div style={{fontSize:11,fontWeight:600,color:"#00897B"}}>{ucErloesData.hdrgE} €</div>
+              <div style={{fontSize:11,fontWeight:600,color:"#00897B"}}>{(ucErloesData.hdrgEOhne||ucErloesData.hdrgE)} €</div>
               <div style={{fontSize:10,color:"#00897B",marginTop:2,fontWeight:700}}>⭐ EMPF. amb.</div>
             </div>
             <div style={{border:"1px solid rgba(0,137,123,.3)",borderRadius:6,padding:8,textAlign:"center"}}>
@@ -8211,7 +8372,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             <div style={{fontSize:10,fontWeight:700,color:"#006B6F",marginBottom:4}}>Zuordnung nach Setting:</div>
             {ucErloesData.hdrg!=="—"
               ?<div style={{fontSize:11,color:"#2D3748"}}>
-                <div>Bei ambulanter Führung: Hybrid-DRG {ucErloesData.hdrg} ({ucErloesData.hdrgE} €)</div>
+                <div>Bei ambulanter Führung: Hybrid-DRG {ucErloesData.hdrg} ({(ucErloesData.hdrgEOhne||ucErloesData.hdrgE)} €)</div>
                 <div>Bei stationärer Führung: Volle DRG {ucErloesData.basis} ({ucErloesData.basisE} €), Liegezeit ≥ 2 Tage</div>
               </div>
               :<div style={{fontSize:11,color:"#2D3748"}}>Bei stationärer Führung: Volle DRG {ucErloesData.basis} ({ucErloesData.basisE} €), Liegezeit ≥ 2 Tage</div>
@@ -8346,7 +8507,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
 
       {sektion==="endo"&&<div>
         <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:12,padding:"6px 10px",background:"rgba(0,107,111,.06)",border:"1px solid rgba(0,107,111,.25)",borderRadius:6,fontSize:10,color:"#006B6F"}}>
-          ℹ <span><strong>Endo-Modul</strong> – DRG-Werte aus InEK-Datenbrowser 2024 (gruppiert nach 2026). Erlös: CM × LBFW NRW {window._ERLOES_META.lbfw.toLocaleString("de-DE")} €.</span>
+          ℹ <span><strong>Endo-Modul</strong> – {window._ERLOES_META.quelleDRG||"Quelle ausstehend"}. Erlös: CM × LBFW NRW {window._ERLOES_META.lbfw.toLocaleString("de-DE")} €.</span>
         </div>
 
         <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:6}}>KNIE</div>
@@ -8682,11 +8843,14 @@ function HDRGSearch(){
   const [results,setResults]=useState([]);
   const [searched,setSearched]=useState(false);
 
-  // OPS-Code Zuordnung 2026 — Flag-Modell (Bitmaske f: 1=AOP, 2=Hybrid-DRG, 4=Kontextprozedur)
+  // OPS-Code-Zuordnung des Abrechnungsjahres. Die Bitmaske f (1=AOP, 2=Hybrid
+  // im Format 2026, 4=Kontextprozedur, 8=Positivliste im Format 2027) wird nur
+  // noch fuer den AOP-Katalog direkt gelesen; Positiv- und Kontextliste gehen
+  // ueber inPositivliste/inKontextliste.
   const HDRG_LIST=useMemo(function(){return window._HD.map(function(e){return{code:e[0],desc:e[1],f:e[2]};});},[]);
   const COUNTS=useMemo(function(){
     var c={aop:0,hybrid:0,kontext:0,gesamt:HDRG_LIST.length};
-    HDRG_LIST.forEach(function(r){if(r.f&1)c.aop++;if(r.f&2)c.hybrid++;if(r.f&4)c.kontext++;});
+    HDRG_LIST.forEach(function(r){if(r.f&1)c.aop++;if(inPositivliste(r.code))c.hybrid++;if(inKontextliste(r.code))c.kontext++;});
     return c;
   },[HDRG_LIST]);
   const META=window._KATALOG_META||{};
@@ -8705,11 +8869,11 @@ function HDRGSearch(){
   }
 
   // Badge-Definitionen · Rahmen-/Hintergrundfarbe nach Prioritaet Hybrid > AOP > Kontext
-  function badges(f){
-    var b=[];
-    if(f&2)b.push({label:"Hybrid-DRG",color:"#006B6F",bg:"rgba(0,107,111,.04)"});
+  function badges(r){
+    var b=[], f=r.f||0;
+    if(inPositivliste(r.code))b.push({label:"Hybrid-DRG",color:"#006B6F",bg:"rgba(0,107,111,.04)"});
     if(f&1)b.push({label:"AOP-Katalog",color:"#1565C0",bg:"rgba(25,118,210,.04)"});
-    if(f&4)b.push({label:"Kontextprozedur",color:"#E65100",bg:"rgba(230,81,0,.06)"});
+    if(inKontextliste(r.code))b.push({label:"Kontextprozedur",color:"#E65100",bg:"rgba(230,81,0,.06)"});
     return b;
   }
 
@@ -8729,9 +8893,9 @@ function HDRGSearch(){
     {results.length>0&&<div>
       <div style={{fontSize:10,color:"#718096",marginBottom:6}}>{results.length} Treffer{results.length>=50?" (max. 50 angezeigt)":""}</div>
       {results.map(function(r,i){
-        var bl=badges(r.f);
+        var bl=badges(r);
         var prim=bl[0];
-        var kx=((r.f&4)&&window._KX&&window._KX[r.code])||null;
+        var kx=inKontextliste(r.code)?kontextZuHdrg(r.code):null;
         return <div key={i} style={{padding:"8px 12px",marginBottom:4,borderRadius:6,border:"1px solid "+prim.color,background:prim.bg}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8,flexWrap:"wrap"}}>
             <div style={{flex:"1 1 200px",minWidth:0}}>
@@ -10883,7 +11047,7 @@ function selbsttestPruefen(D){
   var DIAG = (D.diagnosen||{}).DIAG || {}, OM = D.opmethoden || {}, OPS = OM.OPS || {};
   var ST = D.opsteuerung || {}, OS = ST.OP_STEUERUNG || {}, REG = ST.HDRG_REGELN || {};
   var OT = D.optexte || {}, T = OT.T || {}, UCM = OT.UC_TEXT_MAP || {};
-  var KAT = D.katalog2026 || {}, HD = {}, KX = KAT._KX || {};
+  var KAT = D["katalog"+ABRECHNUNGSJAHR] || {}, HD = {}, KX = KAT._KX || {};
   (KAT._HD || []).forEach(function(r){ HD[r[0]] = r[2]; });
   var ZU = (D.zuordnung || {}).KATALOG || {}, ZIELE = (D.kurzlinks || {}).ZIELE || {};
   var quelltext = (document.getElementById("app-src") || {}).textContent || "";
@@ -11128,7 +11292,10 @@ function SelbsttestView(){
 // Zaehlung ("v4"/"v5") — beide Stellen lesen jetzt von hier.
 // Regel seit 13.12.2026: jede fuer Nutzer sichtbare Aenderung zaehlt
 // APP_VERSION hoch und setzt APP_STAND auf den Monat der Freigabe.
-const APP_VERSION = "v2.10";
+const APP_VERSION = "v2.11";
+// Abrechnungsjahr der Katalog- und Erloesdaten. Gesetzt wird es im Lader
+// (window.ABRECHNUNGSJAHR) — dort steht auch der Hinweis zum Jahreswechsel.
+const ABRECHNUNGSJAHR = window.ABRECHNUNGSJAHR;
 const APP_STAND   = "Dezember 2026";
 
 // Hängt an eine Funktion ihren Rundgang. Er läuft beim ERSTEN Öffnen von selbst
@@ -11318,6 +11485,9 @@ function EinstellungenView({onSelect, onRundgang}){
       <div style={zeile(false)} onClick={versionGetippt} data-versionszeile="1">
         <span style={{color:GRAU}}>Version</span>
         <span style={{fontWeight:600}}>{APP_VERSION} · Stand {APP_STAND}</span></div>
+      <div style={zeile(false)}>
+        <span style={{color:GRAU}}>Abrechnungsjahr</span>
+        <span style={{fontWeight:600}}>{(window._ERLOES_META||{}).jahr||"ausstehend"}</span></div>
       <div style={{padding:"11px 14px",borderTop:"1px solid "+LINIE,fontSize:13}}>
         <a href="impressum.html" style={{color:P,marginRight:14}}>Impressum</a>
         <a href="datenschutz.html" style={{color:P}}>Datenschutz</a>
