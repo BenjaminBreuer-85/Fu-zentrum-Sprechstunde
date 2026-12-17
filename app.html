@@ -4202,8 +4202,9 @@ var _s = useState, _m = useMemo;
 
         {/* Scores. Das Werkzeug rechnet nichts aus, es nimmt den erhobenen
             Wert entgegen und schreibt ihn in den Brief. Leere Felder erscheinen
-            dort nicht. Im ZNA-Kurzbrief entfallen sie wie Diagnose und Befund. */}
-        {!znaMode && <div style={{ marginTop: 10 }}>
+            dort nicht. Im ZNA-Kurzbrief entfallen sie wie Diagnose und Befund.
+            Im Endo-Brief ebenfalls nicht: Fuß-Scores. */}
+        {!znaMode && pfad !== "endo" && <div style={{ marginTop: 10 }}>
           <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 4 }}>SCORES (nur Erhobenes wird gedruckt)</div>
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             {[["EFAS","/24",scEfas,setScEfas],["EFAS Sport","/16",scEfasSport,setScEfasSport],
