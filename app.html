@@ -2174,10 +2174,12 @@ var _s = useState, _m = useMemo;
   var epcs = _s("03"), endoPccl = epcs[0], setEndoPccl = epcs[1];// "03" oder "4"
   var zes = _s({}), zeAktiv = zes[0], setZeAktiv = zes[1];// { "konstellation_id:ze_key": true }
   var ehis = _s(""), endoImpl = ehis[0], setEndoImpl = ehis[1];// Implantat-Auswahl bei H-TEP
-  // EKIT-Indikationspruefung (Huefte/Knie). Leidensdruck, Schmerzdauer, BMI und
-  // die Risiken Nikotin/Diabetes/Rheuma kommen aus den vorhandenen Feldern und
-  // haben hier bewusst keinen eigenen Zustand.
+  // EKIT-Indikationspruefung (Huefte/Knie). Schmerzdauer, BMI und die Risiken
+  // Nikotin/Diabetes/Rheuma kommen aus den vorhandenen Feldern und haben hier
+  // bewusst keinen eigenen Zustand. Der Leidensdruck dagegen schon: das
+  // Fuss-Feld ist ein Haken, die Leitlinie kennt drei Stufen (14.12.2026).
   var ekrs = _s(""),  ekitRoentgen = ekrs[0],      setEkitRoentgen = ekrs[1];      // Options-id
+  var ekls = _s(""),  ekitLeidensdruck = ekls[0],  setEkitLeidensdruck = ekls[1];  // hoch | mittel | niedrig
   var ekks = _s(""),  ekitKontra = ekks[0],        setEkitKontra = ekks[1];        // Options-id
   var ekkt = _s(""),  ekitKontraText = ekkt[0],    setEkitKontraText = ekkt[1];
   var ekcs = _s([]),  ekitKonserv = ekcs[0],       setEkitKonserv = ekcs[1];       // Baustein-ids
@@ -2910,7 +2912,7 @@ var _s = useState, _m = useMemo;
   // Leidensdruck, Schmerzdauer, BMI und die Risiken Nikotin/Diabetes/Rheuma
   // kommen aus den vorhandenen Feldern des Briefes.
   function ekitLeeren(){
-    setEkitRoentgen(""); setEkitKontra(""); setEkitKontraText("");
+    setEkitRoentgen(""); setEkitLeidensdruck(""); setEkitKontra(""); setEkitKontraText("");
     setEkitKonserv([]); setEkitKonservMonate(""); setEkitNeben([]);
     setEkitRisiken([]); setEkitHba1c(""); setEkitCortisonDatum("");
     setEkitPrednisolon(""); setEkitZiele(""); setEkitEinschaetzung("");
@@ -2918,9 +2920,14 @@ var _s = useState, _m = useMemo;
   var ekitGelenk = (ENDO_EKIT && pfad === "endo" && endoDiag
                     && (ENDO_EKIT.giltFuer || []).indexOf(endoDiag) >= 0)
     ? ENDO_EKIT[ENDO_EKIT.gelenk[endoDiag]] : null;
-  // Das vorhandene Feld ist ein Haken, kein dreistufiger Wert: gesetzt gilt als
-  // "hoch", nicht gesetzt als "niedrig". "mittel" ist damit nicht erreichbar.
-  var ekitLeidensdruck = leidensdruck ? "hoch" : "niedrig";
+  // Wert des Eingabefelds eines Risikofaktors (HbA1c, Cortison-Datum,
+  // Prednisolon); Risikofaktoren ohne Feld liefern "".
+  function ekitFeldWert(r){
+    if (!r.feld) return "";
+    return r.feld.id === "hba1c" ? ekitHba1c
+         : r.feld.id === "cortisonDatum" ? ekitCortisonDatum
+         : r.feld.id === "prednisolon" ? ekitPrednisolon : "";
+  }
   function ekitDauerMonate(){
     var n = parseFloat(String(dauer).replace(",", "."));
     if (!isFinite(n)) return null;
@@ -3146,16 +3153,32 @@ var _s = useState, _m = useMemo;
       else if (endoDiag === "ktep_schmerz") beschwerdeText = dd + " berichtet über Schmerzen im Bereich der einliegenden K-TEP " + seitenAdj;
       var dauerText = (dauer || "___") + " " + dauerEinheit;
       elines.push(beschwerdeText + " seit " + dauerText + ".");
-      if (belastung) elines.push("Die Beschwerden treten unter Belastung auf, " + (belastung === "anlauf" ? "insbesondere als Anlaufschmerz" : belastung === "ruhe" ? "auch in Ruhe vorhanden" : "belastungsabhängig") + ".");
-      if (leidensdruck) elines.push("Der Leidensdruck ist " + (leidensdruck === "hoch" ? "hoch" : leidensdruck === "mittel" ? "mittelgradig" : "niedrig") + ".");
-      if (konservBisher) elines.push("Konservativ wurden bisher folgende Maßnahmen durchgeführt: " + konservBisher + ".");
+      // Auftreten wie im Fuss-Zweig: nur bei Auswahl, Chip-Texte mit Komma und
+      // "und" verbunden. Leidensdruck und konservative Therapie stehen im
+      // Endo-Brief ausschliesslich im EKIT-Block, darum hier kein Satz.
+      if (haeufigkeit || belastung.length > 0) {
+        var belTeile = [haeufigkeit, ekitAufzaehlung(belastung)].filter(function(x){ return !!x; });
+        elines.push("Die Beschwerden treten " + belTeile.join(" ") + " auf.");
+      }
 
-      // Risikofaktoren. Der Satz bleibt vollstaendig; die aus den Risiko-Haken
-      // gespeisten EKIT-Faktoren (Nikotin, Diabetes, Rheuma) bleiben dafuer aus
-      // der EKIT-Aufzaehlung weiter unten heraus, damit nichts doppelt steht.
-      if (risiken.length > 0 || freitextRisiko) {
+      // Risikofaktoren: der einzige Risikosatz des Endo-Briefs, aus zwei
+      // Quellen. Die Haken der Liste "risiken" tragen bei einem EKIT-Faktor mit
+      // Eingabefeld dessen Brieftext samt Wert (HbA1c, Prednisolon); die
+      // EKIT-eigenen Faktoren ohne Quelle (Anaemie, Cortison, Psyche) kommen
+      // dahinter. "bmi30" bleibt aussen vor, der BMI hat eine eigene Zeile.
+      var risikoTexte = risiken.map(function(x){
+        var tr = ekitGelenk ? (ekitGelenk.risikofaktoren || []).filter(function(r){
+          return r.quelle === "risiken:" + x; })[0] : null;
+        if (!tr || !tr.feld) return x;
+        return ekitText(ekitFeldWert(tr) ? tr.brief : (tr.briefOhneWert || tr.brief));
+      });
+      if (ekitGelenk) (ekitGelenk.risikofaktoren || []).forEach(function(r){
+        if (r.quelle || !ekitRisikoAn(r)) return;
+        risikoTexte.push(ekitText(r.brief));
+      });
+      if (risikoTexte.length > 0 || freitextRisiko) {
         elines.push("");
-        elines.push("Es bestehen folgende Risikofaktoren: " + risiken.join(", ") + "." + (freitextRisiko ? " " + freitextRisiko : ""));
+        elines.push("Es bestehen folgende Risikofaktoren: " + risikoTexte.join(", ") + "." + (freitextRisiko ? " " + freitextRisiko : ""));
       }
 
       // Klinische Untersuchung
@@ -3267,28 +3290,23 @@ var _s = useState, _m = useMemo;
         }
         // Ohne die aus den Risiko-Haken gespeisten Faktoren: die stehen schon
         // im Risikofaktoren-Satz und erschienen hier ein zweites Mal.
-        var rfAn = (ekitGelenk.risikofaktoren || []).filter(function(r){
-          return ekitRisikoAn(r) && !(r.quelle && r.quelle.indexOf("risiken:") === 0);
-        });
-        if (rfAn.length) {
-          var rfTexte = rfAn.map(function(r){
-            var t = (r.id === "diabetes" && !ekitHba1c && r.briefOhneWert) ? r.briefOhneWert : r.brief;
-            return ekitText(t);
-          });
-          elines.push("Modifizierbare Risikofaktoren: " + ekitAufzaehlung(rfTexte) + ".");
-        }
+        // Die Risikofaktoren stehen oben im Risikosatz, hier bewusst nicht
+        // noch einmal. Nur der BMI-Satz der Leitlinie bleibt.
         if (endoBmi !== null && endoBmi >= 40 && ekitGelenk.bmiKritisch) elines.push(ekitText(ekitGelenk.bmiKritisch));
         var zi = ekitGelenk.ziele || {};
         var eo = (zi.einschaetzung || []).filter(function(x){ return x.id === ekitEinschaetzung; })[0];
         if (eo) {
           var zv = ekitZiele.trim() ? zi.brief : zi.briefOhneZiel;
           if (zv) elines.push(ekitText(zv, {einschaetzung: eo.brief}));
-          if (ekitEinschaetzung === "wahrscheinlich" && zi.abschluss) elines.push(ekitText(zi.abschluss));
         }
         var erg = ekitGelenk.ergebnis;
         var ergSatz = ekitErg.mitNeben ? erg.erfuelltMitNeben : ekitErg.erfuellt ? erg.erfuellt : erg.nicht;
         elines.push(ekitText(ergSatz, {prothese: (ekitGelenk.prothese || {})[endoDiag] || "Endoprothese",
                                        fehlt: ekitAufzaehlung(ekitErg.fehlt)}));
+        // Satz zur partizipativen Entscheidung erst nach dem Ergebnissatz und
+        // nur, wenn die Indikation traegt.
+        if (eo && ekitErg.erfuellt && ekitEinschaetzung === "wahrscheinlich" && zi.abschluss)
+          elines.push(ekitText(zi.abschluss));
       }
 
       // Therapie-Empfehlung (entfällt bei nurDiagnostik)
@@ -3753,7 +3771,7 @@ var _s = useState, _m = useMemo;
     setEndoErlOpen(false); setEndoPccl("03"); setEndoImpl("");
     // EKIT: ausgeschrieben, nicht ueber ekitLeeren() — Selbsttest-Pruefung 15
     // sucht die Setter im Rumpf von resetAll.
-    setEkitRoentgen(""); setEkitKontra(""); setEkitKontraText("");
+    setEkitRoentgen(""); setEkitLeidensdruck(""); setEkitKontra(""); setEkitKontraText("");
     setEkitKonserv([]); setEkitKonservMonate(""); setEkitNeben([]);
     setEkitRisiken([]); setEkitHba1c(""); setEkitCortisonDatum("");
     setEkitPrednisolon(""); setEkitZiele(""); setEkitEinschaetzung("");
@@ -3811,7 +3829,7 @@ var _s = useState, _m = useMemo;
               setZnaMode(false); setZnaZiel(""); setZnaSeite("");
             }}>🦶 Fuß / Sprunggelenk</div>
             {ENDO_AKTIV_SB
-              ? <div style={GB(pfad === "endo")} onClick={function() { setPfad("endo"); setDiagnosen([]); setMeMode(false); setKontrolleMode(false); setKontrolleType(""); setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setOpMethode([]); }}>🦿 Endoprothetik</div>
+              ? <div style={GB(pfad === "endo")} onClick={function() { setPfad("endo"); setDiagnosen([]); setMeMode(false); setKontrolleMode(false); setKontrolleType(""); setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setOpMethode([]); setLeidensdruck(false); setKonservBisher([]); }}>🦿 Endoprothetik</div>
               : <div style={stillgelegt(GB(false))} title="Endoprothetik ist noch nicht freigegeben." aria-disabled="true">🦿 Endoprothetik</div>}
             <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:meMode?"2px solid #E65100":"1px dashed rgba(230,81,0,.4)",background:meMode?"rgba(230,81,0,.12)":"rgba(230,81,0,.02)",color:meMode?"#E65100":"#BF360C",fontWeight:600,userSelect:"none"}} onClick={function(){if(meMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setMeMode(true);setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
             <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:kontrolleMode?"2px solid #00897B":"1px dashed rgba(0,107,111,.4)",background:kontrolleMode?"rgba(0,107,111,.12)":"rgba(0,107,111,.02)",color:kontrolleMode?"#006B6F":"#006B6F",fontWeight:600,userSelect:"none"}} onClick={function(){if(kontrolleMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setKontrolleMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
@@ -3822,9 +3840,6 @@ var _s = useState, _m = useMemo;
           {meMode&&<span style={{fontSize:10,color:"#BF360C",alignSelf:"center",fontStyle:"italic"}}>Diagnose „Störendes Implantat" wird automatisch gesetzt.</span>}
           {kontrolleMode&&<span style={{fontSize:10,color:"#006B6F",alignSelf:"center",fontStyle:"italic"}}>Schlanker Kontroll-Brief – Diagnose/Anamnese/Untersuchung entfallen.</span>}
           {znaMode&&<span style={{fontSize:10,color:"#00695C",alignSelf:"center",fontStyle:"italic"}}>Kurzbrief für die Notaufnahme: Diagnose, Anamnese und Untersuchung entfallen, Begleiter-Code wird eingefügt.</span>}
-        </div>}
-        {pfad === "endo" && <div style={{ marginTop: 6, padding: "6px 10px", background: "rgba(255,193,7,.08)", border: "1px solid rgba(255,193,7,.3)", borderRadius: 6, fontSize: 10, color: "#BF360C", marginBottom: 8 }}>
-          ⚠ <strong>Endo-Pfad im Aufbau</strong>
         </div>}
         {pfad === "fuss" && <>
         {znaMode&&<div style={{marginBottom:6, padding:"8px 10px", background:"rgba(0,107,111,.04)", border:"1px solid rgba(0,107,111,.2)", borderRadius:6}}>
@@ -3937,6 +3952,31 @@ var _s = useState, _m = useMemo;
               <div style={GB(endoUni === "lateral")} onClick={function() { setEndoUni("lateral"); }}>lateral</div>
             </div>
           </div>}
+          {/* BMI-Felder. Stehen vor der EKIT-Karte, weil der BMI deren
+              Zeile "BMI ≥30" speist. */}
+          <div style={{ marginTop: 10, padding: "8px 10px", background: "rgba(0,107,111,.04)", border: "1px solid rgba(0,107,111,.15)", borderRadius: 6 }}>
+            <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 4 }}>KÖRPERMAßE</div>
+            <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
+              <div>
+                <div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Größe (cm)</div>
+                <input type="number" value={endoHoehe} onChange={function(e) { setEndoHoehe(e.target.value); }} placeholder="z.B. 172" style={{ width: 90, padding: "4px 8px", borderRadius: 4, border: "1px solid rgba(0,0,0,.15)", fontSize: 12 }} />
+              </div>
+              <div>
+                <div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Gewicht (kg)</div>
+                <input type="number" value={endoGewicht} onChange={function(e) { setEndoGewicht(e.target.value); }} placeholder="z.B. 78" style={{ width: 90, padding: "4px 8px", borderRadius: 4, border: "1px solid rgba(0,0,0,.15)", fontSize: 12 }} />
+              </div>
+              {endoBmi !== null && <div style={{ fontSize: 13, fontWeight: 700, color: endoBmi >= 40 ? "#C62828" : endoBmi >= 30 ? "#E65100" : "#00897B", padding: "4px 10px", background: "rgba(255,255,255,.7)", borderRadius: 4 }}>
+                BMI {endoBmi.toLocaleString("de-DE")}
+                {endoBmi >= 40 ? " · schwere Adipositas" : endoBmi >= 30 ? " · Adipositas" : endoBmi >= 25 ? " · Übergewicht" : ""}
+              </div>}
+            </div>
+            {endoBmi !== null && endoBmi >= 30 && endoBmi < 40 && <div style={{ marginTop: 6, fontSize: 10, color: "#E65100", lineHeight: 1.4 }}>
+              ℹ Im Brief wird ergänzt: <em>„Aufgrund der Adipositas besteht ein erhöhtes Risiko für jegliche Komplikationen. Wir empfehlen vor dem Eingriff eine Ernährungsberatung und Gewichtsreduktion."</em>
+            </div>}
+            {endoBmi !== null && endoBmi >= 40 && <div style={{ marginTop: 6, fontSize: 10, color: "#C62828", lineHeight: 1.4 }}>
+              ℹ Im Brief wird ergänzt: <em>„Aufgrund der schweren Adipositas besteht ein besonders hohes Risiko einer Komplikation. Wir empfehlen eine Ernährungsberatung, Gewichtsreduktion und eine Beratung in der bariatrischen Chirurgie."</em>
+            </div>}
+          </div>
           {/* EKIT-Indikationspruefung. Nur bei den Diagnosen aus
               ENDO_EKIT.giltFuer; fehlt der Datenblock, steht hier der Hinweis. */}
           {ENDO_EKIT === null && EKIT_DIAGNOSEN.indexOf(endoDiag) >= 0 &&
@@ -3964,10 +4004,15 @@ var _s = useState, _m = useMemo;
                 </div>;
               }
               if (k.id === "leidensdruck") {
-                return <div key={k.id} style={{ marginBottom: 8, fontSize: 10, color: "#718096" }}>
-                  {k.label}: <span style={{ color: "#2D3748" }}>{ekitLeidensdruck}</span>
-                  {marke((k.erfuelltBei || []).indexOf(ekitLeidensdruck) >= 0)}
-                  <span style={{ marginLeft: 6, fontStyle: "italic" }}>aus dem Feld „Relevanter Leidensdruck“</span>
+                // Drei Stufen aus den Brieftexten der Daten (hoch/mittel/niedrig).
+                var ldLabels = { hoch: "hoch", mittel: "mittel", niedrig: "gering" };
+                return <div key={k.id} style={{ marginBottom: 8 }}>
+                  <div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>{k.label}
+                    {ekitLeidensdruck ? marke((k.erfuelltBei || []).indexOf(ekitLeidensdruck) >= 0) : null}</div>
+                  <div style={row}>{Object.keys(k.brief || {}).map(function(w){
+                    return <div key={w} style={CB(ekitLeidensdruck === w)}
+                      onClick={function(){ setEkitLeidensdruck(ekitLeidensdruck === w ? "" : w); }}>{ldLabels[w] || w}</div>;
+                  })}</div>
                 </div>;
               }
               if (k.id === "schmerzdauer") {
@@ -4048,30 +4093,6 @@ var _s = useState, _m = useMemo;
                                    fontSize: 11, fontWeight: 600, color: farbe }}>{txt}</div>;
             })()}
           </div>}
-          {/* BMI-Felder */}
-          <div style={{ marginTop: 10, padding: "8px 10px", background: "rgba(0,107,111,.04)", border: "1px solid rgba(0,107,111,.15)", borderRadius: 6 }}>
-            <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 4 }}>KÖRPERMAßE</div>
-            <div style={{ display: "flex", gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
-              <div>
-                <div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Größe (cm)</div>
-                <input type="number" value={endoHoehe} onChange={function(e) { setEndoHoehe(e.target.value); }} placeholder="z.B. 172" style={{ width: 90, padding: "4px 8px", borderRadius: 4, border: "1px solid rgba(0,0,0,.15)", fontSize: 12 }} />
-              </div>
-              <div>
-                <div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Gewicht (kg)</div>
-                <input type="number" value={endoGewicht} onChange={function(e) { setEndoGewicht(e.target.value); }} placeholder="z.B. 78" style={{ width: 90, padding: "4px 8px", borderRadius: 4, border: "1px solid rgba(0,0,0,.15)", fontSize: 12 }} />
-              </div>
-              {endoBmi !== null && <div style={{ fontSize: 13, fontWeight: 700, color: endoBmi >= 40 ? "#C62828" : endoBmi >= 30 ? "#E65100" : "#00897B", padding: "4px 10px", background: "rgba(255,255,255,.7)", borderRadius: 4 }}>
-                BMI {endoBmi.toLocaleString("de-DE")}
-                {endoBmi >= 40 ? " · schwere Adipositas" : endoBmi >= 30 ? " · Adipositas" : endoBmi >= 25 ? " · Übergewicht" : ""}
-              </div>}
-            </div>
-            {endoBmi !== null && endoBmi >= 30 && endoBmi < 40 && <div style={{ marginTop: 6, fontSize: 10, color: "#E65100", lineHeight: 1.4 }}>
-              ℹ Im Brief wird ergänzt: <em>„Aufgrund der Adipositas besteht ein erhöhtes Risiko für jegliche Komplikationen. Wir empfehlen vor dem Eingriff eine Ernährungsberatung und Gewichtsreduktion."</em>
-            </div>}
-            {endoBmi !== null && endoBmi >= 40 && <div style={{ marginTop: 6, fontSize: 10, color: "#C62828", lineHeight: 1.4 }}>
-              ℹ Im Brief wird ergänzt: <em>„Aufgrund der schweren Adipositas besteht ein besonders hohes Risiko einer Komplikation. Wir empfehlen eine Ernährungsberatung, Gewichtsreduktion und eine Beratung in der bariatrischen Chirurgie."</em>
-            </div>}
-          </div>
         </>}
         {/* ME-FORMULAR */}
         {meMode&&<div style={{marginTop:8,padding:12,border:"2px solid rgba(230,81,0,.3)",borderRadius:8,background:"rgba(230,81,0,.03)"}}>
@@ -4632,7 +4653,9 @@ var _s = useState, _m = useMemo;
             <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Häufigkeit</div><div style={row}>{["selten", "häufig", "dauerhaft", "wechselhaft"].map(function(h) { return <div key={h} style={CB(haeufigkeit === h)} onClick={function() { setHaeufigkeit(haeufigkeit === h ? "" : h); }}>{h}</div>; })}</div></div>
             <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Auftreten (Mehrfach)</div><div style={row}>{["bei Belastung", "in Ruhe", "nachts", "beim Gehen", "beim Sport", "im Alltag"].map(function(b) { return <div key={b} style={CB(belastung.indexOf(b) >= 0)} onClick={function() { togArr(b, belastung, setBelastung); }}>{b}</div>; })}</div></div>
           </div>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: 6 }}><div style={CB(leidensdruck)} onClick={function() { setLeidensdruck(!leidensdruck); }}>Relevanter Leidensdruck</div></div>
+          {/* Leidensdruck und konservative Therapie werden im Endo-Zweig allein
+              in der EKIT-Karte erfasst (Nachtrag 2 vom 14.12.2026). */}
+          {pfad !== "endo" && <div style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBottom: 6 }}><div style={CB(leidensdruck)} onClick={function() { setLeidensdruck(!leidensdruck); }}>Relevanter Leidensdruck</div></div>}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
             <div style={{ flex: 1, minWidth: 120 }}><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Beruf</div><input value={beruf} onChange={function(e) { setBeruf(e.target.value); }} placeholder="z.B. Bürokauffrau..." /></div>
             <div style={{ flex: 1, minWidth: 120 }}><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Sport / Aktivität</div><input value={aktivitaet} onChange={function(e) { setAktivitaet(e.target.value); }} placeholder="z.B. Hockey, Fußball..." /></div>
@@ -4640,8 +4663,8 @@ var _s = useState, _m = useMemo;
           </div>
           {vorOPs && <div style={{ marginBottom: 6 }}><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Vor-OP (Beschreibung)</div><input value={stnText} onChange={function(e) { setStnText(e.target.value); }} placeholder="z.B. Chevron-Osteotomie, Lapidus-Arthrodese..." /></div>}
           {aktivitaet && <div style={{ marginBottom: 6 }}><div style={CB(sportEingeschr)} onClick={function() { setSportEingeschr(!sportEingeschr); }}>⚠ Sport eingeschränkt</div></div>}
-          <div style={cat}>Bisherige konservative Maßnahmen</div>
-          <div style={row}>{KONSERV.map(function(k) { return <div key={k} style={CB(konservBisher.indexOf(k) >= 0)} onClick={function() { togArr(k, konservBisher, setKonservBisher); }}>{k}</div>; })}</div>
+          {pfad !== "endo" && <><div style={cat}>Bisherige konservative Maßnahmen</div>
+          <div style={row}>{KONSERV.map(function(k) { return <div key={k} style={CB(konservBisher.indexOf(k) >= 0)} onClick={function() { togArr(k, konservBisher, setKonservBisher); }}>{k}</div>; })}</div></>}
         </Sec>
 
         <Sec title="② Risikofaktoren" open={sec.risiko} onToggle={function() { togSec("risiko"); }}>
@@ -4752,7 +4775,7 @@ var _s = useState, _m = useMemo;
           <textarea value={sonoFrei} onChange={function(e) { setSonoFrei(e.target.value); }} placeholder="Freitext Sonographie..." rows={2} style={{ marginTop: 8 }} />
         </Sec></div>}
 
-        <Sec title="⑥ Abschluss & Empfehlung" open={sec.abschluss} onToggle={function() { togSec("abschluss"); }}>
+        <Sec title={(pfad === "endo" ? "⑤" : "⑥") + " Abschluss & Empfehlung"} open={sec.abschluss} onToggle={function() { togSec("abschluss"); }}>
           <div style={cat}>Empfehlung</div>
           <div style={row}>
             <div style={{ padding: "6px 11px", borderRadius: 6, fontSize: 11, cursor: "pointer", border: opEmpfohlen && !nurDiagnostik ? "1px solid #00897B" : "1px solid rgba(0,0,0,.1)", background: opEmpfohlen && !nurDiagnostik ? "rgba(46,204,113,.15)" : "rgba(255,255,255,1)", color: opEmpfohlen && !nurDiagnostik ? "#00897B" : "#718096", display: "inline-block", margin: 2, userSelect: "none" }} onClick={function() { setOpEmpfohlen(true); setNurDiagnostik(false); }}>✓ OP empfohlen</div>
