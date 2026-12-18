@@ -1,0 +1,6952 @@
+{
+ "_kommentar": [
+  "Testfälle 2027 für die Regelauswertung HDRG_ZWEIGE (Etappe C): erwartet = Ergebnis von zweige_eval.py (Handbuchlesung, identisch mit i20sim.py); webgrouper = Beleg des Autors (Datum, Ergebnis), noch leer.",
+  "Quelle: Verzweigungstabellen der 15 Merkblätter (05_Merkblaetter/gen/definitionen), Stand 18.12.2026; dieselben Fälle wie webgrouper_stichproben_2027.xlsx."
+ ],
+ "jahr": 2027,
+ "faelle": [
+  {
+   "nr": 1,
+   "merkblatt": "arthrorise",
+   "konstellation": "Arthrorise 5-809.1m allein, Patient ab 16 Jahren; auch mit perkutaner Tenotomie 5-851.2a oder ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 2,
+   "merkblatt": "arthrorise",
+   "konstellation": "Arthrorise 5-809.1m allein, Patient ab 16 Jahren; auch mit perkutaner Tenotomie 5-851.2a oder ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m",
+    "5-851.2a"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 3,
+   "merkblatt": "arthrorise",
+   "konstellation": "Arthrorise 5-809.1m allein, Patient ab 16 Jahren; auch mit perkutaner Tenotomie 5-851.2a oder ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m",
+    "5-787.1v"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 4,
+   "merkblatt": "arthrorise",
+   "konstellation": "Arthrorise 5-809.1m allein, Patient ab 16 Jahren; auch mit perkutaner Tenotomie 5-851.2a oder ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 16,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 5,
+   "merkblatt": "arthrorise",
+   "konstellation": "Arthrorise, Patient unter 16 Jahren",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 12,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 6,
+   "merkblatt": "arthrorise",
+   "konstellation": "Arthrorise, Patient unter 16 Jahren",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 15,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 7,
+   "merkblatt": "arthrorise",
+   "konstellation": "Tarsalgelenk 5-809.1n statt 5-809.1m",
+   "kette": "I20",
+   "codes": [
+    "5-809.1n"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 8,
+   "merkblatt": "arthrorise",
+   "konstellation": "+ offene Sehnenverlängerung Rückfuß 5-854.0b oder Sehnentransfer 5-854.2c",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m",
+    "5-854.0b"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 12,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.0b)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 9,
+   "merkblatt": "arthrorise",
+   "konstellation": "+ offene Sehnenverlängerung Rückfuß 5-854.0b oder Sehnentransfer 5-854.2c",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m",
+    "5-854.2c"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 10,
+   "merkblatt": "arthrorise",
+   "konstellation": "+ Spongiosatransplantation 5-784.0u",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m",
+    "5-784.0u"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 12,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 11,
+   "merkblatt": "arthrorise",
+   "konstellation": "+ CT oder MRT im selben Fall",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m",
+    "3-802"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 12,
+   "merkblatt": "arthrorise",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (5-809.1m mit Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 13,
+   "merkblatt": "arthrorise",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (5-809.1m mit Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 12,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 14,
+   "merkblatt": "arthrorise",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 15,
+   "merkblatt": "arthrorise",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-809.1m"
+   ],
+   "hd": "M21.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 16,
+   "merkblatt": "ask_osg",
+   "konstellation": "Knorpelglättung 5-812.ek, Mikrofrakturierung 5-812.fk (OSG) oder 5-812.fm (USG) allein; auch mit freien Gelenkkörpern 5-810.4k, Synovektomie 5-811.2k, Bandplastik 5-806.4",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 17,
+   "merkblatt": "ask_osg",
+   "konstellation": "Knorpelglättung 5-812.ek, Mikrofrakturierung 5-812.fk (OSG) oder 5-812.fm (USG) allein; auch mit freien Gelenkkörpern 5-810.4k, Synovektomie 5-811.2k, Bandplastik 5-806.4",
+   "kette": "I20",
+   "codes": [
+    "5-812.fk"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 18,
+   "merkblatt": "ask_osg",
+   "konstellation": "Knorpelglättung 5-812.ek, Mikrofrakturierung 5-812.fk (OSG) oder 5-812.fm (USG) allein; auch mit freien Gelenkkörpern 5-810.4k, Synovektomie 5-811.2k, Bandplastik 5-806.4",
+   "kette": "I20",
+   "codes": [
+    "5-812.fm"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 19,
+   "merkblatt": "ask_osg",
+   "konstellation": "Knorpelglättung 5-812.ek, Mikrofrakturierung 5-812.fk (OSG) oder 5-812.fm (USG) allein; auch mit freien Gelenkkörpern 5-810.4k, Synovektomie 5-811.2k, Bandplastik 5-806.4",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek",
+    "5-810.4k"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 20,
+   "merkblatt": "ask_osg",
+   "konstellation": "Knorpelglättung 5-812.ek, Mikrofrakturierung 5-812.fk (OSG) oder 5-812.fm (USG) allein; auch mit freien Gelenkkörpern 5-810.4k, Synovektomie 5-811.2k, Bandplastik 5-806.4",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek",
+    "5-811.2k"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 21,
+   "merkblatt": "ask_osg",
+   "konstellation": "Knorpelglättung 5-812.ek, Mikrofrakturierung 5-812.fk (OSG) oder 5-812.fm (USG) allein; auch mit freien Gelenkkörpern 5-810.4k, Synovektomie 5-811.2k, Bandplastik 5-806.4",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek",
+    "5-806.4"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 22,
+   "merkblatt": "ask_osg",
+   "konstellation": "+ Sehnennaht Unterschenkel 5-855.19",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek",
+    "5-855.19"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-855.19)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 23,
+   "merkblatt": "ask_osg",
+   "konstellation": "+ Spongiosa-/Knochentransplantation 5-784.0r/0u",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek",
+    "5-784.0r"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 24,
+   "merkblatt": "ask_osg",
+   "konstellation": "+ Spongiosa-/Knochentransplantation 5-784.0r/0u",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek",
+    "5-784.0u"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 25,
+   "merkblatt": "ask_osg",
+   "konstellation": "+ Calcaneus-Osteotomie 5-781.3u",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek",
+    "5-781.3u"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 26,
+   "merkblatt": "ask_osg",
+   "konstellation": "+ CT oder MRT im selben Fall",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek",
+    "3-802"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 27,
+   "merkblatt": "ask_osg",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7) oder Patient unter 16",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek"
+   ],
+   "hd": "M93.27",
+   "nd": [
+    "E11.50"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 28,
+   "merkblatt": "ask_osg",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7) oder Patient unter 16",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 14,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 29,
+   "merkblatt": "ask_osg",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 30,
+   "merkblatt": "ask_osg",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 31,
+   "merkblatt": "ask_osg",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-812.ek"
+   ],
+   "hd": "M93.27",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 32,
+   "merkblatt": "cheilektomie",
+   "konstellation": "Cheilektomie 5-788.00 allein; auch mit Weichteilkorrektur 5-788.40, Weil 1 Os 5-788.52, Bursektomie 5-859.1a, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-788.00"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 33,
+   "merkblatt": "cheilektomie",
+   "konstellation": "Cheilektomie 5-788.00 allein; auch mit Weichteilkorrektur 5-788.40, Weil 1 Os 5-788.52, Bursektomie 5-859.1a, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-788.40"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 34,
+   "merkblatt": "cheilektomie",
+   "konstellation": "Cheilektomie 5-788.00 allein; auch mit Weichteilkorrektur 5-788.40, Weil 1 Os 5-788.52, Bursektomie 5-859.1a, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-788.52"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 35,
+   "merkblatt": "cheilektomie",
+   "konstellation": "Cheilektomie 5-788.00 allein; auch mit Weichteilkorrektur 5-788.40, Weil 1 Os 5-788.52, Bursektomie 5-859.1a, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-859.1a"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 36,
+   "merkblatt": "cheilektomie",
+   "konstellation": "Cheilektomie 5-788.00 allein; auch mit Weichteilkorrektur 5-788.40, Weil 1 Os 5-788.52, Bursektomie 5-859.1a, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-787.1v"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 37,
+   "merkblatt": "cheilektomie",
+   "konstellation": "+ Akin 5-788.56, Youngswick/Chevron 5-788.5c, Kleinzehen-Arthrodese 5-808.bd/be, Weil 2 Ossa 5-788.53",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-788.56"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 38,
+   "merkblatt": "cheilektomie",
+   "konstellation": "+ Akin 5-788.56, Youngswick/Chevron 5-788.5c, Kleinzehen-Arthrodese 5-808.bd/be, Weil 2 Ossa 5-788.53",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-788.5c"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 39,
+   "merkblatt": "cheilektomie",
+   "konstellation": "+ Akin 5-788.56, Youngswick/Chevron 5-788.5c, Kleinzehen-Arthrodese 5-808.bd/be, Weil 2 Ossa 5-788.53",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-808.bd"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 40,
+   "merkblatt": "cheilektomie",
+   "konstellation": "+ Akin 5-788.56, Youngswick/Chevron 5-788.5c, Kleinzehen-Arthrodese 5-808.bd/be, Weil 2 Ossa 5-788.53",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-788.53"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 41,
+   "merkblatt": "cheilektomie",
+   "konstellation": "+ Sehnentransfer 5-854.2c, DMMO 3 Ossa 5-788.54",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-854.2c"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 42,
+   "merkblatt": "cheilektomie",
+   "konstellation": "+ Sehnentransfer 5-854.2c, DMMO 3 Ossa 5-788.54",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-788.54"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.54)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 43,
+   "merkblatt": "cheilektomie",
+   "konstellation": "+ Spongiosatransplantation 5-784.0u/0s",
+   "kette": "I20",
+   "codes": [
+    "5-788.00",
+    "5-784.0u"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 44,
+   "merkblatt": "cheilektomie",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7) oder Patient unter 16",
+   "kette": "I20",
+   "codes": [
+    "5-788.00"
+   ],
+   "hd": "M20.2",
+   "nd": [
+    "E11.50"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20O",
+    "drg": "I20E",
+    "sameday": "I203",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 45,
+   "merkblatt": "cheilektomie",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7) oder Patient unter 16",
+   "kette": "I20",
+   "codes": [
+    "5-788.00"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 14,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20O",
+    "drg": "I20E",
+    "sameday": "I203",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 46,
+   "merkblatt": "cheilektomie",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-788.00"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 47,
+   "merkblatt": "cheilektomie",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-788.00"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 48,
+   "merkblatt": "cheilektomie",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-788.00"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 49,
+   "merkblatt": "chevron",
+   "konstellation": "Chevron allein, auch mit Akin 5-788.56 oder Youngswick (gleicher Kode)",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 50,
+   "merkblatt": "chevron",
+   "konstellation": "Chevron allein, auch mit Akin 5-788.56 oder Youngswick (gleicher Kode)",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.56"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 51,
+   "merkblatt": "chevron",
+   "konstellation": "+ Akin 5-788.56 zusammen mit Exostose MT II–V 5-788.07/08/09 oder Sehnennaht Fuß 5-855.2a/9a/aa",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.56",
+    "5-788.07"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 52,
+   "merkblatt": "chevron",
+   "konstellation": "+ Akin 5-788.56 zusammen mit Exostose MT II–V 5-788.07/08/09 oder Sehnennaht Fuß 5-855.2a/9a/aa",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.56",
+    "5-855.2a"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 53,
+   "merkblatt": "chevron",
+   "konstellation": "+ Akin 5-788.56 zusammen mit Exostose MT II–V 5-788.07/08/09 oder Sehnennaht Fuß 5-855.2a/9a/aa",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.07"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 54,
+   "merkblatt": "chevron",
+   "konstellation": "+ winkelstabile Platte 5-93b.e (statt/neben Schraube)",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-93b.e"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 55,
+   "merkblatt": "chevron",
+   "konstellation": "+ Weil/DMMO 1 Os 5-788.52 oder 2 Ossa 5-788.53",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.52"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 56,
+   "merkblatt": "chevron",
+   "konstellation": "+ Weil/DMMO 1 Os 5-788.52 oder 2 Ossa 5-788.53",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.53"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 57,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 2–4 Gelenke 5-808.be/bf/bg oder 5-808.ba/bb/bc (ein Kode) oder Hohmann 3 Gelenke 5-788.68",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-808.be"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 58,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 2–4 Gelenke 5-808.be/bf/bg oder 5-808.ba/bb/bc (ein Kode) oder Hohmann 3 Gelenke 5-788.68",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-808.bg"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 59,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 2–4 Gelenke 5-808.be/bf/bg oder 5-808.ba/bb/bc (ein Kode) oder Hohmann 3 Gelenke 5-788.68",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-808.ba"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 60,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 2–4 Gelenke 5-808.be/bf/bg oder 5-808.ba/bb/bc (ein Kode) oder Hohmann 3 Gelenke 5-788.68",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.68"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 61,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 2–4 Gelenke 5-808.be/bf/bg oder 5-808.ba/bb/bc (ein Kode) oder Hohmann 3 Gelenke 5-788.68",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-808.bb",
+    "5-808.bf"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kombination mehrerer Kleinzehen-Arthrodesen (I20-V20/V21/V22/V32) führt aus I20D/E/F heraus"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 62,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 1 Gelenk 5-808.bd/b9, Kleinzehen-Weichteilkorrektur 5-788.41/42, Exostose 5-788.00, PIP-Arthroplastik 1–2 Gelenke 5-788.66/67, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-808.bd"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 63,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 1 Gelenk 5-808.bd/b9, Kleinzehen-Weichteilkorrektur 5-788.41/42, Exostose 5-788.00, PIP-Arthroplastik 1–2 Gelenke 5-788.66/67, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-808.b9"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 64,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 1 Gelenk 5-808.bd/b9, Kleinzehen-Weichteilkorrektur 5-788.41/42, Exostose 5-788.00, PIP-Arthroplastik 1–2 Gelenke 5-788.66/67, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.41"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 65,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 1 Gelenk 5-808.bd/b9, Kleinzehen-Weichteilkorrektur 5-788.41/42, Exostose 5-788.00, PIP-Arthroplastik 1–2 Gelenke 5-788.66/67, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.00"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 66,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 1 Gelenk 5-808.bd/b9, Kleinzehen-Weichteilkorrektur 5-788.41/42, Exostose 5-788.00, PIP-Arthroplastik 1–2 Gelenke 5-788.66/67, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.66"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 67,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 1 Gelenk 5-808.bd/b9, Kleinzehen-Weichteilkorrektur 5-788.41/42, Exostose 5-788.00, PIP-Arthroplastik 1–2 Gelenke 5-788.66/67, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.67"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 68,
+   "merkblatt": "chevron",
+   "konstellation": "+ Kleinzehen-Arthrodese 1 Gelenk 5-808.bd/b9, Kleinzehen-Weichteilkorrektur 5-788.41/42, Exostose 5-788.00, PIP-Arthroplastik 1–2 Gelenke 5-788.66/67, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-859.1a"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 69,
+   "merkblatt": "chevron",
+   "konstellation": "+ DMMO 3 Ossa 5-788.54 oder 4 Ossa 5-788.55, Zehen-Osteotomie ≥ 3 Phalangen 5-788.59/5a/5b, Hohmann 4 Gelenke 5-788.69",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.54"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.54)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 70,
+   "merkblatt": "chevron",
+   "konstellation": "+ DMMO 3 Ossa 5-788.54 oder 4 Ossa 5-788.55, Zehen-Osteotomie ≥ 3 Phalangen 5-788.59/5a/5b, Hohmann 4 Gelenke 5-788.69",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.55"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.55)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 71,
+   "merkblatt": "chevron",
+   "konstellation": "+ DMMO 3 Ossa 5-788.54 oder 4 Ossa 5-788.55, Zehen-Osteotomie ≥ 3 Phalangen 5-788.59/5a/5b, Hohmann 4 Gelenke 5-788.69",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.59"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.59)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 72,
+   "merkblatt": "chevron",
+   "konstellation": "+ DMMO 3 Ossa 5-788.54 oder 4 Ossa 5-788.55, Zehen-Osteotomie ≥ 3 Phalangen 5-788.59/5a/5b, Hohmann 4 Gelenke 5-788.69",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.69"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.69)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 73,
+   "merkblatt": "chevron",
+   "konstellation": "+ Sehnentransfer 5-854.2c; ebenso Achillessehnennaht 5-855.19, Spongiosa MTP I 5-784.0v, Rezidiv-Chevron 5-788.5f",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-854.2c"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 74,
+   "merkblatt": "chevron",
+   "konstellation": "+ Sehnentransfer 5-854.2c; ebenso Achillessehnennaht 5-855.19, Spongiosa MTP I 5-784.0v, Rezidiv-Chevron 5-788.5f",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-855.19"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-855.19)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 75,
+   "merkblatt": "chevron",
+   "konstellation": "+ Sehnentransfer 5-854.2c; ebenso Achillessehnennaht 5-855.19, Spongiosa MTP I 5-784.0v, Rezidiv-Chevron 5-788.5f",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-784.0v"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-784.0v)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 76,
+   "merkblatt": "chevron",
+   "konstellation": "+ Sehnentransfer 5-854.2c; ebenso Achillessehnennaht 5-855.19, Spongiosa MTP I 5-784.0v, Rezidiv-Chevron 5-788.5f",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.5f"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.5f)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 77,
+   "merkblatt": "chevron",
+   "konstellation": "+ Spongiosatransplantation Fuß 5-784.0u/0s/1u (lokal gewonnen)",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-784.0u"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 78,
+   "merkblatt": "chevron",
+   "konstellation": "+ Spongiosatransplantation Fuß 5-784.0u/0s/1u (lokal gewonnen)",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-784.0s"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 79,
+   "merkblatt": "chevron",
+   "konstellation": "+ Spongiosatransplantation Fuß 5-784.0u/0s/1u (lokal gewonnen)",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0",
+    "5-784.1u"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 80,
+   "merkblatt": "chevron",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (5-788.5c mit Seitenkennzeichen B oder zweimal mit L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 81,
+   "merkblatt": "chevron",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7)",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [
+    "E11.50"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 82,
+   "merkblatt": "chevron",
+   "konstellation": "PCCL ≥ 3, Sprunggelenkfraktur S82.5/.6 als Diagnose (V4), Frakturen aus V2 und V3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 83,
+   "merkblatt": "chevron",
+   "konstellation": "PCCL ≥ 3, Sprunggelenkfraktur S82.5/.6 als Diagnose (V4), Frakturen aus V2 und V3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [
+    "S82.5"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextdiagnose I20-V4"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 84,
+   "merkblatt": "chevron",
+   "konstellation": "PCCL ≥ 3, Sprunggelenkfraktur S82.5/.6 als Diagnose (V4), Frakturen aus V2 und V3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 85,
+   "merkblatt": "chevron",
+   "konstellation": "PCCL ≥ 3, Sprunggelenkfraktur S82.5/.6 als Diagnose (V4), Frakturen aus V2 und V3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-788.5c",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 14,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 86,
+   "merkblatt": "dmmo",
+   "konstellation": "Ein Mittelfußknochen 5-788.52 allein; auch mit Weichteilkorrektur 5-788.41/42, Arthroplastik 5-788.66/67/68, Tenotomie 5-851.2a, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-788.52"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 87,
+   "merkblatt": "dmmo",
+   "konstellation": "Ein Mittelfußknochen 5-788.52 allein; auch mit Weichteilkorrektur 5-788.41/42, Arthroplastik 5-788.66/67/68, Tenotomie 5-851.2a, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-788.41"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 88,
+   "merkblatt": "dmmo",
+   "konstellation": "Ein Mittelfußknochen 5-788.52 allein; auch mit Weichteilkorrektur 5-788.41/42, Arthroplastik 5-788.66/67/68, Tenotomie 5-851.2a, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-788.67"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 89,
+   "merkblatt": "dmmo",
+   "konstellation": "Ein Mittelfußknochen 5-788.52 allein; auch mit Weichteilkorrektur 5-788.41/42, Arthroplastik 5-788.66/67/68, Tenotomie 5-851.2a, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-788.68"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 90,
+   "merkblatt": "dmmo",
+   "konstellation": "Ein Mittelfußknochen 5-788.52 allein; auch mit Weichteilkorrektur 5-788.41/42, Arthroplastik 5-788.66/67/68, Tenotomie 5-851.2a, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-851.2a"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 91,
+   "merkblatt": "dmmo",
+   "konstellation": "Ein Mittelfußknochen 5-788.52 allein; auch mit Weichteilkorrektur 5-788.41/42, Arthroplastik 5-788.66/67/68, Tenotomie 5-851.2a, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-788.00"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 92,
+   "merkblatt": "dmmo",
+   "konstellation": "Zwei Mittelfußknochen 5-788.53 (ein Kode)",
+   "kette": "I20",
+   "codes": [
+    "5-788.53"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 93,
+   "merkblatt": "dmmo",
+   "konstellation": "Zwei Mittelfußknochen 5-788.53 (ein Kode)",
+   "kette": "I20",
+   "codes": [
+    "5-788.53",
+    "5-788.41"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 94,
+   "merkblatt": "dmmo",
+   "konstellation": "+ Kleinzehen-Arthrodese 5-808.bd/be oder 5-808.b9, Akin 5-788.56",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-808.bd"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 95,
+   "merkblatt": "dmmo",
+   "konstellation": "+ Kleinzehen-Arthrodese 5-808.bd/be oder 5-808.b9, Akin 5-788.56",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-808.be"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 96,
+   "merkblatt": "dmmo",
+   "konstellation": "+ Kleinzehen-Arthrodese 5-808.bd/be oder 5-808.b9, Akin 5-788.56",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-808.b9"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 97,
+   "merkblatt": "dmmo",
+   "konstellation": "+ Kleinzehen-Arthrodese 5-808.bd/be oder 5-808.b9, Akin 5-788.56",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-788.56"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 98,
+   "merkblatt": "dmmo",
+   "konstellation": "+ Chevron 5-788.5c oder MTP-I-Arthrodese 5-808.b0 im selben Fall",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-788.5c"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 99,
+   "merkblatt": "dmmo",
+   "konstellation": "+ Chevron 5-788.5c oder MTP-I-Arthrodese 5-808.b0 im selben Fall",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-808.b0",
+    "5-93b.0"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 100,
+   "merkblatt": "dmmo",
+   "konstellation": "Drei Ossa 5-788.54 oder vier Ossa 5-788.55",
+   "kette": "I20",
+   "codes": [
+    "5-788.54"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18; Kontextprozedur I20-V33 (5-788.54)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 101,
+   "merkblatt": "dmmo",
+   "konstellation": "Drei Ossa 5-788.54 oder vier Ossa 5-788.55",
+   "kette": "I20",
+   "codes": [
+    "5-788.55"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18; Kontextprozedur I20-V33 (5-788.55)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 102,
+   "merkblatt": "dmmo",
+   "konstellation": "+ Sehnentransfer 5-854.2c, Hohmann 4 Gelenke 5-788.69",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-854.2c"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 103,
+   "merkblatt": "dmmo",
+   "konstellation": "+ Sehnentransfer 5-854.2c, Hohmann 4 Gelenke 5-788.69",
+   "kette": "I20",
+   "codes": [
+    "5-788.52",
+    "5-788.69"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.69)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 104,
+   "merkblatt": "dmmo",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7)",
+   "kette": "I20",
+   "codes": [
+    "5-788.52"
+   ],
+   "hd": "M77.4",
+   "nd": [
+    "E11.50"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20O",
+    "drg": "I20E",
+    "sameday": "I203",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 105,
+   "merkblatt": "dmmo",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7)",
+   "kette": "I20",
+   "codes": [
+    "5-788.53"
+   ],
+   "hd": "M77.4",
+   "nd": [
+    "E11.50"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 106,
+   "merkblatt": "dmmo",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-788.52"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 107,
+   "merkblatt": "dmmo",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-788.52"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 108,
+   "merkblatt": "dmmo",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-788.52"
+   ],
+   "hd": "M77.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 109,
+   "merkblatt": "fibula_distal",
+   "konstellation": "Einfache Fraktur: winkelstabile Platte 5-793.kr, Platte 5-793.3r oder Schraube 5-793.1r",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I13O",
+    "drg": "I13G",
+    "sameday": "I133",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 110,
+   "merkblatt": "fibula_distal",
+   "konstellation": "Einfache Fraktur: winkelstabile Platte 5-793.kr, Platte 5-793.3r oder Schraube 5-793.1r",
+   "kette": "I13",
+   "codes": [
+    "5-793.3r"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I13O",
+    "drg": "I13G",
+    "sameday": "I133",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 111,
+   "merkblatt": "fibula_distal",
+   "konstellation": "Einfache Fraktur: winkelstabile Platte 5-793.kr, Platte 5-793.3r oder Schraube 5-793.1r",
+   "kette": "I13",
+   "codes": [
+    "5-793.1r"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I13O",
+    "drg": "I13G",
+    "sameday": "I133",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 112,
+   "merkblatt": "fibula_distal",
+   "konstellation": "Mehrfragmentfraktur mit Schraube 5-794.0r oder Platte 5-794.2r",
+   "kette": "I13",
+   "codes": [
+    "5-794.0r"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I13N",
+    "drg": "I13F",
+    "sameday": "I132",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 113,
+   "merkblatt": "fibula_distal",
+   "konstellation": "Mehrfragmentfraktur mit Schraube 5-794.0r oder Platte 5-794.2r",
+   "kette": "I13",
+   "codes": [
+    "5-794.2r"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I13N",
+    "drg": "I13F",
+    "sameday": "I132",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 114,
+   "merkblatt": "fibula_distal",
+   "konstellation": "Mehrfragmentfraktur mit winkelstabiler Platte 5-794.kr",
+   "kette": "I13",
+   "codes": [
+    "5-794.kr"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I13M",
+    "drg": "I13E",
+    "sameday": "I131",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 115,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ Innenknöchel-Schraube 5-793.1n oder andere Osteosynthese an der distalen Tibia (5-793.3n/kn, Tabelle I13-V23)",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "5-793.1n"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "Prozeduren aus I13-V23 (Tibia) und I13-V24 (Fibula); AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 116,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ Innenknöchel-Schraube 5-793.1n oder andere Osteosynthese an der distalen Tibia (5-793.3n/kn, Tabelle I13-V23)",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "5-793.kn"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13E",
+    "sameday": null,
+    "grund": "Prozeduren aus I13-V23 (Tibia) und I13-V24 (Fibula); AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 117,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.0r oder vom Beckenkamm 5-784.0u",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "5-784.0r"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 118,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.0r oder vom Beckenkamm 5-784.0u",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "5-784.0u"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 119,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ Knochenersatz 5-785.x, Osteotomie Fibula 5-781.xr, offener Gelenkeingriff OSG 5-800.3k/5k, 5-801.3k/4k/nk/pk (Kontexttabelle I13-V27, {{N:I13-V27}} Kodes)",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "5-785.4r"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13F",
+    "sameday": null,
+    "grund": "Kontextprozedur I13-V27 (5-785.4r)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 120,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ Knochenersatz 5-785.x, Osteotomie Fibula 5-781.xr, offener Gelenkeingriff OSG 5-800.3k/5k, 5-801.3k/4k/nk/pk (Kontexttabelle I13-V27, {{N:I13-V27}} Kodes)",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "5-781.3r"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13E",
+    "sameday": null,
+    "grund": "Kontextprozedur I13-V27 (5-781.3r)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 121,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ Knochenersatz 5-785.x, Osteotomie Fibula 5-781.xr, offener Gelenkeingriff OSG 5-800.3k/5k, 5-801.3k/4k/nk/pk (Kontexttabelle I13-V27, {{N:I13-V27}} Kodes)",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "5-800.5k"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "Kontextprozedur I13-V27 (5-800.5k)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 122,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ Knochenersatz 5-785.x, Osteotomie Fibula 5-781.xr, offener Gelenkeingriff OSG 5-800.3k/5k, 5-801.3k/4k/nk/pk (Kontexttabelle I13-V27, {{N:I13-V27}} Kodes)",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "5-801.4k"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "Kontextprozedur I13-V27 (5-801.4k)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 123,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ CT oder MRT im selben Fall",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "3-205"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I13O",
+    "drg": "I13G",
+    "sameday": "I133",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 124,
+   "merkblatt": "fibula_distal",
+   "konstellation": "+ CT oder MRT im selben Fall",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr",
+    "3-802"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I13O",
+    "drg": "I13G",
+    "sameday": "I133",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 125,
+   "merkblatt": "fibula_distal",
+   "konstellation": "Zweite Fraktur an der oberen Extremität im selben Fall (Diagnose aus I13-V3 und I13-V4, z. B. S82.6 + S52.51)",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr"
+   ],
+   "hd": "S82.6",
+   "nd": [
+    "S52.51"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "Diagnosen aus I13-V3 und I13-V4 (obere und untere Extremität)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 126,
+   "merkblatt": "fibula_distal",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste I13-V25)",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I13-V25)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 127,
+   "merkblatt": "fibula_distal",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 128,
+   "merkblatt": "fibula_distal",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I13",
+   "codes": [
+    "5-793.kr"
+   ],
+   "hd": "S82.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I13G",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 129,
+   "merkblatt": "haglund",
+   "konstellation": "Calcaneoplastie 5-782.at allein; auch mit Bursektomie Fuß 5-859.1a, Sehnenscheide Fuß 5-852.2a, Tenotomie 5-851.1a, ME 5-787.1u",
+   "kette": "I20",
+   "codes": [
+    "5-782.at"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 130,
+   "merkblatt": "haglund",
+   "konstellation": "Calcaneoplastie 5-782.at allein; auch mit Bursektomie Fuß 5-859.1a, Sehnenscheide Fuß 5-852.2a, Tenotomie 5-851.1a, ME 5-787.1u",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-859.1a"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 131,
+   "merkblatt": "haglund",
+   "konstellation": "Calcaneoplastie 5-782.at allein; auch mit Bursektomie Fuß 5-859.1a, Sehnenscheide Fuß 5-852.2a, Tenotomie 5-851.1a, ME 5-787.1u",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-852.2a"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 132,
+   "merkblatt": "haglund",
+   "konstellation": "Calcaneoplastie 5-782.at allein; auch mit Bursektomie Fuß 5-859.1a, Sehnenscheide Fuß 5-852.2a, Tenotomie 5-851.1a, ME 5-787.1u",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-851.1a"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 133,
+   "merkblatt": "haglund",
+   "konstellation": "Calcaneoplastie 5-782.at allein; auch mit Bursektomie Fuß 5-859.1a, Sehnenscheide Fuß 5-852.2a, Tenotomie 5-851.1a, ME 5-787.1u",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-787.1u"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 134,
+   "merkblatt": "haglund",
+   "konstellation": "+ Bursektomie Unterschenkel 5-859.19 oder Tendoskopie/Sehnenscheide Unterschenkel 5-852.29",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-859.19"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 135,
+   "merkblatt": "haglund",
+   "konstellation": "+ Bursektomie Unterschenkel 5-859.19 oder Tendoskopie/Sehnenscheide Unterschenkel 5-852.29",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-852.29"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 136,
+   "merkblatt": "haglund",
+   "konstellation": "+ Achillessehnen-Naht/Refixation 5-855.19 oder Verlängerung 5-854.0b",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-855.19"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-855.19)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 137,
+   "merkblatt": "haglund",
+   "konstellation": "+ Achillessehnen-Naht/Refixation 5-855.19 oder Verlängerung 5-854.0b",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-854.0b"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.0b)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 138,
+   "merkblatt": "haglund",
+   "konstellation": "+ Calcaneus-Osteotomie 5-781.3u",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-781.3u"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 139,
+   "merkblatt": "haglund",
+   "konstellation": "+ Spongiosatransplantation 5-784.0u",
+   "kette": "I20",
+   "codes": [
+    "5-782.at",
+    "5-784.0u"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 140,
+   "merkblatt": "haglund",
+   "konstellation": "Beidseitiger Eingriff im selben Fall",
+   "kette": "I20",
+   "codes": [
+    "5-782.at"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 141,
+   "merkblatt": "haglund",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7) oder Patient unter 16",
+   "kette": "I20",
+   "codes": [
+    "5-782.at"
+   ],
+   "hd": "M92.6",
+   "nd": [
+    "E11.50"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 142,
+   "merkblatt": "haglund",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7) oder Patient unter 16",
+   "kette": "I20",
+   "codes": [
+    "5-782.at"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 14,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 143,
+   "merkblatt": "haglund",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-782.at"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 144,
+   "merkblatt": "haglund",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-782.at"
+   ],
+   "hd": "M92.6",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 145,
+   "merkblatt": "klavikula",
+   "konstellation": "Winkelstabile Platte allein, einfache Fraktur 5-795.k0 oder Mehrfragmentfraktur 5-796.k0; ebenso Platte 5-795.30/5-796.20, Schraube 5-795.10, Draht 5-795.20",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I29M",
+    "drg": "I29B",
+    "sameday": "I291",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 146,
+   "merkblatt": "klavikula",
+   "konstellation": "Winkelstabile Platte allein, einfache Fraktur 5-795.k0 oder Mehrfragmentfraktur 5-796.k0; ebenso Platte 5-795.30/5-796.20, Schraube 5-795.10, Draht 5-795.20",
+   "kette": "I29M",
+   "codes": [
+    "5-796.k0"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I29M",
+    "drg": "I29B",
+    "sameday": "I291",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 147,
+   "merkblatt": "klavikula",
+   "konstellation": "Winkelstabile Platte allein, einfache Fraktur 5-795.k0 oder Mehrfragmentfraktur 5-796.k0; ebenso Platte 5-795.30/5-796.20, Schraube 5-795.10, Draht 5-795.20",
+   "kette": "I29M",
+   "codes": [
+    "5-795.30"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I29M",
+    "drg": "I29B",
+    "sameday": "I291",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 148,
+   "merkblatt": "klavikula",
+   "konstellation": "Winkelstabile Platte allein, einfache Fraktur 5-795.k0 oder Mehrfragmentfraktur 5-796.k0; ebenso Platte 5-795.30/5-796.20, Schraube 5-795.10, Draht 5-795.20",
+   "kette": "I29M",
+   "codes": [
+    "5-796.20"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I29M",
+    "drg": "I29B",
+    "sameday": "I291",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 149,
+   "merkblatt": "klavikula",
+   "konstellation": "Winkelstabile Platte allein, einfache Fraktur 5-795.k0 oder Mehrfragmentfraktur 5-796.k0; ebenso Platte 5-795.30/5-796.20, Schraube 5-795.10, Draht 5-795.20",
+   "kette": "I29M",
+   "codes": [
+    "5-795.10"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I29M",
+    "drg": "I29B",
+    "sameday": "I291",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 150,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Schnittbildgebung im selben Fall: CT 3-20x/3-22x, MRT 3-80x/3-82x, Szintigraphie 3-70x, SPECT 3-72x/73x, PET 3-74x/75x (Tabelle I29-V5)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "3-200"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Schnittbildgebung im Fall (I29-V5: CT, MRT, Szintigraphie, PET)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 151,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Schnittbildgebung im selben Fall: CT 3-20x/3-22x, MRT 3-80x/3-82x, Szintigraphie 3-70x, SPECT 3-72x/73x, PET 3-74x/75x (Tabelle I29-V5)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "3-205"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Schnittbildgebung im Fall (I29-V5: CT, MRT, Szintigraphie, PET)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 152,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Schnittbildgebung im selben Fall: CT 3-20x/3-22x, MRT 3-80x/3-82x, Szintigraphie 3-70x, SPECT 3-72x/73x, PET 3-74x/75x (Tabelle I29-V5)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "3-802"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Schnittbildgebung im Fall (I29-V5: CT, MRT, Szintigraphie, PET)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 153,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.00 oder vom Beckenkamm 5-784.0r/0u",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "5-784.00"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 154,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.00 oder vom Beckenkamm 5-784.0r/0u",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "5-784.0r"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 155,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Knochenersatz 5-785.x0, Osteotomie Klavikula 5-781.x0, Metallentfernung Klavikula 5-787.g0/k0/n0, Labrum/AC-Gelenk 5-805.x, 5-814.0/1 (Kontexttabelle I29-V8, {{N:I29-V8}} Kodes)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "5-785.00"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Kontextprozedur I29-V8 (5-785.00)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 156,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Knochenersatz 5-785.x0, Osteotomie Klavikula 5-781.x0, Metallentfernung Klavikula 5-787.g0/k0/n0, Labrum/AC-Gelenk 5-805.x, 5-814.0/1 (Kontexttabelle I29-V8, {{N:I29-V8}} Kodes)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "5-787.k0"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Kontextprozedur I29-V8 (5-787.k0)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 157,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Knochenersatz 5-785.x0, Osteotomie Klavikula 5-781.x0, Metallentfernung Klavikula 5-787.g0/k0/n0, Labrum/AC-Gelenk 5-805.x, 5-814.0/1 (Kontexttabelle I29-V8, {{N:I29-V8}} Kodes)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "5-814.1"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Kontextprozedur I29-V8 (5-814.1)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 158,
+   "merkblatt": "klavikula",
+   "konstellation": "+ Knochenersatz 5-785.x0, Osteotomie Klavikula 5-781.x0, Metallentfernung Klavikula 5-787.g0/k0/n0, Labrum/AC-Gelenk 5-805.x, 5-814.0/1 (Kontexttabelle I29-V8, {{N:I29-V8}} Kodes)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0",
+    "5-805.0"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Kontextprozedur I29-V8 (5-805.0)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 159,
+   "merkblatt": "klavikula",
+   "konstellation": "Zweite Fraktur an der unteren Extremität im selben Fall (Diagnose aus I29-V1 und I29-V2, z. B. S42.02 + S82.6)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0"
+   ],
+   "hd": "S42.02",
+   "nd": [
+    "S82.6"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Diagnosen aus I29-V1 und I29-V2 (obere und untere Extremität)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 160,
+   "merkblatt": "klavikula",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste I29-V6)",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I29-V6)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 161,
+   "merkblatt": "klavikula",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 162,
+   "merkblatt": "klavikula",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I29M",
+   "codes": [
+    "5-795.k0"
+   ],
+   "hd": "S42.02",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I29B",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 163,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Hohmann 1 Gelenk 5-788.66 oder Weichteilkorrektur 5-788.41/42 allein, auch kombiniert",
+   "kette": "I20",
+   "codes": [
+    "5-788.66"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 164,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Hohmann 1 Gelenk 5-788.66 oder Weichteilkorrektur 5-788.41/42 allein, auch kombiniert",
+   "kette": "I20",
+   "codes": [
+    "5-788.41"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 165,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Hohmann 1 Gelenk 5-788.66 oder Weichteilkorrektur 5-788.41/42 allein, auch kombiniert",
+   "kette": "I20",
+   "codes": [
+    "5-788.42"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 166,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Hohmann 1 Gelenk 5-788.66 oder Weichteilkorrektur 5-788.41/42 allein, auch kombiniert",
+   "kette": "I20",
+   "codes": [
+    "5-788.66",
+    "5-788.41"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 167,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PIP-Arthrodese 5-808.bd (1 Gelenk) oder 5-808.be/bf/bg (2–4 Gelenke, ein Kode), MTP-Arthrodese 5-808.b9/ba; auch mit Weichteilkorrektur, Tenotomie, Weil 1 Os",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 168,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PIP-Arthrodese 5-808.bd (1 Gelenk) oder 5-808.be/bf/bg (2–4 Gelenke, ein Kode), MTP-Arthrodese 5-808.b9/ba; auch mit Weichteilkorrektur, Tenotomie, Weil 1 Os",
+   "kette": "I20",
+   "codes": [
+    "5-808.be"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 169,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PIP-Arthrodese 5-808.bd (1 Gelenk) oder 5-808.be/bf/bg (2–4 Gelenke, ein Kode), MTP-Arthrodese 5-808.b9/ba; auch mit Weichteilkorrektur, Tenotomie, Weil 1 Os",
+   "kette": "I20",
+   "codes": [
+    "5-808.bg"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 170,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PIP-Arthrodese 5-808.bd (1 Gelenk) oder 5-808.be/bf/bg (2–4 Gelenke, ein Kode), MTP-Arthrodese 5-808.b9/ba; auch mit Weichteilkorrektur, Tenotomie, Weil 1 Os",
+   "kette": "I20",
+   "codes": [
+    "5-808.b9"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 171,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PIP-Arthrodese 5-808.bd (1 Gelenk) oder 5-808.be/bf/bg (2–4 Gelenke, ein Kode), MTP-Arthrodese 5-808.b9/ba; auch mit Weichteilkorrektur, Tenotomie, Weil 1 Os",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd",
+    "5-788.41"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 172,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PIP-Arthrodese 5-808.bd (1 Gelenk) oder 5-808.be/bf/bg (2–4 Gelenke, ein Kode), MTP-Arthrodese 5-808.b9/ba; auch mit Weichteilkorrektur, Tenotomie, Weil 1 Os",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd",
+    "5-851.1a"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 173,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PIP-Arthrodese 5-808.bd (1 Gelenk) oder 5-808.be/bf/bg (2–4 Gelenke, ein Kode), MTP-Arthrodese 5-808.b9/ba; auch mit Weichteilkorrektur, Tenotomie, Weil 1 Os",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd",
+    "5-788.52"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 174,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Hohmann 1 Gelenk + Weil 2 Ossa 5-788.53, oder + Akin 5-788.56 / Chevron 5-788.5c",
+   "kette": "I20",
+   "codes": [
+    "5-788.66",
+    "5-788.53"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 175,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Hohmann 1 Gelenk + Weil 2 Ossa 5-788.53, oder + Akin 5-788.56 / Chevron 5-788.5c",
+   "kette": "I20",
+   "codes": [
+    "5-788.66",
+    "5-788.56"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 176,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Hohmann 2 oder 3 Gelenke allein (5-788.67/68)",
+   "kette": "I20",
+   "codes": [
+    "5-788.67"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 177,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Hohmann 2 oder 3 Gelenke allein (5-788.67/68)",
+   "kette": "I20",
+   "codes": [
+    "5-788.68"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 178,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Zwei Arthrodese-Kodes im selben Fall (z. B. 5-808.bb + 5-808.bf, je > 2 Gelenke; 5-808.bd + 5-808.bg)",
+   "kette": "I20",
+   "codes": [
+    "5-808.bb",
+    "5-808.bf"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kombination mehrerer Kleinzehen-Arthrodesen (I20-V20/V21/V22/V32) führt aus I20D/E/F heraus"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 179,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Zwei Arthrodese-Kodes im selben Fall (z. B. 5-808.bb + 5-808.bf, je > 2 Gelenke; 5-808.bd + 5-808.bg)",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd",
+    "5-808.bg"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kombination mehrerer Kleinzehen-Arthrodesen (I20-V20/V21/V22/V32) führt aus I20D/E/F heraus"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 180,
+   "merkblatt": "kleinzehen",
+   "konstellation": "+ Sehnentransfer 5-854.2c, Hohmann 4 Gelenke 5-788.69, DMMO 3 Ossa 5-788.54",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd",
+    "5-854.2c"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 181,
+   "merkblatt": "kleinzehen",
+   "konstellation": "+ Sehnentransfer 5-854.2c, Hohmann 4 Gelenke 5-788.69, DMMO 3 Ossa 5-788.54",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd",
+    "5-788.69"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.69)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 182,
+   "merkblatt": "kleinzehen",
+   "konstellation": "+ Sehnentransfer 5-854.2c, Hohmann 4 Gelenke 5-788.69, DMMO 3 Ossa 5-788.54",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd",
+    "5-788.54"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.54)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 183,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7)",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd"
+   ],
+   "hd": "M20.4",
+   "nd": [
+    "E11.50"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 184,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7)",
+   "kette": "I20",
+   "codes": [
+    "5-788.66"
+   ],
+   "hd": "M20.4",
+   "nd": [
+    "E11.50"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20O",
+    "drg": "I20E",
+    "sameday": "I203",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 185,
+   "merkblatt": "kleinzehen",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 186,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 187,
+   "merkblatt": "kleinzehen",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-808.bd"
+   ],
+   "hd": "M20.4",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 188,
+   "merkblatt": "lapidus",
+   "konstellation": "Lapidus mit Weichteilkorrektur 5-788.40, Schraube 5-93b.0 oder winkelstabile Platte 5-93b.e; auch mit Akin 5-788.56 oder Chevron 5-788.5c",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 189,
+   "merkblatt": "lapidus",
+   "konstellation": "Lapidus mit Weichteilkorrektur 5-788.40, Schraube 5-93b.0 oder winkelstabile Platte 5-93b.e; auch mit Akin 5-788.56 oder Chevron 5-788.5c",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-93b.e"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 190,
+   "merkblatt": "lapidus",
+   "konstellation": "Lapidus mit Weichteilkorrektur 5-788.40, Schraube 5-93b.0 oder winkelstabile Platte 5-93b.e; auch mit Akin 5-788.56 oder Chevron 5-788.5c",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.56"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 191,
+   "merkblatt": "lapidus",
+   "konstellation": "Lapidus mit Weichteilkorrektur 5-788.40, Schraube 5-93b.0 oder winkelstabile Platte 5-93b.e; auch mit Akin 5-788.56 oder Chevron 5-788.5c",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.5c"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 192,
+   "merkblatt": "lapidus",
+   "konstellation": "Lapidus ohne Weichteilkorrektur und ohne Akin (nur 5-808.a4 + Osteosynthese)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 193,
+   "merkblatt": "lapidus",
+   "konstellation": "Lapidus ohne Weichteilkorrektur und ohne Akin (nur 5-808.a4 + Osteosynthese)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-93b.0",
+    "5-93b.e"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 194,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Spongiosaplastik 5-784.0u/0s/0t/1u (aus der Resektion oder vom Beckenkamm)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-784.0u"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 195,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Spongiosaplastik 5-784.0u/0s/0t/1u (aus der Resektion oder vom Beckenkamm)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-784.0t"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 196,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Spongiosaplastik 5-784.0u/0s/0t/1u (aus der Resektion oder vom Beckenkamm)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-784.1u"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 197,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Weil/DMMO 1–2 Ossa 5-788.52/53, Kleinzehen-Arthrodese 5-808.bd–bg, Exostose 5-788.00, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.52"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 198,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Weil/DMMO 1–2 Ossa 5-788.52/53, Kleinzehen-Arthrodese 5-808.bd–bg, Exostose 5-788.00, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.53"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 199,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Weil/DMMO 1–2 Ossa 5-788.52/53, Kleinzehen-Arthrodese 5-808.bd–bg, Exostose 5-788.00, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-808.bd"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 200,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Weil/DMMO 1–2 Ossa 5-788.52/53, Kleinzehen-Arthrodese 5-808.bd–bg, Exostose 5-788.00, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.00"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 201,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Weil/DMMO 1–2 Ossa 5-788.52/53, Kleinzehen-Arthrodese 5-808.bd–bg, Exostose 5-788.00, Bursektomie 5-859.1a",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-859.1a"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 202,
+   "merkblatt": "lapidus",
+   "konstellation": "+ DMMO 3 Ossa 5-788.54, Sehnentransfer 5-854.2c, Sehnenverlängerung Rückfuß 5-854.0b",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-788.54"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-788.54)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 203,
+   "merkblatt": "lapidus",
+   "konstellation": "+ DMMO 3 Ossa 5-788.54, Sehnentransfer 5-854.2c, Sehnenverlängerung Rückfuß 5-854.0b",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-854.2c"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 204,
+   "merkblatt": "lapidus",
+   "konstellation": "+ DMMO 3 Ossa 5-788.54, Sehnentransfer 5-854.2c, Sehnenverlängerung Rückfuß 5-854.0b",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-854.0b"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.0b)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 205,
+   "merkblatt": "lapidus",
+   "konstellation": "+ Arthrodese TMT II/III 5-808.a5 (zwei Fächer)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0",
+    "5-808.a5"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V19 (5-808.a5)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 206,
+   "merkblatt": "lapidus",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 207,
+   "merkblatt": "lapidus",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2, Sprunggelenkfraktur als Diagnose (V4)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 208,
+   "merkblatt": "lapidus",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2, Sprunggelenkfraktur als Diagnose (V4)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 209,
+   "merkblatt": "lapidus",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2, Sprunggelenkfraktur als Diagnose (V4)",
+   "kette": "I20",
+   "codes": [
+    "5-808.a4",
+    "5-788.40",
+    "5-93b.0"
+   ],
+   "hd": "M20.1",
+   "nd": [
+    "S82.5"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextdiagnose I20-V4"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 210,
+   "merkblatt": "me_zusatz",
+   "konstellation": "Metallentfernung allein (5-787.1v, kv, 3v, 1u), ohne Zusatzeingriff",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": null,
+    "sameday": null,
+    "grund": "kein Kode aus I20-V13"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 211,
+   "merkblatt": "me_zusatz",
+   "konstellation": "Metallentfernung allein (5-787.1v, kv, 3v, 1u), ohne Zusatzeingriff",
+   "kette": "I20",
+   "codes": [
+    "5-787.kv"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": null,
+    "sameday": null,
+    "grund": "kein Kode aus I20-V13"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 212,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Exostose 5-788.00, Weichteilkorrektur 5-788.41/42, Bursektomie 5-859.1a, Ganglion 5-859.2a, Weil 1 Os 5-788.52, Tenotomie 5-851.1a/2a",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.00"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 213,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Exostose 5-788.00, Weichteilkorrektur 5-788.41/42, Bursektomie 5-859.1a, Ganglion 5-859.2a, Weil 1 Os 5-788.52, Tenotomie 5-851.1a/2a",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.41"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 214,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Exostose 5-788.00, Weichteilkorrektur 5-788.41/42, Bursektomie 5-859.1a, Ganglion 5-859.2a, Weil 1 Os 5-788.52, Tenotomie 5-851.1a/2a",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-859.1a"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 215,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Exostose 5-788.00, Weichteilkorrektur 5-788.41/42, Bursektomie 5-859.1a, Ganglion 5-859.2a, Weil 1 Os 5-788.52, Tenotomie 5-851.1a/2a",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-859.2a"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 216,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Exostose 5-788.00, Weichteilkorrektur 5-788.41/42, Bursektomie 5-859.1a, Ganglion 5-859.2a, Weil 1 Os 5-788.52, Tenotomie 5-851.1a/2a",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.52"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 217,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Exostose 5-788.00, Weichteilkorrektur 5-788.41/42, Bursektomie 5-859.1a, Ganglion 5-859.2a, Weil 1 Os 5-788.52, Tenotomie 5-851.1a/2a",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-851.1a"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 218,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Chevron 5-788.5c, Akin 5-788.56, Kleinzehen-Arthrodese 5-808.bd, Weil 2 Ossa 5-788.53, ASK OSG 5-812.ek",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.5c"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 219,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Chevron 5-788.5c, Akin 5-788.56, Kleinzehen-Arthrodese 5-808.bd, Weil 2 Ossa 5-788.53, ASK OSG 5-812.ek",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.56"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 220,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Chevron 5-788.5c, Akin 5-788.56, Kleinzehen-Arthrodese 5-808.bd, Weil 2 Ossa 5-788.53, ASK OSG 5-812.ek",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-808.bd"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 221,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Chevron 5-788.5c, Akin 5-788.56, Kleinzehen-Arthrodese 5-808.bd, Weil 2 Ossa 5-788.53, ASK OSG 5-812.ek",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.53"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 222,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Chevron 5-788.5c, Akin 5-788.56, Kleinzehen-Arthrodese 5-808.bd, Weil 2 Ossa 5-788.53, ASK OSG 5-812.ek",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-812.ek"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 223,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ MTP-I-Arthrodese 5-808.b0 oder Lapidus 5-808.a4 mit 5-788.40",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-808.b0",
+    "5-93b.0"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 224,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ MTP-I-Arthrodese 5-808.b0 oder Lapidus 5-808.a4 mit 5-788.40",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-808.a4",
+    "5-788.40"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 225,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Sehnentransfer 5-854.2c, DMMO 3 Ossa 5-788.54",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-854.2c"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18; Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 226,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Sehnentransfer 5-854.2c, DMMO 3 Ossa 5-788.54",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.54"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18; Kontextprozedur I20-V33 (5-788.54)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 227,
+   "merkblatt": "me_zusatz",
+   "konstellation": "+ Spongiosatransplantation 5-784.0u/0s",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-784.0u"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I20-V18; AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 228,
+   "merkblatt": "me_zusatz",
+   "konstellation": "Beidseitiger Zusatzeingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.00"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 229,
+   "merkblatt": "me_zusatz",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.00"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 230,
+   "merkblatt": "me_zusatz",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-787.1v",
+    "5-788.00"
+   ],
+   "hd": "Z47.0",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 231,
+   "merkblatt": "mtp1",
+   "konstellation": "Schrauben 5-93b.0 allein; auch mit Weichteilkorrektur 5-788.40, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 232,
+   "merkblatt": "mtp1",
+   "konstellation": "Schrauben 5-93b.0 allein; auch mit Weichteilkorrektur 5-788.40, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-788.40"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 233,
+   "merkblatt": "mtp1",
+   "konstellation": "Schrauben 5-93b.0 allein; auch mit Weichteilkorrektur 5-788.40, Exostose 5-788.00",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-788.00"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20R",
+    "drg": "I20F",
+    "sameday": "I206",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 234,
+   "merkblatt": "mtp1",
+   "konstellation": "Schrauben + Akin 5-788.56 oder Kleinzehen-Arthrodese 1 Gelenk 5-808.bd",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-788.56"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 235,
+   "merkblatt": "mtp1",
+   "konstellation": "Schrauben + Akin 5-788.56 oder Kleinzehen-Arthrodese 1 Gelenk 5-808.bd",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-808.bd"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20Q",
+    "drg": "I20F",
+    "sameday": "I205",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 236,
+   "merkblatt": "mtp1",
+   "konstellation": "Winkelstabile Platte 5-93b.e (mit oder ohne Schraube); auch mit Akin, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.e"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 237,
+   "merkblatt": "mtp1",
+   "konstellation": "Winkelstabile Platte 5-93b.e (mit oder ohne Schraube); auch mit Akin, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-93b.e"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 238,
+   "merkblatt": "mtp1",
+   "konstellation": "Winkelstabile Platte 5-93b.e (mit oder ohne Schraube); auch mit Akin, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-93b.e",
+    "5-788.56"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 239,
+   "merkblatt": "mtp1",
+   "konstellation": "Winkelstabile Platte 5-93b.e (mit oder ohne Schraube); auch mit Akin, ME 5-787.1v",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-93b.e",
+    "5-787.1v"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 240,
+   "merkblatt": "mtp1",
+   "konstellation": "Schrauben + Weil/DMMO 1–2 Ossa 5-788.52/53 oder Kleinzehen-Arthrodese 2–4 Gelenke 5-808.be/bf/bg",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-788.52"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 241,
+   "merkblatt": "mtp1",
+   "konstellation": "Schrauben + Weil/DMMO 1–2 Ossa 5-788.52/53 oder Kleinzehen-Arthrodese 2–4 Gelenke 5-808.be/bf/bg",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-788.53"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 242,
+   "merkblatt": "mtp1",
+   "konstellation": "Schrauben + Weil/DMMO 1–2 Ossa 5-788.52/53 oder Kleinzehen-Arthrodese 2–4 Gelenke 5-808.be/bf/bg",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-808.be"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 243,
+   "merkblatt": "mtp1",
+   "konstellation": "+ Spongiosaplastik MTP I 5-784.0v",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-784.0v"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-784.0v)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 244,
+   "merkblatt": "mtp1",
+   "konstellation": "+ Spongiosaplastik MTP I 5-784.0v",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-93b.e",
+    "5-784.0v"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-784.0v)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 245,
+   "merkblatt": "mtp1",
+   "konstellation": "+ Sehnentransfer 5-854.2c",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-854.2c"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 246,
+   "merkblatt": "mtp1",
+   "konstellation": "+ Sehnentransfer 5-854.2c",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-93b.e",
+    "5-854.2c"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20E",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V33 (5-854.2c)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 247,
+   "merkblatt": "mtp1",
+   "konstellation": "+ Hoffmann-Tillmann / DMMO 4 Ossa 5-788.55",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0",
+    "5-93b.e",
+    "5-788.55"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20D",
+    "sameday": null,
+    "grund": "Kontextprozedur I20-V19 (5-788.55)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 248,
+   "merkblatt": "mtp1",
+   "konstellation": "Nebendiagnose Diabetes mit Komplikation E10/E11.5–.7, chronische Polyarthritis (Tabelle V7)",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0"
+   ],
+   "hd": "M20.2",
+   "nd": [
+    "M05.80"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I20N",
+    "drg": "I20E",
+    "sameday": "I202",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 249,
+   "merkblatt": "mtp1",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste V17)",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I20-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 250,
+   "merkblatt": "mtp1",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 251,
+   "merkblatt": "mtp1",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz > 2",
+   "kette": "I20",
+   "codes": [
+    "5-808.b0",
+    "5-93b.0"
+   ],
+   "hd": "M20.2",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I20F",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 252,
+   "merkblatt": "olekranon",
+   "konstellation": "Einfache Fraktur, Zuggurtung 5-793.27 oder Schraube 5-793.17",
+   "kette": "I21M",
+   "codes": [
+    "5-793.27"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 253,
+   "merkblatt": "olekranon",
+   "konstellation": "Einfache Fraktur, Zuggurtung 5-793.27 oder Schraube 5-793.17",
+   "kette": "I21M",
+   "codes": [
+    "5-793.17"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 254,
+   "merkblatt": "olekranon",
+   "konstellation": "Einfache Fraktur mit winkelstabiler Platte 5-793.k7; Mehrfragmentfraktur winkelstabil 5-794.k7 oder mit Zuggurtung 5-794.17",
+   "kette": "I31N",
+   "codes": [
+    "5-793.k7"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I31N",
+    "drg": "I31C",
+    "sameday": "I312",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 255,
+   "merkblatt": "olekranon",
+   "konstellation": "Einfache Fraktur mit winkelstabiler Platte 5-793.k7; Mehrfragmentfraktur winkelstabil 5-794.k7 oder mit Zuggurtung 5-794.17",
+   "kette": "I31N",
+   "codes": [
+    "5-794.k7"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I31N",
+    "drg": "I31C",
+    "sameday": "I312",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 256,
+   "merkblatt": "olekranon",
+   "konstellation": "Einfache Fraktur mit winkelstabiler Platte 5-793.k7; Mehrfragmentfraktur winkelstabil 5-794.k7 oder mit Zuggurtung 5-794.17",
+   "kette": "I31N",
+   "codes": [
+    "5-794.17"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I31N",
+    "drg": "I31C",
+    "sameday": "I312",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 257,
+   "merkblatt": "olekranon",
+   "konstellation": "+ Osteosynthese am Radius im selben Fall (Radiusköpfchen 5-793.14/5-794.04, Processus coronoideus)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.27",
+    "5-793.14"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Prozeduren aus zwei der Tabellen I21-V6 (Radius), I21-V7 (Ulna), I21-V8 (Hand)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 258,
+   "merkblatt": "olekranon",
+   "konstellation": "+ Osteosynthese am Radius im selben Fall (Radiusköpfchen 5-793.14/5-794.04, Processus coronoideus)",
+   "kette": "I31N",
+   "codes": [
+    "5-794.k7",
+    "5-793.14"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I31C",
+    "sameday": null,
+    "grund": "Prozeduren aus I31-V15 (Radius) und I31-V16 (Ulna)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 259,
+   "merkblatt": "olekranon",
+   "konstellation": "Radius- und Ulnafraktur zugleich als Diagnosen (z. B. S52.01 + S52.11; Tabellen I31-V3 ∧ V4) oder Ausschlussdiagnose I21-V1 (S52.31, S52.4, S52.7)",
+   "kette": "I31N",
+   "codes": [
+    "5-794.k7"
+   ],
+   "hd": "S52.01",
+   "nd": [
+    "S52.11"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I31C",
+    "sameday": null,
+    "grund": "Diagnosen aus I31-V3 (Radius) und I31-V4 (Ulna)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 260,
+   "merkblatt": "olekranon",
+   "konstellation": "Radius- und Ulnafraktur zugleich als Diagnosen (z. B. S52.01 + S52.11; Tabellen I31-V3 ∧ V4) oder Ausschlussdiagnose I21-V1 (S52.31, S52.4, S52.7)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.27"
+   ],
+   "hd": "S52.01",
+   "nd": [
+    "S52.7"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Diagnose aus I21-V1 (Galeazzi, Unterarmschaft beidseitig, multiple Unterarmfrakturen)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 261,
+   "merkblatt": "olekranon",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.07 oder vom Beckenkamm 5-784.0r/0u",
+   "kette": "I21M",
+   "codes": [
+    "5-793.27",
+    "5-784.07"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 262,
+   "merkblatt": "olekranon",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.07 oder vom Beckenkamm 5-784.0r/0u",
+   "kette": "I31N",
+   "codes": [
+    "5-794.k7",
+    "5-784.0r"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I31C",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 263,
+   "merkblatt": "olekranon",
+   "konstellation": "+ Knochenersatzmaterial 5-785.x (Kontexttabellen I21-V11 bzw. I31-V19)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.27",
+    "5-785.21"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Kontextprozedur I21-V11 (5-785.21)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 264,
+   "merkblatt": "olekranon",
+   "konstellation": "+ Knochenersatzmaterial 5-785.x (Kontexttabellen I21-V11 bzw. I31-V19)",
+   "kette": "I31N",
+   "codes": [
+    "5-794.k7",
+    "5-785.44"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I31C",
+    "sameday": null,
+    "grund": "Kontextprozedur I31-V19 (5-785.44)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 265,
+   "merkblatt": "olekranon",
+   "konstellation": "+ CT oder MRT im selben Fall",
+   "kette": "I21M",
+   "codes": [
+    "5-793.27",
+    "3-205"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 266,
+   "merkblatt": "olekranon",
+   "konstellation": "+ CT oder MRT im selben Fall",
+   "kette": "I31N",
+   "codes": [
+    "5-794.k7",
+    "3-205"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I31N",
+    "drg": "I31C",
+    "sameday": "I312",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 267,
+   "merkblatt": "olekranon",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Listen I21-V9 / I31-V17)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.27"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I21-V9)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 268,
+   "merkblatt": "olekranon",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Listen I21-V9 / I31-V17)",
+   "kette": "I31N",
+   "codes": [
+    "5-794.k7"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I31C",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I31-V17)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 269,
+   "merkblatt": "olekranon",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I21M",
+   "codes": [
+    "5-793.27"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 270,
+   "merkblatt": "olekranon",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I31N",
+   "codes": [
+    "5-794.k7"
+   ],
+   "hd": "S52.01",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I31C",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 271,
+   "merkblatt": "radius_distal",
+   "konstellation": "Winkelstabile Platte allein, einfache Fraktur 5-793.k6 oder Mehrfragmentfraktur 5-794.k6",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 272,
+   "merkblatt": "radius_distal",
+   "konstellation": "Winkelstabile Platte allein, einfache Fraktur 5-793.k6 oder Mehrfragmentfraktur 5-794.k6",
+   "kette": "I21M",
+   "codes": [
+    "5-794.k6"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 273,
+   "merkblatt": "radius_distal",
+   "konstellation": "+ Schraube 5-793.16 oder Draht/Cerclage 5-793.26 zusätzlich am Radius",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6",
+    "5-793.16"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 274,
+   "merkblatt": "radius_distal",
+   "konstellation": "+ Schraube 5-793.16 oder Draht/Cerclage 5-793.26 zusätzlich am Radius",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6",
+    "5-793.26"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 275,
+   "merkblatt": "radius_distal",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.06 oder vom Beckenkamm 5-784.0r/0u (Knochentransplantation 5-784.0x)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6",
+    "5-784.06"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 276,
+   "merkblatt": "radius_distal",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.06 oder vom Beckenkamm 5-784.0r/0u (Knochentransplantation 5-784.0x)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6",
+    "5-784.0r"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 277,
+   "merkblatt": "radius_distal",
+   "konstellation": "+ Knochenersatzmaterial 5-785.x (Kontextprozedur, Tabelle I21-V11 mit {{N:I21-V11}} Kodes)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6",
+    "5-785.21"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Kontextprozedur I21-V11 (5-785.21)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 278,
+   "merkblatt": "radius_distal",
+   "konstellation": "+ Osteosynthese an der Ulna im selben Fall (z. B. Ulna distal Schraube 5-793.19, Olekranon 5-793.17/27)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6",
+    "5-793.19"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Prozeduren aus zwei der Tabellen I21-V6 (Radius), I21-V7 (Ulna), I21-V8 (Hand)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 279,
+   "merkblatt": "radius_distal",
+   "konstellation": "+ Osteosynthese an der Ulna im selben Fall (z. B. Ulna distal Schraube 5-793.19, Olekranon 5-793.17/27)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6",
+    "5-793.17"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Prozeduren aus zwei der Tabellen I21-V6 (Radius), I21-V7 (Ulna), I21-V8 (Hand); AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 280,
+   "merkblatt": "radius_distal",
+   "konstellation": "+ Osteosynthese an Hand- oder Mittelhandknochen (5-795.xa/xb, Tabelle I21-V8)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6",
+    "5-795.1a"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Prozeduren aus zwei der Tabellen I21-V6 (Radius), I21-V7 (Ulna), I21-V8 (Hand)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 281,
+   "merkblatt": "radius_distal",
+   "konstellation": "Diagnose Galeazzi S52.31, Unterarmschaft kombiniert S52.4 oder multiple Unterarmfrakturen S52.7 (Tabelle I21-V1)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6"
+   ],
+   "hd": "S52.51",
+   "nd": [
+    "S52.31"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Diagnose aus I21-V1 (Galeazzi, Unterarmschaft beidseitig, multiple Unterarmfrakturen)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 282,
+   "merkblatt": "radius_distal",
+   "konstellation": "Diagnose Galeazzi S52.31, Unterarmschaft kombiniert S52.4 oder multiple Unterarmfrakturen S52.7 (Tabelle I21-V1)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6"
+   ],
+   "hd": "S52.51",
+   "nd": [
+    "S52.7"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Diagnose aus I21-V1 (Galeazzi, Unterarmschaft beidseitig, multiple Unterarmfrakturen)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 283,
+   "merkblatt": "radius_distal",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (5-793.k6 mit Seitenkennzeichen B oder zweimal mit L und R; Liste I21-V9)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I21-V9)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 284,
+   "merkblatt": "radius_distal",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 285,
+   "merkblatt": "radius_distal",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I21M",
+   "codes": [
+    "5-793.k6"
+   ],
+   "hd": "S52.51",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 286,
+   "merkblatt": "radius_proximal",
+   "konstellation": "Schraube allein, einfache Fraktur 5-793.14 oder Mehrfragmentfraktur 5-794.04",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 287,
+   "merkblatt": "radius_proximal",
+   "konstellation": "Schraube allein, einfache Fraktur 5-793.14 oder Mehrfragmentfraktur 5-794.04",
+   "kette": "I21M",
+   "codes": [
+    "5-794.04"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 288,
+   "merkblatt": "radius_proximal",
+   "konstellation": "+ Draht oder Cerclage 5-793.24 zusätzlich am Radius",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14",
+    "5-793.24"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": "I21M",
+    "drg": "I21Z",
+    "sameday": "I211",
+    "grund": ""
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 289,
+   "merkblatt": "radius_proximal",
+   "konstellation": "Platte statt Schraube: 5-793.34, winkelstabil 5-793.k4 oder 5-794.k4",
+   "kette": "I21M",
+   "codes": [
+    "5-794.k4"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I21-V10; AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 290,
+   "merkblatt": "radius_proximal",
+   "konstellation": "Platte statt Schraube: 5-793.34, winkelstabil 5-793.k4 oder 5-794.k4",
+   "kette": "I21M",
+   "codes": [
+    "5-793.34"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "kein Kode der Positivliste I21-V10; AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 291,
+   "merkblatt": "radius_proximal",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.04 oder vom Beckenkamm 5-784.0r/0u",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14",
+    "5-784.04"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 292,
+   "merkblatt": "radius_proximal",
+   "konstellation": "+ Spongiosaplastik, lokal 5-784.04 oder vom Beckenkamm 5-784.0r/0u",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14",
+    "5-784.0r"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "AKF08"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 293,
+   "merkblatt": "radius_proximal",
+   "konstellation": "+ Knochenersatzmaterial 5-785.x (Kontextprozedur, Tabelle I21-V11 mit {{N:I21-V11}} Kodes)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14",
+    "5-785.21"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Kontextprozedur I21-V11 (5-785.21)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 294,
+   "merkblatt": "radius_proximal",
+   "konstellation": "+ Osteosynthese an der Ulna im selben Fall (Olekranon 5-793.17/27/k7, Processus coronoideus)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14",
+    "5-793.17"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Prozeduren aus zwei der Tabellen I21-V6 (Radius), I21-V7 (Ulna), I21-V8 (Hand)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 295,
+   "merkblatt": "radius_proximal",
+   "konstellation": "+ Osteosynthese an der Ulna im selben Fall (Olekranon 5-793.17/27/k7, Processus coronoideus)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14",
+    "5-793.k7"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Prozeduren aus zwei der Tabellen I21-V6 (Radius), I21-V7 (Ulna), I21-V8 (Hand)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 296,
+   "merkblatt": "radius_proximal",
+   "konstellation": "Diagnose Galeazzi S52.31, Unterarmschaft kombiniert S52.4 oder multiple Unterarmfrakturen S52.7 (Tabelle I21-V1)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14"
+   ],
+   "hd": "S52.11",
+   "nd": [
+    "S52.7"
+   ],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Diagnose aus I21-V1 (Galeazzi, Unterarmschaft beidseitig, multiple Unterarmfrakturen)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 297,
+   "merkblatt": "radius_proximal",
+   "konstellation": "Beidseitiger Eingriff im selben Fall (Seitenkennzeichen B oder L und R; Liste I21-V9)",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": true,
+   "pccl": 0,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "beidseitiger Eingriff (I21-V9)"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 298,
+   "merkblatt": "radius_proximal",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 3,
+   "tagesdifferenz": 1,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "PCCL >= 3"
+   },
+   "webgrouper": null
+  },
+  {
+   "nr": 299,
+   "merkblatt": "radius_proximal",
+   "konstellation": "PCCL ≥ 3, Tagesdifferenz Aufnahme→Entlassung > 2",
+   "kette": "I21M",
+   "codes": [
+    "5-793.14"
+   ],
+   "hd": "S52.11",
+   "nd": [],
+   "alter": 40,
+   "beidseits": false,
+   "pccl": 0,
+   "tagesdifferenz": 3,
+   "erwartet": {
+    "hybrid": null,
+    "drg": "I21Z",
+    "sameday": null,
+    "grund": "Tagesdifferenz > 2"
+   },
+   "webgrouper": null
+  }
+ ]
+}
