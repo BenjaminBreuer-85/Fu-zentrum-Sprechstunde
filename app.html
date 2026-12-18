@@ -162,17 +162,25 @@ window._HB = function(code){
   return h ? (h.basis || (window._HYBRID_BASIS||{})[code] || null) : ((window._HYBRID_BASIS||{})[code] || null);
 };
 window._HK = function(code){ var h = window._HDRG && window._HDRG[code]; return (h && h.kuerzelOhne) ? h.kuerzelOhne : null; };
-// Gekuerzte DRG (Kurzlieger). Gepflegter Wert aus _KURZ hat Vorrang; sonst
-// voller Erloes minus Abschlag fuer jeden Tag unter UGVD+1. Fehlt eine der
-// Groessen, gibt es keinen Betrag (null) — nie den vollen Erloes (D5).
-window._KZ = function(code){
-  var k=(window._KURZ||{})[code]; if(k!=null) return k;
+// Gekuerzte DRG (Kurzlieger) fuer eine bestimmte Zahl von Belegungstagen:
+// voller Erloes minus Abschlag fuer jeden Tag unter UGVD+1. Ab UGVD+1 gilt
+// die volle DRG. Der gepflegte Wert aus _KURZ hat Vorrang, er gilt fuer einen
+// Belegungstag. Fehlt eine der Groessen, gibt es keinen Betrag (null) — nie
+// den vollen Erloes (D5).
+window._KZT = function(code, tage){
+  var t = (tage==null) ? 1 : tage;
+  if (t <= 1) { var k=(window._KURZ||{})[code]; if(k!=null) return k; }
   var voll=window._E(code);
   var g=(window.datenErloes().GVD||{})[code]||(window._DRG||{})[code];
+  if(voll==null||!g||g.ugvd==null) return null;
+  var fehltage = g.ugvd + 1 - t;
+  if (fehltage <= 0) return voll;
   var ab=((window._DATA.opsteuerung||{}).UGVD_ABSCHLAG||{})[code];
-  if(voll==null||!g||g.ugvd==null||ab==null) return null;
-  return Math.round(voll-ab*g.ugvd);
+  if(ab==null) return null;
+  return Math.round(voll-ab*fehltage);
 };
+// Kurzwert fuer einen Belegungstag (Texte, _fx R2a).
+window._KZ = function(code){ return window._KZT(code, 1); };
 // Zahlformat der Hybrid-Pauschalen: ganze Betraege wie bisher, Betraege mit
 // Nachkommaanteil (Format 2027) immer mit zwei Stellen.
 window._eurH = function(v){
@@ -6825,7 +6833,12 @@ function OPBerichtApp(props){
          +(window._HK(obAus.hdrg)?" ("+window._HK(obAus.hdrg)+")":""))
       : "—";
     var drgCode=obAus.drg||obEff.drg||null;
-    var kurzBetrag=drgCode?window._KZ(drgCode):null;
+    // Gekuerzte DRG je Spalte der Erloeskarte: eine Nacht = ein Belegungstag.
+    var kurzTxt=function(tage){
+      if(!drgCode) return null;
+      var v=window._KZT(drgCode,tage);
+      return v!=null ? (drgCode+" ~"+v.toLocaleString("de-DE")+" €") : null;
+    };
     // Beschriftung der Modifikatoren kommt sonst aus opsteuerung.json. Fuer
     // den Morton-Zwischenraum stehen dort keine Modifikatoren (der Eintrag
     // bleibt der EBM-Hinweis); die Bezeichnung liefert OP_ZUSATZWAHL, wie im
@@ -6839,7 +6852,8 @@ function OPBerichtApp(props){
       eintraege:obKeys,
       hdrg:hdrgTxt, hdrg_n1:hdrgTxt, hdrg_amb:hdrgOhneTxt,
       ebm:(obAus.setting&&obAus.setting.ambulant==="ebm")?"EBM":"—",
-      kurz:kurzBetrag?(drgCode+" ~"+kurzBetrag.toLocaleString("de-DE")+" €"):(drgCode||"—"),
+      kurz:kurzTxt(1)||drgCode||"—",
+      kurz_n2:kurzTxt(2)||drgCode||"—",
       drg:eur(drgCode),
       empf:obAus.hybrid?"amb":(obAnz.empf==="amb"?"amb":"n2"),
       hinweise:obEff.hinweise||obAnz.hinweise||null,
@@ -7981,7 +7995,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           ].map(function(col){
             var key=col[0],title=col[1],top=col[2],bot=col[3],topLbl=col[4],botLbl=col[5];
             if(erloesBds==="sperre"&&topLbl==="H-DRG")top="—";
-            if(key==="n2")bot=ugvd>=2?(erloesData.kurz||"Gekürzt"):(erloesData.drg||"—");
+            if(key==="n2")bot=ugvd>=2?(erloesData.kurz_n2||"Gekürzt"):(erloesData.drg||"—");
             if(key==="n3")bot=erloesData.drg||"—";
             var isEmpf=erloesData.empf===key&&!(erloesBds==="sperre"&&key==="amb");
             return <div key={key} style={{borderRadius:8,padding:8,textAlign:"center",background:isEmpf?"rgba(0,137,123,.08)":"transparent",border:isEmpf?"2px solid #00897B":"1px solid rgba(0,0,0,.08)"}}>
@@ -11322,7 +11336,7 @@ function SelbsttestView(){
 // Zaehlung ("v4"/"v5") — beide Stellen lesen jetzt von hier.
 // Regel seit 13.12.2026: jede fuer Nutzer sichtbare Aenderung zaehlt
 // APP_VERSION hoch und setzt APP_STAND auf den Monat der Freigabe.
-const APP_VERSION = "v2.12";
+const APP_VERSION = "v2.13";
 // Abrechnungsjahr der Katalog- und Erloesdaten. Gesetzt wird es im Lader
 // (window.ABRECHNUNGSJAHR) — dort steht auch der Hinweis zum Jahreswechsel.
 const ABRECHNUNGSJAHR = window.ABRECHNUNGSJAHR;
