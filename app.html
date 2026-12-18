@@ -2614,7 +2614,12 @@ function FallAuswertung({hAus, ops, hinweise, titel}){
   var kontextCodes = (hAus.listen && hAus.listen.kontext || []).map(function(k){ return k.code; });
   var akf = (HDRG_FALLREGELN && HDRG_FALLREGELN.akf08 && HDRG_FALLREGELN.akf08.prozeduren || [])
               .map(function(a){ return a.code; });
-  var hdrgZiel = hAus.hdrg || (hAus.regel && (hAus.regel.hdrg || [])[0]) || "";
+  // Beschriftung des Aufklappers (Nachtrag C.1): mit Hybrid die ermittelte
+  // H-DRG; ohne Hybrid nennt 2027 den ermittelten Zweig und dessen
+  // Kontexttabelle statt der ersten H-DRG des Regelsatzes.
+  var hdrgZiel = (HDRG_ZWEIGE && !hAus.hdrg && hAus.drg)
+    ? "des Zweigs " + hAus.drg + (hAus.kontextTabelle ? " (" + hAus.kontextTabelle + ")" : "")
+    : (hAus.hdrg || (hAus.regel && (hAus.regel.hdrg || [])[0]) || "");
   return <div style={{marginBottom:8,border:"2px solid #E65100",borderRadius:8,overflow:"hidden"}}>
     <div style={{background:"#E65100",padding:"6px 12px"}}>
       <span style={{fontSize:11,fontWeight:700,color:"#fff"}}>{titel || "Kodes des Falls und Auswertung"}</span>
@@ -7356,6 +7361,19 @@ function OPBerichtApp(props){
 
 const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
 
+  // Wirksame Variante des UC-Eintrags (Nachtrag C.1): traegt der Eintrag
+  // "varianten" (Olekranon: Osteosyntheseverfahren), bestimmt die Auswahl
+  // olekOSE die Kodes, die Kette, die H-DRG und die Basis-DRG. Ohne
+  // "varianten" oder ohne passenden Schluessel bleibt es beim Eintrag.
+  const ucVar=useMemo(()=>{
+    var e=ucOp&&UC_EINGRIFFE[ucOp];
+    if(!e)return null;
+    var v=e.varianten&&e.varianten[olekOSE];
+    if(!v)return {ops:e.ops,kette:e.kette,hdrg:e.hdrg,basis:e.basis,hinweis:""};
+    return {ops:v.ops||e.ops,kette:v.kette||e.kette,hdrg:v.hdrg||e.hdrg,
+            basis:v.basis||e.basis,hinweis:e.variantenHinweis||""};
+  },[ucOp,olekOSE]);
+
   // Regelauswertung des UC-Falls (Format 2027): die Kette aus UC_EINGRIFFE
   // rechnet Zweig und Stufe. Der Pruefkasten setzt nur die Groessen, die in
   // den Fall eingehen: PCCL, Belegungstage, Schnittbildgebung (I29-V5, nur
@@ -7363,15 +7381,15 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   const UC_SCHNITT_TAB="I29-V5";
   const ucZweig=useMemo(()=>{
     var e=ucOp&&UC_EINGRIFFE[ucOp];
-    if(!e||!HDRG_ZWEIGE||!e.kette)return null;
-    var codes=(e.ops||[]).slice();
-    if(ucHdrg.schnitt===true&&e.kette==="I29M")
+    if(!e||!HDRG_ZWEIGE||!ucVar||!ucVar.kette)return null;
+    var codes=(ucVar.ops||[]).slice();
+    if(ucHdrg.schnitt===true&&ucVar.kette==="I29M")
       window._HTABC(UC_SCHNITT_TAB).slice(0,1).forEach(function(c){ codes.push(c); });
     if(ucHdrg.spongiosa===true) (e.kontextOps||[]).forEach(function(c){ if(codes.indexOf(c)<0) codes.push(c); });
-    return window._zweigeBewerten(e.kette,{codes:codes, hd:null, nd:[],
+    return window._zweigeBewerten(ucVar.kette,{codes:codes, hd:null, nd:[],
       alter:(parseInt(alter,10)||40), beidseits:side==="bds",
       pccl:ucHdrg.pccl===true?3:0, tagesdifferenz:ucHdrg.vwd===true?3:1});
-  },[ucOp,alter,side,ucHdrg]);
+  },[ucOp,alter,side,ucHdrg,ucVar]);
 
   // Abgeleitet: H-DRG-Ausschluss. 2027 entscheidet die Regelauswertung; die
   // Kriterien ohne Datenbezug (Fallzusammenlegung, Behinderung, Zusatzentgelt)
@@ -7397,8 +7415,9 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     // Literale (e.basisE/e.hdrgE) dienen nur als Fallback, wenn der Code nicht im Block steht (z.B. Platzhalter "___").
     // Format 2027: Zweig und Stufe kommen aus der Regelauswertung; e.hdrg und
     // e.basis sind nur noch der Rueckfall fuer Daten ohne Kette.
-    var hCode=(HDRG_ZWEIGE&&ucZweig)?ucZweig.hybrid:(e.hdrg!=="—"?e.hdrg:null);
-    var bCode=(HDRG_ZWEIGE&&ucZweig&&ucZweig.drg)?ucZweig.drg:e.basis;
+    var V=ucVar||{ops:e.ops,kette:e.kette,hdrg:e.hdrg,basis:e.basis,hinweis:""};
+    var hCode=(HDRG_ZWEIGE&&ucZweig)?ucZweig.hybrid:(V.hdrg!=="—"?V.hdrg:null);
+    var bCode=(HDRG_ZWEIGE&&ucZweig&&ucZweig.drg)?ucZweig.drg:V.basis;
     // Fehlt der LBFW, steht "ausstehend" — die Literale von 2026 gelten dann
     // nicht mehr (Umbauplan D4).
     var _lit=function(v){ return window._LBFW()==null?"ausstehend":v; };
@@ -7412,8 +7431,9 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     var abschlagPerDay=window._ABT(bCode);
     var t1abschlag=abschlagPerDay!==null&&basisNum?fmt(basisNum-abschlagPerDay):null;
     var t1abschlagPerDay=abschlagPerDay!==null?fmt(abschlagPerDay):null;
-    return {label:e.l,ops:e.ops,kontextOps:e.kontextOps||[],kontextHinweis:e.kontextHinweis||"",
-      kette:e.kette||null,zweig:ucZweig||null,merkblatt:e.merkblatt||null,
+    return {label:e.l,ops:V.ops,kontextOps:e.kontextOps||[],kontextHinweis:e.kontextHinweis||"",
+      kette:V.kette||null,zweig:ucZweig||null,merkblatt:e.merkblatt||null,
+      variantenHinweis:V.hinweis||"",
       amb:hasHDRG?"H-DRG "+hCode+" "+_hEohne+" €"+(window._HK(hCode)?" ("+window._HK(hCode)+")":""):"KEINE H-DRG",
       n1:hasHDRG?"Kurzlieger ≈ H-DRG":"Kurzlieger "+bCode+" ~"+_bE+" €",
       n2:bCode+" "+_bE+" €",
@@ -7424,7 +7444,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       t1abschlag:t1abschlag,
       t1abschlagPerDay:t1abschlagPerDay,
       ausgeschlossen:ucHdrgAusgeschlossen};
-  },[ucOp,ucHdrgAusgeschlossen,ucZweig]);
+  },[ucOp,ucHdrgAusgeschlossen,ucZweig,ucVar]);
 
   // UC-Bericht als Volltext für die Kopie
   const ucFullText=useMemo(()=>{
@@ -8817,6 +8837,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
               :<span><strong>ℹ Nicht hybrid-fähig</strong> — keine H-DRG, immer reguläre DRG. Bei 1 ÜN: UGVD-Abschlag. Ab 2 ÜN: volle Vergütung.</span>
             }
           </div>
+          {ucErloesData.variantenHinweis&&<div style={{marginTop:-6,marginBottom:10,fontSize:10,lineHeight:1.5,color:"#718096"}}>{ucErloesData.variantenHinweis}</div>}
           {/* Spalten-Header */}
           <div className="rmob5 rmob5head" style={{display:"grid",gridTemplateColumns:"110px 1fr 1fr 1fr 1fr",gap:6,marginBottom:4}}>
             <div></div>
