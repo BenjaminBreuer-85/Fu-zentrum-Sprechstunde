@@ -1,4 +1,6 @@
 data/
+# Merkblätter Fallsteuerung (PDF mit Beträgen und Hausnamen) — nur Bucket
+data/merkblaetter/
 .DS_Store
 
 # Vertrauliche Preisdaten — nie ins Repo

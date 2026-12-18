@@ -187,6 +187,68 @@ window._eurH = function(v){
   return (v%1===0) ? v.toLocaleString("de-DE")
                    : v.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
 };
+// --- Merkblätter Fallsteuerung ---------------------------------------------
+// Die Blätter (PDF, DIN A4) liegen im privaten Bucket unter merkblaetter/ und
+// lokal unter data/merkblaetter/. Die App liefert sie nur aus und verlinkt sie:
+// Sie rechnet nichts daraus und liest nichts daraus. Gepflegt werden sie
+// ausserhalb der App; der Selbsttest prueft nur, ob sie zum geladenen
+// Datenstand passen (Pruefung 19).
+window._MERKBLAETTER = null;              // {jahr, blaetter:[…]} oder null
+window._MB_ORDNER = "merkblaetter/";
+// Blaetter zu einem Fall: Treffer ueber den fuehrenden OPS-Kode oder ueber den
+// Eingriffsschluessel. Ein anderes Jahr als das Abrechnungsjahr zaehlt nicht —
+// so zeigt 2026 keine 2027-Blaetter und umgekehrt.
+window._merkblaetterFuer = function(codes, keys){
+  var m = window._MERKBLAETTER;
+  if (!m || m.jahr !== window.ABRECHNUNGSJAHR) return [];
+  var c = {}, k = {};
+  [].concat(codes||[]).forEach(function(x){ if(x) c[String(x)] = true; });
+  [].concat(keys||[]).forEach(function(x){ if(x) k[String(x)] = true; });
+  return (m.blaetter||[]).filter(function(b){
+    if ((b.jahr!=null ? b.jahr : m.jahr) !== window.ABRECHNUNGSJAHR) return false;
+    return (b.ops||[]).some(function(x){ return c[x]; })
+        || (b.eingriffe||[]).some(function(x){ return k[x]; });
+  });
+};
+// Alle Blaetter der Liste (Abschnitt in der OPS-Code Zuordnung, Einstellungen).
+window._merkblaetterAlle = function(){
+  var m = window._MERKBLAETTER;
+  if (!m || m.jahr !== window.ABRECHNUNGSJAHR) return [];
+  return (m.blaetter||[]).slice();
+};
+// Oeffnen in einem neuen Fenster/Tab — am Handy ist das der PDF-Betrachter.
+// Aus dem Bucket als Blob: keine oeffentliche und keine signierte Adresse, der
+// Bucket bleibt privat. Lokal liegt die Datei offen in data/ und wird sofort im
+// Klick geoeffnet. Der Umweg ueber das leere Fenster gilt nur fuer den Bucket:
+// Dort kommt die Adresse erst nach dem Download, und ein window.open danach
+// liegt ausserhalb des Klicks — der Popup-Blocker haelt es auf.
+window._merkblattOeffnen = function(b){
+  var datei = (b && b.datei) || String(b||"");
+  if (!datei) return;
+  var ueberAnker = function(url){
+    var a = document.createElement("a");
+    a.href = url; a.target = "_blank"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+  };
+  var sb = window._SB;
+  if (!sb) {
+    var pfad = "data/" + window._MB_ORDNER + datei + "?v=" + Date.now();
+    if (!window.open(pfad, "_blank", "noopener")) ueberAnker(pfad);
+    return;
+  }
+  var w = window.open("", "_blank");
+  sb.storage.from(window.TOOLBOX_AUTH.bucket).download(window._MB_ORDNER + datei).then(function(r){
+    if (r.error) throw new Error(r.error.message || "Download fehlgeschlagen");
+    var url = URL.createObjectURL(r.data);
+    if (w && !w.closed) w.location.href = url; else ueberAnker(url);
+  }).catch(function(e){
+    console.warn("Merkblatt konnte nicht geladen werden:", (e && e.message) || e);
+    if (w && !w.closed) {
+      try { w.document.body.textContent = "Das Merkblatt konnte nicht geladen werden."; }
+      catch(x){ w.close(); }
+    }
+  });
+};
 window._fx = function(t){
   if(typeof t!=="string") return t;
   var M=window._ERLOES_META, D=window._DRG, H=window._HDRG;
@@ -242,6 +304,9 @@ window.TOOLBOX_AUTH = {
   // deshalb offen im Repo (zuordnung/) und nicht im geschützten Bucket.
   var ZUORDNUNG_PFAD="zuordnung/implantat_zuordnung.json";
   var DATEI={};   // Gruppenname → abweichender Dateiname (derzeit keiner)
+  // Merkblaetter Fallsteuerung: optional. Fehlt die Datei oder der Ordner, laeuft
+  // die App ohne Merkblaetter weiter — kein DATEN-FEHLER, nur ein Hinweis.
+  var MERKBLATT_PFAD="merkblaetter/merkblaetter.json";
   var domReady=new Promise(function(res){ if(document.readyState!=="loading"){res();} else {document.addEventListener("DOMContentLoaded",function(){res();});} });
   var CFG=window.TOOLBOX_AUTH;
   var isLocal=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -256,7 +321,7 @@ window.TOOLBOX_AUTH = {
   window._IM_STANDALONE = imStandalone;
   var useSupabase=!isLocal || /[?&]auth=1/.test(location.search); // ?auth=1 = Supabase-Pfad lokal testen
   // Fuer den Selbsttest: derselbe Ladeweg wie hier (Dateien, Quelle, Bucket).
-  window._DATEN_LADEWEG={gruppen:GROUPS.slice(), datei:DATEI, supabase:useSupabase, bucket:CFG.bucket, zuordnungPfad:ZUORDNUNG_PFAD};
+  window._DATEN_LADEWEG={gruppen:GROUPS.slice(), datei:DATEI, supabase:useSupabase, bucket:CFG.bucket, zuordnungPfad:ZUORDNUNG_PFAD, merkblattPfad:MERKBLATT_PFAD};
 
   function fail(e){
     var d=document.getElementById("err-display");
@@ -295,6 +360,7 @@ window.TOOLBOX_AUTH = {
     window._DRG=ERL._DRG;
     window._HDRG=ERL._HDRG;
     window._KURZ=ERL._KURZ||null;
+    window._MERKBLAETTER=D.merkblaetter||null;
     // __fx-Reviver: {"__fx":"…"} → window._fx("…") — exakt an den markierten Stellen,
     // damit €-Beträge weiterhin zur Laufzeit aus dem Erlösdaten-Block berechnet werden.
     function revive(o){
@@ -359,6 +425,26 @@ window.TOOLBOX_AUTH = {
       });
     });
   }
+  // Liste der Merkblaetter. Scheitert sie, ist das kein Datenfehler: die Blaetter
+  // sind Beiwerk, die App rechnet nichts aus ihnen.
+  function ladeMerkblaetter(client){
+    var leer=function(e){
+      console.info("Merkblätter Fallsteuerung: keine Liste geladen ("
+        +((e&&e.message)||e)+") — die App läuft ohne Merkblätter weiter.");
+      return null;
+    };
+    if(client){
+      return client.storage.from(CFG.bucket).download(MERKBLATT_PFAD).then(function(r){
+        if(r.error) throw new Error(r.error.message||"Download fehlgeschlagen");
+        return r.data.text().then(function(t){ return JSON.parse(t); });
+      }).catch(leer);
+    }
+    return fetch("data/"+MERKBLATT_PFAD+"?v="+Date.now()).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).catch(leer);
+  }
+
   // ---- Pfad A: lokal aus ./data/ (Dev-Server) --------------------------------
   function loadLocal(){
     Promise.all(GROUPS.map(function(g){
@@ -367,10 +453,11 @@ window.TOOLBOX_AUTH = {
         if(!r.ok) throw datenFehler("data/"+dn+".json", "repo", "HTTP "+r.status);
         return r.json();
       });
-    }).concat([ladeZuordnung(null), ladeKurzlinks()])).then(function(res){
+    }).concat([ladeZuordnung(null), ladeKurzlinks(), ladeMerkblaetter(null)])).then(function(res){
       var D={}; GROUPS.forEach(function(g,i){D[g]=res[i];});
       D.zuordnung=res[GROUPS.length];
       D.kurzlinks=res[GROUPS.length+1];
+      D.merkblaetter=res[GROUPS.length+2];
       start(D);
     }).catch(fail);
   }
@@ -755,7 +842,7 @@ window.TOOLBOX_AUTH = {
         if(r.error) throw speicherFehler(dn+".json", r.error);
         return r.data.text().then(function(t){ return JSON.parse(t); });
       });
-    }).concat([ladeZuordnung(client), ladeKurzlinks()])).then(function(res){
+    }).concat([ladeZuordnung(client), ladeKurzlinks(), ladeMerkblaetter(client)])).then(function(res){
       removeLogin();
       addLogoutLink(client);
       sitzungUeberwachen(client);
@@ -763,6 +850,7 @@ window.TOOLBOX_AUTH = {
       var D={}; GROUPS.forEach(function(g,i){D[g]=res[i];});
       D.zuordnung=res[GROUPS.length];
       D.kurzlinks=res[GROUPS.length+1];
+      D.merkblaetter=res[GROUPS.length+2];
       start(D);
     }).catch(function(e){
       if(loginBtn){loginBtn.disabled=false;loginBtn.textContent="Anmelden";}
@@ -1625,6 +1713,41 @@ function inKontextliste(code){
     (window._HD||[]).forEach(function(e){ _AOP_IDX[e[0]]=e[2]; });
   }
   return ((_AOP_IDX[code]||0)&4)===4;
+}
+// ==========================================================================
+// MERKBLATT FALLSTEUERUNG — Verweiszeile
+// Eine Zeile je Blatt, sonst nichts: kein Einfluss auf Berechnung, Kopiertext,
+// Brief oder OP-Bericht. Treffer ueber den fuehrenden OPS-Kode des Falls oder
+// ueber den Eingriffsschluessel (window._merkblaetterFuer).
+// ==========================================================================
+// „2026-12-18" → „18.12.2026". Andere Schreibweisen bleiben unveraendert.
+function datumDe(iso){
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||""));
+  return m ? m[3]+"."+m[2]+"."+m[1] : String(iso||"");
+}
+// Anzeige in den Einstellungen: Zahl der Blaetter, ihre Kennungen und der
+// juengste Stand. Reine Anzeige, nichts wird daraus gerechnet.
+function merkblattStand(){
+  var bl = window._merkblaetterAlle();
+  if (!bl.length) return "keine geladen";
+  var ids = bl.map(function(b){ var i=String(b.id||"?"); return i.charAt(0).toUpperCase()+i.slice(1); });
+  var stand = bl.map(function(b){ return String(b.stand||""); }).sort().pop();
+  return bl.length + (bl.length===1 ? " Blatt (" : " Blätter (") + ids.join(", ") + ")"
+       + (stand ? ", Stand " + datumDe(stand) : "");
+}
+function MerkblattZeilen({codes, keys, blaetter, style}){
+  var bl = blaetter || window._merkblaetterFuer(codes, keys);
+  if (!bl.length) return null;
+  return <div style={Object.assign({marginBottom:8}, style||{})}>
+    {bl.map(function(b,i){
+      return <div key={b.id||i} style={{fontSize:11,lineHeight:1.5}}>
+        <span onClick={function(){ window._merkblattOeffnen(b); }}
+              style={{color:"#006B6F",cursor:"pointer",textDecoration:"underline"}}>
+          📄 Merkblatt Fallsteuerung: {b.titel} (PDF)
+        </span>
+      </div>;
+    })}
+  </div>;
 }
 // Basis-DRG der Hybrid-Stufe: dorthin faellt der Fall ohne Hybrid. Die Werte
 // kommen aus den Daten (_HDRG[..].basis), ersatzweise aus window._HYBRID_BASIS.
@@ -4562,6 +4685,7 @@ var _s = useState, _m = useMemo;
               return <div>
                 <div style={{fontSize:12,fontWeight:700,color:"#2D3748",marginBottom:2}}>Fallsteuerung – {OPS[bestKey]?OPS[bestKey].k:bestKey}{extraNote}</div>
                 <div style={{fontSize:10,color:"#718096",marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}</div>
+                <MerkblattZeilen codes={fallCodes} keys={[bestKey].concat(opMethode||[])} style={{marginTop:-4}}/>
                 {implGesperrt && <KontoSperre status={implGesperrt.status} />}
                 <div style={{display:"grid",gridTemplateColumns:hasStat?"1fr 1fr":"1fr",gap:8,marginBottom:10}}>
                   {/* AMBULANT-BOX — vier Zustände */}
@@ -7985,6 +8109,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       {erloesBds==="bleibt"&&erloesData&&<div style={{margin:"0 0 6px",padding:"8px 12px",borderRadius:8,border:"1px solid rgba(230,81,0,.4)",background:"rgba(230,81,0,.04)",fontSize:11,color:"#BF360C"}}>Beidseits: Hybrid bleibt nach Definitionshandbuch möglich (Kode nicht in I20-V67), vor Abrechnung im Webgrouper prüfen</div>}
       {erloesData&&<div data-tour="ob-erloes" style={card}><div style={{fontSize:13,fontWeight:700,color:"#2D3748",marginBottom:10}}>Fallsteuerung – {erloesData.label}</div>
         <div style={{fontSize:10,color:"#718096",marginTop:-6,marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}</div>
+        <MerkblattZeilen codes={erloesData.ops} keys={erloesData.eintraege} style={{marginTop:-4}}/>
 
         {/* 4 ERLÖS-SPALTEN */}
         {function(){var drgCode=erloesData.drg?erloesData.drg.split(" ")[0]:"";var ugvd=GVD[drgCode]?GVD[drgCode].ugvd:1;var vollAbN=ugvd+1;return <div className="rmob4" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:4,marginBottom:10}}>
@@ -8886,6 +9011,10 @@ function HDRGSearch(){
   },[HDRG_LIST]);
   const META=window._KATALOG_META||{};
   const nf=function(n){return n.toLocaleString("de-DE");};
+  // Merkblaetter Fallsteuerung: Liste und Jahr. Fehlt die Liste, entfaellt der
+  // Abschnitt und die Trefferzeilen bleiben, wie sie waren.
+  const MB=window._merkblaetterAlle();
+  const MB_JAHR=(window._MERKBLAETTER||{}).jahr||window.ABRECHNUNGSJAHR;
 
   function doSearch(){
     if(!q.trim()){setResults([]);setSearched(false);return;}
@@ -8917,6 +9046,18 @@ function HDRGSearch(){
       Beispiele: <span style={{fontFamily:"monospace",color:"#006B6F"}}>5-788.5c</span> (Chevron) · <span style={{fontFamily:"monospace",color:"#006B6F"}}>5-793.kr</span> (Weber B WSP) · <span style={{fontFamily:"monospace",color:"#006B6F"}}>5-808.a4</span> (Lapidus – nicht gelistet!)<br/>
       Freitextsuche: z.B. „Arthrodese", „Metatarsale", „Sehne"
     </div>
+    {MB.length>0&&<details style={{marginBottom:12,border:"1px solid rgba(0,107,111,.25)",borderRadius:6,background:"rgba(0,107,111,.03)"}}>
+      <summary style={{padding:"7px 12px",fontSize:12,fontWeight:600,color:"#006B6F",cursor:"pointer"}}>Merkblätter Fallsteuerung {MB_JAHR}</summary>
+      <div style={{padding:"0 12px 10px"}}>
+        {MB.map(function(b,i){
+          return <div key={b.id||i} style={{fontSize:11,lineHeight:1.6}}>
+            <span onClick={function(){ window._merkblattOeffnen(b); }}
+                  style={{color:"#006B6F",cursor:"pointer",textDecoration:"underline"}}>{b.titel}</span>
+            <span style={{fontSize:10,color:"#718096",marginLeft:8}}>Fassung {b.fassung} · Stand {datumDe(b.stand)}</span>
+          </div>;
+        })}
+      </div>
+    </details>}
     {searched&&results.length===0&&<div style={{padding:20,textAlign:"center",color:"#718096"}}>
       <div style={{fontSize:13}}>Kein Treffer für „{q}"</div>
       <div style={{fontSize:10,marginTop:4}}>→ Code steht NICHT im Hybrid-DRG-Leistungskatalog, NICHT im AOP-Katalog und ist KEINE Kontextprozedur.</div>
@@ -8938,6 +9079,7 @@ function HDRGSearch(){
             </div>
           </div>
           {kx&&<div style={{fontSize:10,color:"#92400E",marginTop:6,fontWeight:600,background:"#FEF3C7",padding:"3px 8px",borderRadius:4,display:"inline-block",border:"1px solid #F59E0B"}}>⚠ NICHT Kontextprozedur bei: {kx.join(", ")}</div>}
+          <MerkblattZeilen codes={[r.code]} style={{marginTop:6,marginBottom:0}}/>
         </div>;
       })}
     </div>}
@@ -11043,6 +11185,34 @@ function Rundgang({onFertig, schritte: eigeneSchritte, merker}){
 // Bucket) und nicht aus dem Speicher der laufenden Sitzung. Erreichbar ueber
 // app.html?selbsttest=1 und fuenfmaliges Tippen auf die Versionszeile.
 // ============================================================================
+// Merkblaetter fuer den Selbsttest: Liste auf demselben Weg wie die App holen
+// und je Blatt pruefen, ob die Datei wirklich liegt (Download-Versuch ohne
+// Oeffnen, lokal ein HEAD). Die Liste ist optional — fehlt sie, meldet
+// Pruefung 19 nur einen Hinweis.
+function selbsttestMerkblaetter(L){
+  var ordner = "merkblaetter/", pfad = L.merkblattPfad || (ordner+"merkblaetter.json");
+  var ueberBucket = !!(L.supabase && window._SB);
+  var holen = ueberBucket
+    ? function(){ return window._SB.storage.from(L.bucket).download(pfad).then(function(r){
+        if (r.error) throw new Error(r.error.message||"Download fehlgeschlagen");
+        return r.data.text(); }); }
+    : function(){ return fetch("data/"+pfad+"?v="+Date.now()).then(function(r){
+        if (!r.ok) throw new Error("HTTP "+r.status); return r.text(); }); };
+  var vorhanden = function(datei){
+    if (ueberBucket) return window._SB.storage.from(L.bucket).download(ordner+datei)
+      .then(function(r){ return !r.error; }, function(){ return false; });
+    return fetch("data/"+ordner+datei+"?v="+Date.now(), {method:"HEAD"})
+      .then(function(r){ return r.ok; }, function(){ return false; });
+  };
+  return holen().then(function(txt){
+    var liste = JSON.parse(txt), blaetter = liste.blaetter || [];
+    return Promise.all(blaetter.map(function(b){ return vorhanden(b.datei); })).then(function(ok){
+      return {liste:liste, fehlend:blaetter.filter(function(b,i){ return !ok[i]; }),
+              ort: ueberBucket ? "Bucket" : "Ordner data/merkblaetter"};
+    });
+  }).catch(function(){ return {liste:null, fehlend:[], ort:ueberBucket?"Bucket":"Ordner data/merkblaetter"}; });
+}
+
 function selbsttestLaden(){
   var L = window._DATEN_LADEWEG || {gruppen:[], datei:{}, supabase:false, bucket:"", zuordnungPfad:"zuordnung/implantat_zuordnung.json"};
   function messen(name, holen){
@@ -11069,8 +11239,11 @@ function selbsttestLaden(){
     var D = {}; L.gruppen.forEach(function(g,i){ D[g] = liste[i].json; });
     D.zuordnung = liste[L.gruppen.length].json;
     D.kurzlinks = liste[L.gruppen.length+1].json;
-    return {D:D, dateien:liste.map(function(x){ return {name:x.name, ms:x.ms, bytes:x.bytes}; }),
-            quelle: L.supabase ? "Bucket "+L.bucket : "lokal ./data/"};
+    return selbsttestMerkblaetter(L).then(function(mb){
+      D.merkblaetter = mb;
+      return {D:D, dateien:liste.map(function(x){ return {name:x.name, ms:x.ms, bytes:x.bytes}; }),
+              quelle: L.supabase ? "Bucket "+L.bucket : "lokal ./data/"};
+    });
   });
 }
 
@@ -11156,6 +11329,42 @@ function selbsttestPruefen(D){
              + " · Konstante: " + ABRECHNUNGSJAHR);
   })();
   p.push({nr:"18", art:"Fehler", titel:"Abrechnungsjahr: Konstante, Erlösdaten, Katalog", treffer:p18});
+
+  // 19: Merkblaetter Fallsteuerung gegen den geladenen Datenstand. Fehlende
+  // Dateien sind ein Fehler (19); Jahr, Erloesstand und unbekannte Kodes sind
+  // Hinweise (19a). Die eigentliche Absicherung ist der Erloesstand: aendert
+  // sich die Erloesdatei, meldet der Selbsttest jedes Blatt, das nicht
+  // nachgezogen wurde.
+  var p19 = [], p19a = [];
+  (function(){
+    var mb = D.merkblaetter || {liste:null, fehlend:[], ort:"Bucket"};
+    if (!mb.liste) { p19a.push("Keine Merkblätter geladen"); return; }
+    mb.fehlend.forEach(function(b){
+      p19.push("Merkblatt " + b.id + ": Datei " + b.datei + " fehlt im " + mb.ort);
+    });
+    var eStand = ((D["erloes"+ABRECHNUNGSJAHR] || {})._ERLOES_META || {}).stand || null;
+    var kodes = {};
+    ((D["katalog"+ABRECHNUNGSJAHR] || {})._HD || []).forEach(function(e){ kodes[e[0]] = true; });
+    (mb.liste.blaetter || []).forEach(function(b){
+      var jahr = (b.jahr != null) ? b.jahr : mb.liste.jahr;
+      // Ein Blatt aus einem anderen Jahr gehoert zu einer anderen Erloesdatei und
+      // zu einem anderen Katalog: Erloesstand und Kodes dagegen zu pruefen gaebe
+      // nur Folgemeldungen. Eine Zeile genuegt.
+      if (jahr !== ABRECHNUNGSJAHR) {
+        p19a.push("Merkblatt " + b.id + ": Jahr " + jahr + " · Konstante " + ABRECHNUNGSJAHR);
+        return;
+      }
+      if (b.erloesStand !== eStand)
+        p19a.push("Merkblatt " + b.id + " beruht auf anderem Datenstand der Erlösdatei (Blatt: "
+          + (b.erloesStand || "ohne Angabe") + ", geladen: " + (eStand || "ohne Angabe")
+          + "); Blatt neu bauen");
+      (b.ops || []).forEach(function(c){
+        if (!kodes[c]) p19a.push("Merkblatt " + b.id + ": OPS-Kode " + c + " steht nicht im Katalog");
+      });
+    });
+  })();
+  p.push({nr:"19", art:"Fehler", titel:"Merkblätter: Dateien vorhanden", treffer:p19});
+  p.push({nr:"19a", art:"Hinweis", titel:"Merkblätter: Jahr, Erlösstand, OPS-Kodes", treffer:p19a});
 
   var p5 = [];
   Object.keys(T).forEach(function(k){ var v = T[k]; if (typeof v !== "string") return;
@@ -11336,7 +11545,7 @@ function SelbsttestView(){
 // Zaehlung ("v4"/"v5") — beide Stellen lesen jetzt von hier.
 // Regel seit 13.12.2026: jede fuer Nutzer sichtbare Aenderung zaehlt
 // APP_VERSION hoch und setzt APP_STAND auf den Monat der Freigabe.
-const APP_VERSION = "v2.13";
+const APP_VERSION = "v2.14";
 // Abrechnungsjahr der Katalog- und Erloesdaten. Gesetzt wird es im Lader
 // (window.ABRECHNUNGSJAHR) — dort steht auch der Hinweis zum Jahreswechsel.
 const ABRECHNUNGSJAHR = window.ABRECHNUNGSJAHR;
@@ -11532,6 +11741,9 @@ function EinstellungenView({onSelect, onRundgang}){
       <div style={zeile(false)}>
         <span style={{color:GRAU}}>Abrechnungsjahr</span>
         <span style={{fontWeight:600}}>{(window._ERLOES_META||{}).jahr||"ausstehend"}</span></div>
+      <div style={zeile(false)}>
+        <span style={{color:GRAU}}>Merkblätter</span>
+        <span style={{fontWeight:600,textAlign:"right"}}>{merkblattStand()}</span></div>
       <div style={{padding:"11px 14px",borderTop:"1px solid "+LINIE,fontSize:13}}>
         <a href="impressum.html" style={{color:P,marginRight:14}}>Impressum</a>
         <a href="datenschutz.html" style={{color:P}}>Datenschutz</a>
@@ -11748,10 +11960,10 @@ function App() {
 
   if (tool === "hdrg") return (
     <div>
-      <ToolKopfleiste titel="OPS-Code Zuordnung 2026" onHome={()=>wechselTool(null)} onEinstellungen={zurEinstellung}/>
+      <ToolKopfleiste titel={"OPS-Code Zuordnung "+ABRECHNUNGSJAHR} onHome={()=>wechselTool(null)} onEinstellungen={zurEinstellung}/>
       <div style={{fontFamily:"system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",maxWidth:900,margin:"0 auto",padding:"20px 16px 40px"}}>
         <div style={{textAlign:"center",marginBottom:24}}>
-          <div style={{fontFamily:"'Source Serif 4',Georgia,serif",fontSize:22,fontWeight:700,color:"#006B6F"}}>🔍 OPS-Code Zuordnung 2026</div>
+          <div style={{fontFamily:"'Source Serif 4',Georgia,serif",fontSize:22,fontWeight:700,color:"#006B6F"}}>🔍 OPS-Code Zuordnung {ABRECHNUNGSJAHR}</div>
         </div>
         <div style={{background:"#fff",border:"1px solid rgba(0,0,0,.08)",borderRadius:14,boxShadow:"0 1px 3px rgba(0,0,0,.06)"}}>
           <HDRGSearch/>
