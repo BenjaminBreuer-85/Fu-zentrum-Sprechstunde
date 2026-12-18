@@ -73,4 +73,6 @@ In den Einstellungen (Z. 11490) unter „Abrechnungsjahr“ und „Hinweis“ ei
 
 ## Abnahme
 
+Die Live-App läuft noch mit `ABRECHNUNGSJAHR = 2026`; dort bleibt die Link-Zeile bis zur Umschaltung (Etappe C) unsichtbar, weil die Liste `jahr: 2027` trägt. Abnahme deshalb auf dem Prüfstand mit `ABRECHNUNGSJAHR = 2027` und der Testdatei 2027 (wie in der Gegenprobe Etappe A). `merkblaetter.json` und die PDF liegen in `Änderungen 2027/05_Merkblaetter/`; der Autor lädt beide in den Bucket-Ordner `merkblaetter/` und legt sie lokal in `data/merkblaetter/` ab.
+
 Matrix wie Nachbesserung 1 (`sb_matrix.js`, `ob_matrix.js`): Briefe und Berichte zeichengleich; Erlöskarten weichen nur um die Link-Zeile ab, und nur bei Fällen mit 5-788.5c als führendem Kode. Selbsttest ohne `merkblaetter.json`: Prüfung 19 als Hinweis, 0 Fehler. Selbsttest mit Liste und fehlender PDF: Prüfung 19 Fehler mit Dateinamen. Selbsttest mit abweichendem `erloesStand`: Hinweis mit beiden Ständen. Am Handy prüfen: Chevron → Erlöskarte zeigt unter „Abrechnungsjahr“ die Link-Zeile, Tippen öffnet die PDF; OPS-Code Zuordnung → 5-788.5c zeigt den Link im Treffer; Abschnitt „Merkblätter Fallsteuerung 2027“ listet das Blatt.
