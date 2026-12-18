@@ -162,21 +162,36 @@ window._HB = function(code){
   return h ? (h.basis || (window._HYBRID_BASIS||{})[code] || null) : ((window._HYBRID_BASIS||{})[code] || null);
 };
 window._HK = function(code){ var h = window._HDRG && window._HDRG[code]; return (h && h.kuerzelOhne) ? h.kuerzelOhne : null; };
-// Gekuerzte DRG (Kurzlieger). Steht als gepflegter Wert in _KURZ; fehlt der
-// Block, bleibt nur der volle DRG-Erloes.
-window._KZ = function(code){ var k=(window._KURZ||{})[code]; return k!=null?k:window._E(code); };
+// Gekuerzte DRG (Kurzlieger). Gepflegter Wert aus _KURZ hat Vorrang; sonst
+// voller Erloes minus Abschlag fuer jeden Tag unter UGVD+1. Fehlt eine der
+// Groessen, gibt es keinen Betrag (null) — nie den vollen Erloes (D5).
+window._KZ = function(code){
+  var k=(window._KURZ||{})[code]; if(k!=null) return k;
+  var voll=window._E(code);
+  var g=(window.datenErloes().GVD||{})[code]||(window._DRG||{})[code];
+  var ab=((window._DATA.opsteuerung||{}).UGVD_ABSCHLAG||{})[code];
+  if(voll==null||!g||g.ugvd==null||ab==null) return null;
+  return Math.round(voll-ab*g.ugvd);
+};
+// Zahlformat der Hybrid-Pauschalen: ganze Betraege wie bisher, Betraege mit
+// Nachkommaanteil (Format 2027) immer mit zwei Stellen.
+window._eurH = function(v){
+  return (v%1===0) ? v.toLocaleString("de-DE")
+                   : v.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2});
+};
 window._fx = function(t){
   if(typeof t!=="string") return t;
   var M=window._ERLOES_META, D=window._DRG, H=window._HDRG;
   var f=function(n){ return n.toLocaleString("de-DE"); };
+  var fh=function(code,n){ return (H&&H[code]) ? window._eurH(n) : f(n); };
   var hb=function(code,weg){ var v=window._H(code,weg); return v!=null?v:window._E(code); };
   // Platzhalter: {LBFW} {JAHR} {E:DRG} {H:HDRG} {HO:HDRG} {B:HDRG}
   // Fehlt ein Wert, steht "ausstehend" (Umbauplan 2027, D4).
   t=t.replace(/\{LBFW\}/g, function(){ return M&&M.lbfw!=null?f(M.lbfw):"ausstehend"; });
   t=t.replace(/\{JAHR\}/g, function(){ return M&&M.jahr!=null?String(M.jahr):"ausstehend"; });
   t=t.replace(/\{E:([A-Z0-9]+)\}/g, function(_m,c){ var v=window._E(c); return v!=null?f(v)+" €":"ausstehend"; });
-  t=t.replace(/\{H:([A-Z0-9]+)\}/g, function(_m,c){ var v=window._H(c,"mit"); return v!=null?f(v)+" €":"ausstehend"; });
-  t=t.replace(/\{HO:([A-Z0-9]+)\}/g,function(_m,c){ var v=window._H(c,"ohne"); return v!=null?f(v)+" €":"ausstehend"; });
+  t=t.replace(/\{H:([A-Z0-9]+)\}/g, function(_m,c){ var v=window._H(c,"mit"); return v!=null?window._eurH(v)+" €":"ausstehend"; });
+  t=t.replace(/\{HO:([A-Z0-9]+)\}/g,function(_m,c){ var v=window._H(c,"ohne"); return v!=null?window._eurH(v)+" €":"ausstehend"; });
   t=t.replace(/\{B:([A-Z0-9]+)\}/g, function(_m,c){ var b=window._HB(c); return b||"ausstehend"; });
   // R1: "CM x,y = [+~]Betrag €" → Betrag aus CM
   t=t.replace(/(CM\s*\+?\s*)(\d+,\d+)(\s*=\s*)(\+?~?)([\d.]+)(\s*€)/g,function(_m,a,cm,b,pfx,amt,eur){
@@ -188,15 +203,17 @@ window._fx = function(t){
   t=t.replace(/([A-Z]\d{2}[A-Z]) \(([\d.]+) €\) statt ([A-Z]\d{2}[A-Z]) \(([\d.]+) €\)( → \+)([\d.]+)( €)/g,function(m0,a,x,b,y,arr,z,eur){
     var ea=hb(a,"mit"), eb=hb(b,"mit");
     if(ea==null||eb==null) return m0;
-    return a+" ("+f(ea)+" €) statt "+b+" ("+f(eb)+" €)"+arr+f(ea-eb)+eur; });
-  // R2a: "XnnX ~Betrag €" → Kurzwert, sonst H-DRG/DRG
+    return a+" ("+fh(a,ea)+" €) statt "+b+" ("+fh(b,eb)+" €)"+arr+f(ea-eb)+eur; });
+  // R2a: "XnnX ~Betrag €" → gekuerzte DRG. Gibt es keinen Kurzwert, bleibt der
+  // Text unveraendert; fuer H-DRG-Kuerzel gilt die Regel nicht ("~" unueblich).
   t=t.replace(/([A-Z]\d{2}[A-Z])(\s*\(?\s*~)([\d.]+)(\s*€)/g,function(m0,code,mid,amt,eur){
-    var v=(window._KURZ&&window._KURZ[code]!=null)?window._KURZ[code]:hb(code,"mit");
+    if(H&&H[code]) return m0;
+    var v=window._KZ(code);
     return v==null?m0:code+mid+f(v)+eur; });
   // R2b: "XnnX [(|·] Betrag €" → H-DRG-Pauschale bzw. voller DRG-Erlös
   t=t.replace(/([A-Z]\d{2}[A-Z])(\s*[(·]?\s*)([\d.]{4,6})(\s*€)/g,function(m0,code,mid,amt,eur){
     var v=hb(code,"mit");
-    return v==null?m0:code+mid+f(v)+eur; });
+    return v==null?m0:code+mid+fh(code,v)+eur; });
   return t;
 };
 // --- Stufe 2: Zugangskonfiguration ------------------------------------------
@@ -1471,7 +1488,7 @@ function meZusatzHdrg(){
 // Betrag einer Hybrid-DRG als fertiger Text. Fehlt er, steht "ausstehend".
 function hdrgBetrag(code, weg){
   var v = window._H(code, weg||"mit");
-  return v!=null ? v.toLocaleString("de-DE")+" €" : "ausstehend";
+  return v!=null ? window._eurH(v)+" €" : "ausstehend";
 }
 // Ziel-DRG der MTP-I-Aufwertung nach Zahl der DMMO-Strahlen.
 function dmmoZielDrg(n){
@@ -4545,10 +4562,10 @@ var _s = useState, _m = useMemo;
                       var ambEmpf=empf==="amb"||empf==="both";
                       return <div style={{padding:10,borderRadius:8,border:ambEmpf?"2px solid #00897B":"1px solid rgba(0,0,0,.1)",background:ambEmpf?"rgba(0,137,123,.08)":"transparent"}}>
                         <div style={{fontSize:10,fontWeight:700,color:ambEmpf?"#00897B":"#718096",marginBottom:4}}>AMBULANT{ambEmpf?" ✓ EMPFOHLEN":""}</div>
-                        <div style={{fontSize:16,fontWeight:700,color:"#00897B"}}>{hdrg+" "+((window._H(hdrg,"ohne")!=null?window._H(hdrg,"ohne"):hdrgE).toLocaleString("de-DE"))+" €"+(window._HK(hdrg)?" ("+window._HK(hdrg)+")":"")}</div>
+                        <div style={{fontSize:16,fontWeight:700,color:"#00897B"}}>{hdrg+" "+window._eurH(window._H(hdrg,"ohne")!=null?window._H(hdrg,"ohne"):hdrgE)+" €"+(window._HK(hdrg)?" ("+window._HK(hdrg)+")":"")}</div>
                         <div style={{fontSize:10,color:"#718096",marginTop:2}}>Hybrid-DRG · pauschal</div>
                         {window._H(hdrg,"ohne")!=null&&window._H(hdrg,"mit")!=null&&window._H(hdrg,"ohne")!==window._H(hdrg,"mit")&&
-                          <div style={{fontSize:10,color:"#718096",marginTop:2}}>{"mit einer Übernachtung: "+window._H(hdrg,"mit").toLocaleString("de-DE")+" €"}</div>}
+                          <div style={{fontSize:10,color:"#718096",marginTop:2}}>{"mit einer Übernachtung: "+window._eurH(window._H(hdrg,"mit"))+" €"}</div>}
                         {implZahl>0&&<div style={{fontSize:10,color:"#555",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> {implZahl.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})} €</div>}
                         {implZahl===0&&implantatfrei(bestKey,best._mods)&&<div style={{fontSize:10,color:"#555",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> kein Implantat</div>}
                         {implUnvoll&&<div style={{fontSize:10,color:"#8A5A00",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> unvollständig — {implUnvoll.fehlend} von {implUnvoll.positionen} Positionen ohne Preis <span style={{textDecoration:"underline",cursor:"pointer"}} onClick={()=>setTool("preise")}>Preise hinterlegen</span></div>}
@@ -6800,11 +6817,11 @@ function OPBerichtApp(props){
     var obAnz=steuerAnzeige(obKey)||{};
     var eur=function(code){ var e=code?window._E(code):null; return e!=null?(code+" "+e.toLocaleString("de-DE")+" €"):(code||"—"); };
     var hdrgTxt=obAus.hdrg
-      ? (obAus.hdrg+" "+((window._H(obAus.hdrg,"mit")||0).toLocaleString("de-DE"))+" €")
+      ? (obAus.hdrg+" "+window._eurH(window._H(obAus.hdrg,"mit")||0)+" €")
       : "—";
     // Ambulant: Weg ohne Uebernachtung; 2027 mit eigenem Betrag und Kuerzel.
     var hdrgOhneTxt=obAus.hdrg
-      ? (obAus.hdrg+" "+((window._H(obAus.hdrg,"ohne")||0).toLocaleString("de-DE"))+" €"
+      ? (obAus.hdrg+" "+window._eurH(window._H(obAus.hdrg,"ohne")||0)+" €"
          +(window._HK(obAus.hdrg)?" ("+window._HK(obAus.hdrg)+")":""))
       : "—";
     var drgCode=obAus.drg||obEff.drg||null;
@@ -6912,8 +6929,8 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     // Single Source: Voll-DRG- und H-DRG-Erlöse aus window._DRG/_HDRG ableiten (keine Doppelpflege).
     // Literale (e.basisE/e.hdrgE) dienen nur als Fallback, wenn der Code nicht im Block steht (z.B. Platzhalter "___").
     var _bE=(e.basis&&window._E(e.basis)!=null)?window._EF(e.basis):e.basisE;
-    var _hE=(e.hdrg&&window._H(e.hdrg,"mit")!=null)?window._H(e.hdrg,"mit").toLocaleString("de-DE"):e.hdrgE;
-    var _hEohne=(e.hdrg&&window._H(e.hdrg,"ohne")!=null)?window._H(e.hdrg,"ohne").toLocaleString("de-DE"):e.hdrgE;
+    var _hE=(e.hdrg&&window._H(e.hdrg,"mit")!=null)?window._eurH(window._H(e.hdrg,"mit")):e.hdrgE;
+    var _hEohne=(e.hdrg&&window._H(e.hdrg,"ohne")!=null)?window._eurH(window._H(e.hdrg,"ohne")):e.hdrgE;
     var hasHDRG=e.hdrg!=="—"&&!ucHdrgAusgeschlossen;
     var parseEU=function(s){if(!s||s==="—")return 0;return Number(String(s).replace(/\./g,"").replace(",","."))||0;};
     var fmt=function(n){return n.toLocaleString("de-DE");};
@@ -11113,6 +11130,19 @@ function selbsttestPruefen(D){
   });
   p.push({nr:"17", art:"Fehler", titel:"Endoprothetik: ENDO_EKIT und Preis-Sektionen", treffer:p17.sort()});
 
+  // 18: Jahreskonstante gegen die Jahresangaben der geladenen Daten.
+  var p18 = [];
+  (function(){
+    var eMeta = (D["erloes"+ABRECHNUNGSJAHR] || {})._ERLOES_META;
+    var kMeta = (D["katalog"+ABRECHNUNGSJAHR] || {})._KATALOG_META;
+    var eJahr = eMeta ? eMeta.jahr : null, kJahr = kMeta ? kMeta.jahr : null;
+    if (!eMeta || !kMeta || eJahr !== ABRECHNUNGSJAHR || kJahr !== ABRECHNUNGSJAHR)
+      p18.push("erloes: " + (eMeta ? eJahr : "Meta-Block fehlt")
+             + " · katalog: " + (kMeta ? kJahr : "Meta-Block fehlt")
+             + " · Konstante: " + ABRECHNUNGSJAHR);
+  })();
+  p.push({nr:"18", art:"Fehler", titel:"Abrechnungsjahr: Konstante, Erlösdaten, Katalog", treffer:p18});
+
   var p5 = [];
   Object.keys(T).forEach(function(k){ var v = T[k]; if (typeof v !== "string") return;
     var rx = /\{IMPL:([^}]+)\}/g, mm; while ((mm = rx.exec(v))) if (!(mm[1] in ZU)) p5.push(mm[1]+" ("+k+")"); });
@@ -11292,7 +11322,7 @@ function SelbsttestView(){
 // Zaehlung ("v4"/"v5") — beide Stellen lesen jetzt von hier.
 // Regel seit 13.12.2026: jede fuer Nutzer sichtbare Aenderung zaehlt
 // APP_VERSION hoch und setzt APP_STAND auf den Monat der Freigabe.
-const APP_VERSION = "v2.11";
+const APP_VERSION = "v2.12";
 // Abrechnungsjahr der Katalog- und Erloesdaten. Gesetzt wird es im Lader
 // (window.ABRECHNUNGSJAHR) — dort steht auch der Hinweis zum Jahreswechsel.
 const ABRECHNUNGSJAHR = window.ABRECHNUNGSJAHR;
