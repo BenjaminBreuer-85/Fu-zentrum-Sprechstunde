@@ -4405,8 +4405,10 @@ var _s = useState, _m = useMemo;
           <div><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>GESCHLECHT</div><div style={row}><div style={GB(gender === "m")} onClick={function() { setGender("m"); }}>♂ Herr</div><div style={GB(gender === "w")} onClick={function() { setGender("w"); }}>♀ Frau</div></div></div>
           <div><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>SEITE</div><div style={row}><div style={GB(seite === "links")} onClick={function() { setSeite(seite === "links" ? "" : "links"); }}>Links</div><div style={GB(seite === "rechts")} onClick={function() { setSeite(seite === "rechts" ? "" : "rechts"); }}>Rechts</div><div style={GB(seite === "bds")} onClick={function() { setSeite(seite === "bds" ? "" : "bds"); }}>Bds.</div></div></div>
           <div><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>ALTER (JAHRE)</div><input type="number" min="0" max="120" value={alter} onChange={function(e) { setAlter(e.target.value); }} style={{ width: 76, padding: "7px 8px", fontSize: 12, border: "1px solid rgba(0,0,0,.15)", borderRadius: 4, boxSizing: "border-box" }}/></div>
+          {/* Nachtrag C.4: Begleitung steht neben dem Alter; am Handy bricht sie
+              ueber minWidth in die naechste Zeile. */}
+          {!kontrolleMode&&<div style={{ flex: 1, minWidth: 200 }}><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>BEGLEITUNG (optional)</div><input value={begleitung} onChange={function(e) { setBegleitung(e.target.value); }} placeholder="z.B. des Vaters, der Mutter..." style={{ width: "100%", boxSizing: "border-box" }}/></div>}
         </div>
-        {!kontrolleMode&&<div style={{ marginBottom: 6 }}><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>BEGLEITUNG (optional)</div><input value={begleitung} onChange={function(e) { setBegleitung(e.target.value); }} placeholder="z.B. des Vaters, der Mutter..." /></div>}
         {/* PFAD-AUSWAHL: Fuß vs. Endo */}
         <div style={{ marginBottom: 8 }}>
           <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>FACHRICHTUNG</div>
@@ -5132,9 +5134,6 @@ var _s = useState, _m = useMemo;
                   {bdsLage==="sperre"&&belegungsSatz(hAus.drg)&&<div style={{color:"#4A5568"}}>{belegungsSatz(hAus.drg)}</div>}
                   {bdsLage!=="sperre"&&hAus.warnungen.map(function(w,i){ return <div key={i} style={{color:"#C62828",marginTop:2}}>{w}</div>; })}
                 </div>}
-                {hAus.regel&&HDRG_RAHMEN&&<div style={{fontSize:10,color:"#718096",marginBottom:6}}>
-                  Hybrid nur bei: {HDRG_RAHMEN.join(", ")}.
-                </div>}
                 {/* FALLKOSTEN + DB II — analog zu Endo (nur stationär, wenn DRG vorhanden und FUSS_DRG-Fallkosten gepflegt) */}
                 {hasStat && drg && (FUSS_DRG[drg] || ENDO_DRG[drg]) && (function(){
                   var d = FUSS_DRG[drg] || ENDO_DRG[drg];
@@ -5212,8 +5211,7 @@ var _s = useState, _m = useMemo;
                       {best.kontextExcluded.map(function(k,i){return <span key={i} style={{display:"inline-block",marginRight:8,marginBottom:2,fontSize:10}}><span style={{fontFamily:"monospace",textDecoration:"line-through",color:"#C62828"}}>{k.code}</span> <span style={{color:"#999"}}>({OPS_LABELS[k.code]||k.name||k.code})</span></span>;})}
                     </div>
                   </div>}
-                  {ambStatus==="hdrg"&&<div style={{fontSize:10,color:"#C62828",marginTop:4}}>Ambulant bleibt der Fall nur ohne diese Prozedur in der Hybrid-DRG; ist sie klinisch notwendig, stationäre Führung.</div>}
-                  {hasStat&&<div style={{fontSize:10,color:"#2E7D32",marginTop:2}}>Stationär: wird sie durchgeführt, wird sie beschrieben und kodiert; der Fall gruppiert dann nach {zweiLagen?kDrg:drg}{(zweiLagen&&!kWirkt&&hAus.kontextTabelle)?" (Kontexttabelle "+hAus.kontextTabelle+")":""}.</div>}
+                  {hasStat&&<div style={{fontSize:10,color:"#2E7D32",marginTop:2}}>Wird sie durchgeführt, wird sie beschrieben und kodiert; der Fall gruppiert dann nach {zweiLagen?kDrg:drg}{(zweiLagen&&!kWirkt&&hAus.kontextTabelle)?" (Kontexttabelle "+hAus.kontextTabelle+")":""}.</div>}
                 </div>:null}
                 {hAus.regel&&<details style={{marginBottom:6}}>
                   <summary style={{fontSize:10,color:"#1565C0",cursor:"pointer",userSelect:"none"}}>
@@ -9091,7 +9089,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
                 <div style={{whiteSpace:"pre-line"}}>{ucErloesData.kodier.split("\n").filter(function(l){return l.trim()&&!l.includes("WEGE AUS")&&!l.includes("① VWD")&&!l.includes("② Kontextprozedur")&&!l.includes("1 Tag weniger")&&!l.includes("Rückfall in H")&&!l.includes("Bei Kürzung nur")&&!l.includes("EMPFOHLEN:")&&!l.includes("Zuordnung bei stationärer Führung")&&!/^\s*① ab 3 Belegungstagen/i.test(l)&&l.indexOf("② Wird ")!==0;}).join("\n")}</div>
                 <div style={{marginTop:4,fontStyle:"italic",color:"#004D40"}}>Alle kodierten Eingriffe sind im OP-Bericht beschrieben (DKR P001).</div>
                 {ucErloesData.hdrg!=="—"&&(ucErloesData.kodier.includes("WEGE AUS DER H-DRG")||ucErloesData.kodier.includes("Zuordnung bei stationärer Führung"))&&<div style={{marginTop:6,padding:"6px 8px",background:"rgba(0,77,64,.06)",borderRadius:4,border:"1px solid rgba(0,77,64,.12)"}}>
-                  <div style={{fontWeight:600,color:"#004D40",marginBottom:2}}>Kontextprozedur → volle DRG ab 2 Nächten (empfohlen):</div>
+                  <div style={{fontWeight:600,color:"#004D40",marginBottom:2}}>Zuordnung mit Kontextprozedur:</div>
                   <div>Zuordnung mit Kontextprozedur: 1 Belegungstag gekürzte DRG, ab 2 Belegungstagen volle DRG. Ohne Kontextprozedur: ab 3 Belegungstagen volle DRG, sonst Hybrid-DRG. Die medizinische Notwendigkeit jedes Belegungstages ist zu dokumentieren.</div>
                 </div>}
                 <div style={{marginTop:4,color:"#E65100",fontWeight:600}}>Die medizinische Notwendigkeit jedes Belegungstages ist im Verlauf dokumentiert.</div>
