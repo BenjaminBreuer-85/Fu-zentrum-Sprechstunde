@@ -2012,6 +2012,19 @@ function grundSatz(grund){
   }).join("; ");
 }
 
+// Zeile "gekuerzte / volle DRG" der OP-Bericht-Erloeskarte (Nachtrag C.3).
+// Die beiden DRG-Werte gelten mit Kontextprozedur, die Hybrid-DRG ohne sie —
+// wie in den Spalten der Karte. Kopiertext und Anzeige nennen dasselbe.
+function erloesKurzZeile(d){
+  var bt = ((HDRG_ZWEIGE && HDRG_ZWEIGE.allgemein) || {}).belegungstageMax;
+  if (bt == null) bt = 2;
+  var n2 = (d.kontextUgvd != null && d.kontextUgvd >= 2) ? d.kontextKurz2 : d.kontextVoll;
+  return "mit Kontext: gekürzte DRG (1 Nacht) " + d.kontextKurz1
+       + " | mit Kontext: volle DRG (2 Nächte) " + n2
+       + " | ohne Kontext: Hybrid " + d.hdrg
+       + " bis " + bt + " Nächte, volle DRG " + d.drg + " ab " + (bt + 1) + " Nächten";
+}
+
 // Kontextprozedur eines Eintrags (Nachtrag C.2): "hebel" nennt sie im
 // Klartext, mehrere Kodes stehen dort mit "+" verbunden; Eintraege der
 // Unfallchirurgie fuehren sie als kontextOps. Leere Liste heisst: der Eintrag
@@ -4980,6 +4993,30 @@ var _s = useState, _m = useMemo;
               // stationaer, wenn es eine DRG gibt, sonst entfaellt sie.
               // 2027 haengt die Beidseits-Anzeige nicht mehr am Hybrid-Bezug:
               // die Kette hat die Hybrid-DRG da schon gestrichen.
+              // Nachtrag C.2/C.3: Die stationaere Zahl gehoert zu einer
+              // Konstellation. Beide kommen aus der Regelauswertung: a) mit der
+              // Kontextprozedur des Eintrags, b) ohne sie. Der stationaere Block
+              // und der Kontextkasten lesen dieselbe Rechnung.
+              // Ohne Hybrid-DRG (Beidseits, Fall schon ausserhalb) bleibt die
+              // bisherige Darstellung.
+              var kCodes=HDRG_ZWEIGE?hebelKodes(bestKey):[];
+              var kNeu=kCodes.filter(function(c){ return fallCodes.indexOf(c)<0; });
+              var kAus=(HDRG_ZWEIGE&&hdrg&&kNeu.length)?hdrgAuswertung({best:best, bestKey:bestKey,
+                  hdrg:best.hdrg, drg:best.drg, codes:fallCodes.concat(kNeu),
+                  ambulant:true, partner:partnerErfuellt(fallCodes, opMethode), alter:null,
+                  alterJahre:(parseInt(alter,10)||40), beidseits:seite==="bds",
+                  hd:null, nd:[], pccl:0, tagesdifferenz:1,
+                  kodesVollstaendig:kodesVollst}):null;
+              // Ein Hebel, der die Hybrid-DRG nicht aufhebt (Bursektomie beim
+              // Haglund mini), ist keine Kontextprozedur der Kette: dann gilt
+              // die Beschriftung ohne Hebel und die Basis-DRG des Zweigs.
+              var kWirkt=!!(kAus&&!kAus.hybrid);
+              var kDrg=kWirkt?(kAus.drg||drg):drg;
+              var kUg=(window._DRG[kDrg]&&window._DRG[kDrg].ugvd!=null)?window._DRG[kDrg].ugvd:ugvd;
+              var bTage=((HDRG_ZWEIGE&&HDRG_ZWEIGE.allgemein)||{}).belegungstageMax;
+              if(bTage==null) bTage=2;
+              var hMit=hdrg?window._H(hdrg,"mit"):null;
+              var zweiLagen=!!(HDRG_ZWEIGE&&hdrg);
               var bdsLage=beidseitsSperre(seite, HDRG_ZWEIGE?true:hatHybridBezug, fallCodes, bestKey);
               if(bdsLage==="sperre"){
                 hdrg=null; hdrgE=0; ambStatus="ebm-bds";
@@ -5047,29 +5084,6 @@ var _s = useState, _m = useMemo;
                   }()}
                   {/* STATIONÄR-BOX */}
                   {hasStat&&function(){var statEmpf=empf==="stat"||empf==="both";var ab=window._ABT(drg);
-                    // Nachtrag C.2: Die Zahl im stationaeren Block gehoert zu
-                    // einer Konstellation. Beide kommen aus der Regelauswertung:
-                    // a) mit der Kontextprozedur des Eintrags, b) ohne sie.
-                    // Ohne Hybrid-DRG (Beidseits, Fall schon ausserhalb) bleibt
-                    // die bisherige Darstellung.
-                    var kCodes=HDRG_ZWEIGE?hebelKodes(bestKey):[];
-                    var kNeu=kCodes.filter(function(c){ return fallCodes.indexOf(c)<0; });
-                    var kAus=(HDRG_ZWEIGE&&hdrg&&kNeu.length)?hdrgAuswertung({best:best, bestKey:bestKey,
-                        hdrg:best.hdrg, drg:best.drg, codes:fallCodes.concat(kNeu),
-                        ambulant:true, partner:partnerErfuellt(fallCodes, opMethode), alter:null,
-                        alterJahre:(parseInt(alter,10)||40), beidseits:seite==="bds",
-                        hd:null, nd:[], pccl:0, tagesdifferenz:1,
-                        kodesVollstaendig:kodesVollst}):null;
-                    // Ein Hebel, der die Hybrid-DRG nicht aufhebt (Bursektomie beim
-                    // Haglund mini), ist keine Kontextprozedur der Kette: dann gilt
-                    // die Beschriftung ohne Hebel und die Basis-DRG des Zweigs.
-                    var kWirkt=!!(kAus&&!kAus.hybrid);
-                    var kDrg=kWirkt?(kAus.drg||drg):drg;
-                    var kUg=(window._DRG[kDrg]&&window._DRG[kDrg].ugvd!=null)?window._DRG[kDrg].ugvd:ugvd;
-                    var bTage=((HDRG_ZWEIGE&&HDRG_ZWEIGE.allgemein)||{}).belegungstageMax;
-                    if(bTage==null) bTage=2;
-                    var hMit=hdrg?window._H(hdrg,"mit"):null;
-                    var zweiLagen=!!(HDRG_ZWEIGE&&hdrg);
                     return <div style={{padding:10,borderRadius:8,border:statEmpf?"2px solid #00897B":"1px solid rgba(0,0,0,.1)",background:statEmpf?"rgba(0,137,123,.08)":"transparent"}}>
                     <div style={{fontSize:10,fontWeight:700,color:statEmpf?"#00897B":"#718096",marginBottom:4}}>STATIONÄR{statEmpf?" ✓ EMPFOHLEN":""}</div>
                     {zweiLagen?<>
@@ -5199,7 +5213,7 @@ var _s = useState, _m = useMemo;
                     </div>
                   </div>}
                   {ambStatus==="hdrg"&&<div style={{fontSize:10,color:"#C62828",marginTop:4}}>Ambulant bleibt der Fall nur ohne diese Prozedur in der Hybrid-DRG; ist sie klinisch notwendig, stationäre Führung.</div>}
-                  {hasStat&&<div style={{fontSize:10,color:"#2E7D32",marginTop:2}}>Stationär: wird sie durchgeführt, wird sie beschrieben und kodiert; der Fall gruppiert dann nach {drg}.</div>}
+                  {hasStat&&<div style={{fontSize:10,color:"#2E7D32",marginTop:2}}>Stationär: wird sie durchgeführt, wird sie beschrieben und kodiert; der Fall gruppiert dann nach {zweiLagen?kDrg:drg}{(zweiLagen&&!kWirkt&&hAus.kontextTabelle)?" (Kontexttabelle "+hAus.kontextTabelle+")":""}.</div>}
                 </div>:null}
                 {hAus.regel&&<details style={{marginBottom:6}}>
                   <summary style={{fontSize:10,color:"#1565C0",cursor:"pointer",userSelect:"none"}}>
@@ -7393,7 +7407,10 @@ function OPBerichtApp(props){
     t+="H-DRG: "+(erloesBds==="sperre"?"—":d.hdrg)+" | EBM: "+d.ebm+"\n";
     if(erloesBds==="sperre")t+="Beidseitiger Eingriff → keine Hybrid-DRG (Definitionshandbuch "+beidseitsTab(d.key)+")\n";
     if(erloesBds==="bleibt")t+="Beidseits: Hybrid bleibt nach Definitionshandbuch möglich (Kode nicht in "+beidseitsTab(d.key)+"), vor Abrechnung im Webgrouper prüfen\n";
-    t+="Gekürzte DRG (1N): "+d.kurz+" | Volle DRG (2N+): "+d.drg+"\n\n";
+    // Nachtrag C.3: dieselbe Unterscheidung wie in der Karte — die gekuerzte
+    // und die volle DRG gelten mit Kontextprozedur, die Hybrid ohne sie.
+    if(HDRG_ZWEIGE) t+=erloesKurzZeile(d)+"\n\n";
+    else t+="Gekürzte DRG (1N): "+d.kurz+" | Volle DRG (2N+): "+d.drg+"\n\n";
     // Seit Schritt 6b aus der Auswertung und den Hinweisen der Daten.
     var a=d.auswertung||{};
     if(a.satz)t+=a.satz+"\n";
@@ -9424,7 +9441,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         {eigeneZeile}
         </div>
         <div style={{background:"transparent",border:"none",borderRadius:0,padding:"14px 0",fontFamily:"'Trebuchet MS',sans-serif",fontSize:"10pt",lineHeight:1.7,whiteSpace:"pre-wrap",color:"#2D3748",overflowY:"auto",maxHeight:"calc(100vh - 180px)"}}>{fullText}</div>
-        {erloesData&&<div style={{marginTop:10,fontSize:10,padding:10,background:"rgba(0,107,111,.04)",border:"1px solid rgba(0,107,111,.12)",borderRadius:6,color:"#006B6F",whiteSpace:"pre-line"}}><span style={{fontWeight:700}}>Fallsteuerung – {erloesData.label}</span>{"\n"}H-DRG: {erloesData.hdrg} | EBM: {erloesData.ebm}{"\n"}Gekürzt: {erloesData.kurz} | Volle DRG: {erloesData.drg}{"\n"}Codierziel: {erloesData.empf==="amb"&&erloesData.hdrg!=="—"?"Ambulant Hybrid-DRG":erloesData.empf==="amb"?"Ambulant EBM":"Stationär ≥2N volle DRG"}{erloesData.kodier?"\n"+erloesData.kodier:""}</div>}
+        {erloesData&&<div style={{marginTop:10,fontSize:10,padding:10,background:"rgba(0,107,111,.04)",border:"1px solid rgba(0,107,111,.12)",borderRadius:6,color:"#006B6F",whiteSpace:"pre-line"}}><span style={{fontWeight:700}}>Fallsteuerung – {erloesData.label}</span>{"\n"}H-DRG: {erloesData.hdrg} | EBM: {erloesData.ebm}{"\n"}{HDRG_ZWEIGE?erloesKurzZeile(erloesData):("Gekürzt: "+erloesData.kurz+" | Volle DRG: "+erloesData.drg)}{"\n"}Codierziel: {erloesData.empf==="amb"&&erloesData.hdrg!=="—"?"Ambulant Hybrid-DRG":erloesData.empf==="amb"?"Ambulant EBM":"Stationär ≥2N volle DRG"}{erloesData.kodier?"\n"+erloesData.kodier:""}</div>}
       </div>}
 
       </div>{/* END ob-split */}
