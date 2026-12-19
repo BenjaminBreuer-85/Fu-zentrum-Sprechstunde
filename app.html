@@ -1954,6 +1954,38 @@ function hdrgZielDrg(k, hdrg, drgOp, partner){
   if (typeof k.drg === "string") return k.drg;
   return k.drg[hdrg] || drgOp;
 }
+// Nachtrag C.6: Ziel-DRG je Kontextkode aus dem Auswerter (ab 2027). Die
+// Eintraege der Kontexttabelle tragen 2027 keine eigene drg mehr, deshalb
+// bewertet die Anzeige den Fall je Kode einmal nach: das Ergebnis von
+// _zweigeBewerten mit den Fallkodes plus diesem Kode nennt die Ziel-DRG.
+// Bleibt der Fall mit dem Kode in der Hybrid-DRG (der Kode steht in der
+// Tabelle, nimmt diesen Fall aber nicht heraus), gehoert er nicht unter
+// "Fuehrt aus Hybrid heraus": die Map fuehrt ihn dann als null, die Anzeige
+// laesst ihn weg. Das Ergebnis haengt nur am Fall, nicht am Render — darum
+// ein kleiner Zwischenspeicher.
+var _hdrgZielCache = {};
+function hdrgZieleJeKode(kette, fallCodes, liste, fall){
+  if (!kette || !liste || !liste.length || !window._zweigeBewerten) return null;
+  var f = fall || {};
+  var key = [kette, (fallCodes||[]).slice().sort().join(","), f.hd||"",
+             (f.nd||[]).join(","), (f.alter==null?"":f.alter), f.beidseits?"b":"",
+             liste.length].join("|");
+  if (_hdrgZielCache[key]) return _hdrgZielCache[key];
+  var m = {};
+  liste.forEach(function(k){
+    if (!k || !k.code || m[k.code] !== undefined) return;
+    var codes = ((fallCodes||[]).indexOf(k.code) >= 0)
+      ? (fallCodes||[]).slice() : (fallCodes||[]).concat([k.code]);
+    var r = window._zweigeBewerten(kette, {
+      codes: codes, hd: f.hd || null, nd: f.nd || [],
+      alter: (f.alter == null) ? 40 : f.alter, beidseits: !!f.beidseits,
+      pccl: 0, tagesdifferenz: 1});
+    m[k.code] = (r && !r.hybrid && r.drg) ? r.drg : null;
+  });
+  if (Object.keys(_hdrgZielCache).length > 40) _hdrgZielCache = {};
+  _hdrgZielCache[key] = m;
+  return m;
+}
 // Gruppen des Aufklappers. Sie ergeben sich aus dem Kodepraefix, damit die
 // Regelsaetze kein zusaetzliches Feld brauchen.
 var HDRG_GRUPPEN = [
@@ -5252,19 +5284,27 @@ var _s = useState, _m = useMemo;
                     Kontextprozeduren {hdrg||hAus.hdrg||""} anzeigen
                   </summary>
                   <div style={{padding:"6px 8px",fontSize:10,color:"#2D3748",lineHeight:1.5}}>
-                    {hAus.listen.kontext.length>0&&<div style={{marginBottom:4}}>
+                    {hAus.listen.kontext.length>0&&function(){
+                      // Nachtrag C.6: ab 2027 nennt der Auswerter die Ziel-DRG
+                      // je Kode; Kodes ohne Wirkung auf diesen Fall entfallen.
+                      var ziele=HDRG_ZWEIGE?hdrgZieleJeKode(hAus.kette, fallCodes, hAus.listen.kontext,
+                        {hd:null, nd:[], alter:(parseInt(alter,10)||40), beidseits:seite==="bds"}):null;
+                      var kListe=ziele?hAus.listen.kontext.filter(function(k){ return !!ziele[k.code]; })
+                                     :hAus.listen.kontext;
+                      if(!kListe.length) return null;
+                      return <div style={{marginBottom:4}}>
                       <div style={{fontWeight:700,color:"#C62828",marginBottom:2}}>Führt aus Hybrid heraus</div>
                       {/* Nach Kodegruppen unterteilt und je Gruppe zugeklappt —
                           die Liste zaehlt ueber hundert Zeilen. */}
-                      {hdrgGruppiere(hAus.listen.kontext).map(function(g,gi){ return <details key={gi} open style={{marginBottom:2}}>
+                      {hdrgGruppiere(kListe).map(function(g,gi){ return <details key={gi} open style={{marginBottom:2}}>
                         <summary style={{cursor:"pointer",userSelect:"none",color:"#1565C0"}}>{g.titel} ({g.eintraege.length})</summary>
                         <div style={{paddingLeft:10,paddingTop:2}}>
                           {g.eintraege.map(function(k,i){ return <div key={i}>
-                            <span style={{fontFamily:"monospace",fontWeight:600}}>{k.code}</span> <span style={{color:"#555"}}>— {k.name} → {hdrgZielDrg(k, hdrg||hAus.hdrg, drg)}</span>
+                            <span style={{fontFamily:"monospace",fontWeight:600}}>{k.code}</span> <span style={{color:"#555"}}>— {k.name} → {ziele?ziele[k.code]:hdrgZielDrg(k, hdrg||hAus.hdrg, drg)}</span>
                           </div>; })}
                         </div>
                       </details>; })}
-                    </div>}
+                    </div>;}()}
                     {hAus.listen.aufwertung.length>0&&<div style={{marginBottom:4}}>
                       <div style={{fontWeight:700,color:"#2E7D32",marginBottom:2}}>Wertet Eingriff auf{hAus.aufwertungZiel?" → "+hAus.aufwertungZiel:""}</div>
                       {hAus.listen.aufwertung.map(function(a,i){ return <div key={i}>
