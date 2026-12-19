@@ -269,10 +269,33 @@ window._zweigeBewerten = function(kette, fall, quelle){
     if (op === "nicht")      return !ev(x[1]);
     return false;
   }
+  // Nachtrag C.5: Welche Kodes des Falls tragen einen Ausschluss? Fuer die
+  // Kontexttabelle sind es die Treffer der Tabelle, fuer AKF08 die Treffer der
+  // Prozedurtabellen seiner Bedingung (Diagnosen zaehlen nicht, sie lassen
+  // sich nicht weglassen). Damit kann die Anzeige die Gegenprobe "ohne diese
+  // Kodes" rechnen, ohne die Bedingung ein zweites Mal zu kennen.
+  var prTabellen = function(x, out, aus){
+    if (!x || !x.length) return out;
+    var op = x[0];
+    if (op === "pr" || op === "prZwei" || op === "anzahl" || op === "beidseits")
+      x.slice(1).forEach(function(t){ if (typeof t === "string") out.push(t); });
+    else if (op === "prAusser") { out.push(x[1]); aus.push(x[2]); }
+    else if (op === "und" || op === "oder") x.slice(1).forEach(function(t){ prTabellen(t, out, aus); });
+    else if (op === "nicht") prTabellen(x[1], out, aus);
+    return out;
+  };
+  var akf08Kodes = function(){
+    var nam = [], aus = [];
+    prTabellen((Z.akf08||{}).bedingung, nam, aus);
+    var raus = {}; aus.forEach(function(n){ tab(n).forEach(function(c){ raus[c] = true; }); });
+    var tr = [];
+    nam.forEach(function(n){ schnitt(codes, n).forEach(function(c){ if (!raus[c]) tr.push(c); }); });
+    return tr;
+  };
   var kt = Z.ketten[kette];
   // 1. Eingriffsliste der Kette (nur I20): ohne Kode daraus keine Fusskette.
   if (kt.eingriffe && !schnitt(codes, kt.eingriffe).length)
-    return {hybrid:null, drg:null, zweig:null, grund:"kein Kode aus "+kt.eingriffe, sameday:null};
+    return {hybrid:null, drg:null, zweig:null, grund:"kein Kode aus "+kt.eingriffe, grundKodes:[], sameday:null};
   // 2. Zweig zuerst, damit der Grund auch beim Ausschluss die Basis-DRG nennt.
   var zweig = null;
   for (var i=0; i<(kt.zweige||[]).length; i++){
@@ -280,25 +303,28 @@ window._zweigeBewerten = function(kette, fall, quelle){
     if (zw.route === "sonst" || ev(zw.route)) { zweig = zw; break; }
   }
   // 3. Ausschluesse sammeln.
-  var g = [], A = Z.allgemein || {};
+  var g = [], gk = [], A = Z.allgemein || {};
   if (f.tagesdifferenz != null && A.tagesdifferenzMax != null && f.tagesdifferenz > A.tagesdifferenzMax)
     g.push("Tagesdifferenz > " + A.tagesdifferenzMax);
   if (f.pccl != null && A.pcclMax != null && f.pccl > A.pcclMax) g.push("PCCL >= " + (A.pcclMax+1));
   (kt.vorbau||[]).forEach(function(v){ if (!ev(v.bedingung)) g.push(v.grund); });
   if (zweig && zweig.kontext) {
     var kk = schnitt(codes, zweig.kontext);
-    if (kk.length) g.push("Kontextprozedur " + zweig.kontext + " (" + kk.sort().join(",") + ")");
+    if (kk.length) { g.push("Kontextprozedur " + zweig.kontext + " (" + kk.sort().join(",") + ")"); gk = gk.concat(kk); }
   }
-  if (Z.akf08 && ev(Z.akf08.bedingung)) g.push("AKF08");
+  if (Z.akf08 && ev(Z.akf08.bedingung)) { g.push("AKF08"); gk = gk.concat(akf08Kodes()); }
   var basis = zweig ? zweig.drg : null;
-  if (g.length) return {hybrid:null, drg:basis, zweig:basis, grund:g.join("; "), sameday:null};
+  if (g.length) {
+    var gkU = []; gk.forEach(function(c){ if (gkU.indexOf(c) < 0) gkU.push(c); });
+    return {hybrid:null, drg:basis, zweig:basis, grund:g.join("; "), grundKodes:gkU.sort(), sameday:null};
+  }
   // 4. Erste erfuellte Stufe des Zweigs ist die Hybrid-DRG.
   var h = null;
   for (var j=0; j<((zweig&&zweig.stufen)||[]).length; j++){
     var st = zweig.stufen[j];
     if (st.bedingung === undefined || ev(st.bedingung)) { h = st.hdrg; break; }
   }
-  return {hybrid:h, drg:basis, zweig:basis, grund:"",
+  return {hybrid:h, drg:basis, zweig:basis, grund:"", grundKodes:[],
           sameday:(h && HDRG[h]) ? (HDRG[h].kuerzelOhne||null) : null};
 };
 // --- Merkblätter Fallsteuerung ---------------------------------------------
@@ -2019,10 +2045,17 @@ function erloesKurzZeile(d){
   var bt = ((HDRG_ZWEIGE && HDRG_ZWEIGE.allgemein) || {}).belegungstageMax;
   if (bt == null) bt = 2;
   var n2 = (d.kontextUgvd != null && d.kontextUgvd >= 2) ? d.kontextKurz2 : d.kontextVoll;
-  return "mit Kontext: gekürzte DRG (1 Nacht) " + d.kontextKurz1
-       + " | mit Kontext: volle DRG (2 Nächte) " + n2
-       + " | ohne Kontext: Hybrid " + d.hdrg
-       + " bis " + bt + " Nächte, volle DRG " + d.drg + " ab " + (bt + 1) + " Nächten";
+  // Nachtrag C.5: Ist die Kontextprozedur schon kodiert, nennt die Zeile die
+  // Kodes und rechnet die Konstellation "ohne" ohne sie.
+  var k = d.ohneKodes || [];
+  var mL = k.length ? ("mit " + k.join(" + ") + ": ") : "mit Kontext: ";
+  var oL = k.length ? ("ohne " + k.join(" + ") + ": ") : "ohne Kontext: ";
+  var oH = k.length ? (d.ohneHdrg || "—") : d.hdrg;
+  var oD = k.length ? (d.ohneDrg || d.drg) : d.drg;
+  return mL + "gekürzte DRG (1 Nacht) " + d.kontextKurz1
+       + " | " + mL + "volle DRG (2 Nächte) " + n2
+       + " | " + oL + "Hybrid " + oH
+       + " bis " + bt + " Nächte, volle DRG " + oD + " ab " + (bt + 1) + " Nächten";
 }
 
 // Kontextprozedur eines Eintrags (Nachtrag C.2): "hebel" nennt sie im
@@ -2168,6 +2201,7 @@ function hdrgAuswertung(opts){
     erg.hybrid = !!z.hybrid;
     erg.drg    = z.drg || drgOp;
     erg.grund  = z.grund || "";
+    erg.grundKodes = z.grundKodes || [];
     erg.sameday = z.sameday || (z.hybrid ? window._HK(z.hybrid) : null);
     // Listen des Aufklappers: Kontexttabelle des Zweigs und die Klartext-
     // Ausloeser aus OP_STEUERUNG[k].aufwertung (2027 ohne eigene Kodeliste).
@@ -7324,10 +7358,11 @@ function OPBerichtApp(props){
     // Fehlt ein Betrag (LBFW ausstehend), steht "ausstehend" — nie 0 € (D4).
     var eur=function(code){ if(!code) return "—";
       var e=window._E(code); return code+" "+(e!=null?e.toLocaleString("de-DE")+" €":"ausstehend"); };
-    var hTxt=function(weg){ if(!obAus.hdrg) return "—";
-      var v=window._H(obAus.hdrg,weg);
-      return obAus.hdrg+" "+(v!=null?window._eurH(v)+" €":"ausstehend")
-        +(weg==="ohne"&&window._HK(obAus.hdrg)?" ("+window._HK(obAus.hdrg)+")":""); };
+    var hCodeTxt=function(h,weg){ if(!h) return "—";
+      var v=window._H(h,weg);
+      return h+" "+(v!=null?window._eurH(v)+" €":"ausstehend")
+        +(weg==="ohne"&&window._HK(h)?" ("+window._HK(h)+")":""); };
+    var hTxt=function(weg){ return hCodeTxt(obAus.hdrg,weg); };
     var hdrgTxt=hTxt("mit");
     // Ambulant: Weg ohne Uebernachtung; 2027 mit eigenem Betrag und Kuerzel.
     var hdrgOhneTxt=hTxt("ohne");
@@ -7362,6 +7397,35 @@ function OPBerichtApp(props){
       return v!=null ? (kDrgOb+" ~"+v.toLocaleString("de-DE")+" €") : (kDrgOb+" ausstehend");
     };
     var kUgvdOb=(kDrgOb&&window._DRG[kDrgOb]&&window._DRG[kDrgOb].ugvd!=null)?window._DRG[kDrgOb].ugvd:null;
+    // Nachtrag C.5: Ist die Kontextprozedur schon kodiert, hat der Fall selbst
+    // keine Hybrid-DRG. Die Konstellation "ohne" rechnet dann mit den
+    // Fallkodes ohne die Kodes, die die Auswertung als Grund nennt (Treffer
+    // der Kontexttabelle oder der AKF08-Prozedurtabellen); sie wird auch nach
+    // diesen Kodes benannt. Nennt die naechste Auswertung einen weiteren
+    // Kontextkode des Falls — beim Lapidus-Standard erst die Spongiosa
+    // (AKF08), dann der AHL-Transfer (I20-V33) —, kommt er dazu, bis die
+    // Hybrid-DRG steht. Bleibt sie aus (Grund ohne Kode, etwa Beidseitigkeit),
+    // gibt es keine Konstellation "ohne": dann bleibt die Anzeige wie bisher.
+    var obOhneRechnen=function(cs){ return hdrgAuswertung({best:obEff, bestKey:obKey, partnerKeys:obKeys,
+      codes:cs, hdrg:obEff.hdrg, drg:obEff.drg, ambulant:true,
+      partner:partnerErfuellt(obCodes,obKeys),
+      alter:alter==="kind"?"u18":(alter==="erw"?"ab18":null),
+      alterJahre:(parseInt(alter,10)||40), beidseits:side==="bds",
+      hd:(icdCodes.filter(function(c){return c.hd;})[0]||{}).code||null,
+      nd:icdCodes.filter(function(c){return !c.hd;}).map(function(c){return c.code;}),
+      pccl:0, tagesdifferenz:1, kodesVollstaendig:true}); };
+    var oKodes=[], obOhneAus=null;
+    if(HDRG_ZWEIGE&&!obAus.hybrid){
+      var oRest=obCodes.slice(), oAus=obAus, oRunde=0;
+      while(oAus&&!oAus.hybrid&&oRunde++<4){
+        var oNeu=(oAus.grundKodes||[]).filter(function(c){ return oRest.indexOf(c)>=0; });
+        if(!oNeu.length) break;
+        oNeu.forEach(function(c){ if(oKodes.indexOf(c)<0) oKodes.push(c); });
+        oRest=oRest.filter(function(c){ return oKodes.indexOf(c)<0; });
+        oAus=obOhneRechnen(oRest);
+      }
+      if(oKodes.length&&oAus&&oAus.hybrid) obOhneAus=oAus; else oKodes=[];
+    }
     var obModTxt=((obEff._modLabels)||[]).length ? " "+obEff._modLabels.join(" ")
       : (obKey==="morton_neurom" ? (function(){ var z=opZusatzText(obKey,{morton_neurom:obBest.x.mods}); return z?" "+z:""; })() : "");
     var label=((OPS[obKey]&&OPS[obKey].k)||OB_LABEL[obKey]||obKey)
@@ -7376,6 +7440,10 @@ function OPBerichtApp(props){
       kontextDrg:kDrgOb||null, kontextKurz1:kurzKTxt(1)||kDrgOb||"—",
       kontextKurz2:kurzKTxt(2)||kDrgOb||"—", kontextVoll:eur(kDrgOb),
       kontextUgvd:kUgvdOb,
+      ohneKodes:oKodes,
+      ohneHdrg:obOhneAus?hCodeTxt(obOhneAus.hdrg,"mit"):null,
+      ohneHdrgAmb:obOhneAus?hCodeTxt(obOhneAus.hdrg,"ohne"):null,
+      ohneDrg:obOhneAus?eur(obOhneAus.drg||drgCode):null,
       drg:eur(drgCode),
       empf:obAus.hybrid?"amb":(obAnz.empf==="amb"?"amb":"n2"),
       hinweise:obEff.hinweise||obAnz.hinweise||null,
@@ -7398,24 +7466,10 @@ function OPBerichtApp(props){
     return beidseitsSperre(side,!!h&&h!=="—",erloesData.ops||[],erloesData.key);
   },[erloesData,side]);
 
-  const erloesText=useMemo(()=>{
-    if(!erloesData)return "";
-    var d=erloesData;
-    var t="\n\nERLÖSÜBERSICHT – "+d.label+"\n";
-    t+="H-DRG: "+(erloesBds==="sperre"?"—":d.hdrg)+" | EBM: "+d.ebm+"\n";
-    if(erloesBds==="sperre")t+="Beidseitiger Eingriff → keine Hybrid-DRG (Definitionshandbuch "+beidseitsTab(d.key)+")\n";
-    if(erloesBds==="bleibt")t+="Beidseits: Hybrid bleibt nach Definitionshandbuch möglich (Kode nicht in "+beidseitsTab(d.key)+"), vor Abrechnung im Webgrouper prüfen\n";
-    // Nachtrag C.3: dieselbe Unterscheidung wie in der Karte — die gekuerzte
-    // und die volle DRG gelten mit Kontextprozedur, die Hybrid ohne sie.
-    if(HDRG_ZWEIGE) t+=erloesKurzZeile(d)+"\n\n";
-    else t+="Gekürzte DRG (1N): "+d.kurz+" | Volle DRG (2N+): "+d.drg+"\n\n";
-    // Seit Schritt 6b aus der Auswertung und den Hinweisen der Daten.
-    var a=d.auswertung||{};
-    if(a.satz)t+=a.satz+"\n";
-    (a.warnungen||[]).forEach(function(w){ t+="⚠ "+w+"\n"; });
-    (d.hinweise||[]).forEach(function(h){ var x=(h&&h.txt&&h.txt.__fx)?window._fx(h.txt.__fx):(h&&h.txt); if(x)t+="\n"+x+"\n"; });
-    return t;
-  },[erloesData,erloesBds]);
+  // Nachtrag C.5: Der Kopiertext "ERLÖSÜBERSICHT" ist entfallen — er wurde
+  // nirgends aufgerufen (der Kopieren-Knopf des OP-Berichts kopiert nur
+  // fullText). Einzige Quelle der Kurzzeile ist erloesKurzZeile in der
+  // Desktop-Vorschau.
 
   // UC ERLÖS MATRIX (Trauma H-DRGs, Anlage 2a, 2026)
   // ============================================================
@@ -7556,7 +7610,21 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
 
   const ucErloesText=useMemo(()=>{
     if(!ucErloesData)return "";
-    return "\n\nERLÖSÜBERSICHT – "+ucErloesData.label+"\nH-DRG: "+ucErloesData.hdrg+" "+ucErloesData.hdrgE+eurSuffix(ucErloesData.hdrgE)+"\nVolle DRG: "+ucErloesData.basis+" "+ucErloesData.basisE+eurSuffix(ucErloesData.basisE)+"\n"+ucErloesData.hint;
+    var d=ucErloesData;
+    // Nachtrag C.5: dieselben Konstellationen wie die Karte, ohne
+    // Empfehlungswort.
+    if(HDRG_ZWEIGE){
+      var bt=((HDRG_ZWEIGE.allgemein)||{}).belegungstageMax; if(bt==null)bt=2;
+      var ko=(d.kontextOps||[]).join(", ");
+      return "\n\nERLÖSÜBERSICHT – "+d.label
+        +"\nmit Kontextprozedur"+(ko?" ("+ko+")":"")+": DRG "+d.basis+" "+d.basisE+eurSuffix(d.basisE)
+        +" ab 2 Belegungstagen, 1 Belegungstag gekürzt"
+        +"\nohne: H-DRG "+d.hdrg+" "+d.hdrgEOhne+eurSuffix(d.hdrgEOhne)+" ohne / "
+        +d.hdrgE+eurSuffix(d.hdrgE)+" mit Übernachtung bis "+bt+" Nächte, volle DRG "
+        +d.basis+" "+d.basisE+eurSuffix(d.basisE)+" ab "+(bt+1)+" Nächten"
+        +"\n"+d.hint;
+    }
+    return "\n\nERLÖSÜBERSICHT – "+d.label+"\nH-DRG: "+d.hdrg+" "+d.hdrgE+eurSuffix(d.hdrgE)+"\nVolle DRG: "+d.basis+" "+d.basisE+eurSuffix(d.basisE)+"\n"+d.hint;
   },[ucErloesData]);
 
   // UC Materialkosten (Preise folgen — noch nicht verifiziert)
@@ -8566,13 +8634,20 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           // Nachtrag C.2: die DRG-Zeile der Spalten 1 NACHT und 2 NAECHTE gilt
           // nur mit Kontextprozedur und wird 2027 auch so beschriftet.
           var kUg=(HDRG_ZWEIGE&&erloesData.kontextUgvd!=null)?erloesData.kontextUgvd:ugvd;
-          var kPre=HDRG_ZWEIGE?"mit Kontext: ":"";
+          // Nachtrag C.5: Ist die Kontextprozedur schon kodiert, benennen die
+          // Spalten die Kodes, und die H-DRG-Zeile zeigt die Gegenprobe ohne
+          // sie — sonst stuende dort "—", weil der kodierte Fall keine hat.
+          var oK=(HDRG_ZWEIGE&&(erloesData.ohneKodes||[]).length)?erloesData.ohneKodes:null;
+          var kPre=HDRG_ZWEIGE?(oK?("mit "+oK.join(" + ")+": "):"mit Kontext: "):"";
+          var oPre=oK?("ohne "+oK.join(" + ")+": "):"";
+          var hAmb=oK?(erloesData.ohneHdrgAmb||"—"):(erloesData.hdrg_amb||erloesData.hdrg);
+          var hMit=oK?(erloesData.ohneHdrg||"—"):(erloesData.hdrg||"—");
           return <div className="rmob4" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:4,marginBottom:10}}>
           {/* Wegbezeichnung erst im Format 2027; 2026 bleibt die Beschriftung
               der Matrizen unveraendert. */}
-          {[["amb","AMBULANT",erloesData.hdrg_amb||erloesData.hdrg,erloesData.ebm,HDRG_ZWEIGE?"H-DRG ohne Übernachtung":"H-DRG","EBM"],
-            ["n1","1 NACHT",erloesData.hdrg_n1||erloesData.hdrg||"—",HDRG_ZWEIGE?(erloesData.kontextKurz1||"—"):(erloesData.kurz||"—"),HDRG_ZWEIGE?"H-DRG mit Übernachtung":"H-DRG",kPre+"Gekürzte DRG"],
-            ["n2","2 NÄCHTE",erloesData.hdrg||"—","—",HDRG_ZWEIGE?"H-DRG mit Übernachtung":"H-DRG",kPre+(kUg>=2?"Gekürzte DRG":"Volle DRG")],
+          {[["amb","AMBULANT",hAmb,erloesData.ebm,HDRG_ZWEIGE?(oPre+"H-DRG ohne Übernachtung"):"H-DRG","EBM"],
+            ["n1","1 NACHT",hMit,HDRG_ZWEIGE?(erloesData.kontextKurz1||"—"):(erloesData.kurz||"—"),HDRG_ZWEIGE?(oPre+"H-DRG mit Übernachtung"):"H-DRG",kPre+"Gekürzte DRG"],
+            ["n2","2 NÄCHTE",hMit,"—",HDRG_ZWEIGE?(oPre+"H-DRG mit Übernachtung"):"H-DRG",kPre+(kUg>=2?"Gekürzte DRG":"Volle DRG")],
             ["n3","3+ NÄCHTE","—","—","—","Volle DRG"]
           ].map(function(col){
             var key=col[0],title=col[1],top=col[2],bot=col[3],topLbl=col[4],botLbl=col[5];
