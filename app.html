@@ -2012,6 +2012,27 @@ function grundSatz(grund){
   }).join("; ");
 }
 
+// Kontextprozedur eines Eintrags (Nachtrag C.2): "hebel" nennt sie im
+// Klartext, mehrere Kodes stehen dort mit "+" verbunden; Eintraege der
+// Unfallchirurgie fuehren sie als kontextOps. Leere Liste heisst: der Eintrag
+// nennt keine, dann steht nur die Kontexttabelle des Zweigs zur Verfuegung.
+function hebelKodes(opKey){
+  var e = (opKey && OP_STEUERUNG[opKey]) || {};
+  if (e.hebel) return String(e.hebel).split("+").map(function(x){ return x.trim(); }).filter(Boolean);
+  return (e.kontextOps || []).slice(0, 1);
+}
+// Beschriftung der Konstellation "mit Kontextprozedur". Ohne Hebel benennt sie
+// die Kontexttabelle des ermittelten Zweigs.
+function hebelLabel(opKey, kontextTabelle){
+  var e = (opKey && OP_STEUERUNG[opKey]) || {};
+  var codes = hebelKodes(opKey);
+  if (!codes.length)
+    return "Stationär mit einer Kontextprozedur des Zweigs"
+         + (kontextTabelle ? " (" + kontextTabelle + ")" : "");
+  return "Stationär mit Kontextprozedur " + (e.hebelName ? e.hebelName + " " : "")
+       + "(" + (e.hebel || codes.join(", ")) + ")";
+}
+
 // Beidseitiger Eingriff (Definitionshandbuch 2026 Band 2 S. 1042, Tabelle
 // I20-V67): Die Fuss-Hybrid-DRGs verlangen "Nicht [beids. Pr Hybrid MDC 08 – 17]".
 // Variante b (Entscheidung des Autors 14.09.2026): gesperrt wird nur, wenn der
@@ -4998,7 +5019,7 @@ var _s = useState, _m = useMemo;
                         {implZahl>0&&<div style={{fontSize:10,color:"#555",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> {implZahl.toLocaleString("de-DE",{minimumFractionDigits:2,maximumFractionDigits:2})} €</div>}
                         {implZahl===0&&implantatfrei(bestKey,best._mods)&&<div style={{fontSize:10,color:"#555",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> kein Implantat</div>}
                         {implUnvoll&&<div style={{fontSize:10,color:"#8A5A00",marginTop:4,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}><span style={{fontWeight:600}}>Materialkosten:</span> unvollständig — {implUnvoll.fehlend} von {implUnvoll.positionen} Positionen ohne Preis <span style={{textDecoration:"underline",cursor:"pointer"}} onClick={()=>setTool("preise")}>Preise hinterlegen</span></div>}
-                        {best.hebel&&<div style={{fontSize:10,color:"#C62828",marginTop:4}}>Hybrid-DRG nur, wenn keine Kontextprozedur erfolgt/kodiert wird.</div>}
+                        {best.hebel&&!HDRG_ZWEIGE&&<div style={{fontSize:10,color:"#C62828",marginTop:4}}>Hybrid-DRG nur, wenn keine Kontextprozedur erfolgt/kodiert wird.</div>}
                       </div>;
                     }
                     if(ambStatus==="ebm-bds"){
@@ -5025,10 +5046,43 @@ var _s = useState, _m = useMemo;
                     </div>;
                   }()}
                   {/* STATIONÄR-BOX */}
-                  {hasStat&&function(){var statEmpf=empf==="stat"||empf==="both";var ab=window._ABT(drg);return <div style={{padding:10,borderRadius:8,border:statEmpf?"2px solid #00897B":"1px solid rgba(0,0,0,.1)",background:statEmpf?"rgba(0,137,123,.08)":"transparent"}}>
+                  {hasStat&&function(){var statEmpf=empf==="stat"||empf==="both";var ab=window._ABT(drg);
+                    // Nachtrag C.2: Die Zahl im stationaeren Block gehoert zu
+                    // einer Konstellation. Beide kommen aus der Regelauswertung:
+                    // a) mit der Kontextprozedur des Eintrags, b) ohne sie.
+                    // Ohne Hybrid-DRG (Beidseits, Fall schon ausserhalb) bleibt
+                    // die bisherige Darstellung.
+                    var kCodes=HDRG_ZWEIGE?hebelKodes(bestKey):[];
+                    var kNeu=kCodes.filter(function(c){ return fallCodes.indexOf(c)<0; });
+                    var kAus=(HDRG_ZWEIGE&&hdrg&&kNeu.length)?hdrgAuswertung({best:best, bestKey:bestKey,
+                        hdrg:best.hdrg, drg:best.drg, codes:fallCodes.concat(kNeu),
+                        ambulant:true, partner:partnerErfuellt(fallCodes, opMethode), alter:null,
+                        alterJahre:(parseInt(alter,10)||40), beidseits:seite==="bds",
+                        hd:null, nd:[], pccl:0, tagesdifferenz:1,
+                        kodesVollstaendig:kodesVollst}):null;
+                    // Ein Hebel, der die Hybrid-DRG nicht aufhebt (Bursektomie beim
+                    // Haglund mini), ist keine Kontextprozedur der Kette: dann gilt
+                    // die Beschriftung ohne Hebel und die Basis-DRG des Zweigs.
+                    var kWirkt=!!(kAus&&!kAus.hybrid);
+                    var kDrg=kWirkt?(kAus.drg||drg):drg;
+                    var kUg=(window._DRG[kDrg]&&window._DRG[kDrg].ugvd!=null)?window._DRG[kDrg].ugvd:ugvd;
+                    var bTage=((HDRG_ZWEIGE&&HDRG_ZWEIGE.allgemein)||{}).belegungstageMax;
+                    if(bTage==null) bTage=2;
+                    var hMit=hdrg?window._H(hdrg,"mit"):null;
+                    var zweiLagen=!!(HDRG_ZWEIGE&&hdrg);
+                    return <div style={{padding:10,borderRadius:8,border:statEmpf?"2px solid #00897B":"1px solid rgba(0,0,0,.1)",background:statEmpf?"rgba(0,137,123,.08)":"transparent"}}>
                     <div style={{fontSize:10,fontWeight:700,color:statEmpf?"#00897B":"#718096",marginBottom:4}}>STATIONÄR{statEmpf?" ✓ EMPFOHLEN":""}</div>
-                    <div style={{fontSize:16,fontWeight:700,color:"#004D40"}}>{drg} {window._EA(drg)}</div>
-                    <div style={{fontSize:10,fontWeight:700,color:"#004D40",marginTop:4,padding:"2px 6px",background:"rgba(0,77,64,.1)",borderRadius:4,display:"inline-block"}}>Liegezeit: {ugvd+1} Tag{ugvd+1!==1?"e":""}</div>
+                    {zweiLagen?<>
+                      <div style={{fontSize:10,fontWeight:700,color:"#004D40"}}>{hebelLabel(kWirkt?bestKey:null, hAus.kontextTabelle)}</div>
+                      <div style={{fontSize:16,fontWeight:700,color:"#004D40"}}>{kDrg} {window._EA(kDrg)}</div>
+                      <div style={{fontSize:10,color:"#555",marginTop:2}}>volle DRG ab {kUg+1} Belegungstagen (UGVD {kUg}), {kUg} Belegungstag{kUg!==1?"e":""} gekürzt</div>
+                      <div style={{fontSize:10,fontWeight:700,color:"#004D40",marginTop:4,padding:"2px 6px",background:"rgba(0,77,64,.1)",borderRadius:4,display:"inline-block"}}>Liegezeit: {kUg+1} Tag{kUg+1!==1?"e":""}</div>
+                      <div style={{fontSize:10,fontWeight:700,color:"#004D40",marginTop:6,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}>Stationär ohne Kontextprozedur</div>
+                      <div style={{fontSize:10,color:"#555",marginTop:2}}>bis {bTage} Belegungstage Hybrid-DRG {hdrg} ({hMit!=null?window._eurH(hMit)+" €":"ausstehend"} mit Übernachtung), ab {bTage+1} Belegungstagen volle DRG {drg} ({window._EA(drg)})</div>
+                    </>:<>
+                      <div style={{fontSize:16,fontWeight:700,color:"#004D40"}}>{drg} {window._EA(drg)}</div>
+                      <div style={{fontSize:10,fontWeight:700,color:"#004D40",marginTop:4,padding:"2px 6px",background:"rgba(0,77,64,.1)",borderRadius:4,display:"inline-block"}}>Liegezeit: {ugvd+1} Tag{ugvd+1!==1?"e":""}</div>
+                    </>}
                     <div style={{fontSize:10,color:"#555",marginTop:6,paddingTop:4,borderTop:"1px solid rgba(0,77,64,.1)"}}>
                       <div><span style={{fontWeight:600}}>UGVD:</span> {ugvd} Tag{ugvd!==1?"e":""}{ab&&<span style={{color:"#C62828"}}> · Abschlag: {ab.toLocaleString("de-DE")} €/Tag</span>}</div>
                       <div>{window._MVD(drg)!=null?<><span style={{fontWeight:600}}>MVWD:</span> {window._MVD(drg)} Tage · </>:null}CM {cm!=null?cm.toFixed(3):"—"}</div>
@@ -7276,6 +7330,26 @@ function OPBerichtApp(props){
     // den Morton-Zwischenraum stehen dort keine Modifikatoren (der Eintrag
     // bleibt der EBM-Hinweis); die Bezeichnung liefert OP_ZUSATZWAHL, wie im
     // Sprechstundenbrief.
+    // Nachtrag C.2: Die gekuerzte und die volle DRG der Spalten 1 NACHT und
+    // 2 NAECHTE gelten nur mit Kontextprozedur. Dafuer eine zweite Auswertung
+    // mit den Kodes des Hebels.
+    var kCodesOb=HDRG_ZWEIGE?hebelKodes(obKey):[];
+    var kNeuOb=kCodesOb.filter(function(c){ return obCodes.indexOf(c)<0; });
+    var obMitAus=(HDRG_ZWEIGE&&kNeuOb.length)?hdrgAuswertung({best:obEff, bestKey:obKey, partnerKeys:obKeys,
+      codes:obCodes.concat(kNeuOb), hdrg:obEff.hdrg, drg:obEff.drg, ambulant:true,
+      partner:partnerErfuellt(obCodes,obKeys),
+      alter:alter==="kind"?"u18":(alter==="erw"?"ab18":null),
+      alterJahre:(parseInt(alter,10)||40), beidseits:side==="bds",
+      hd:(icdCodes.filter(function(c){return c.hd;})[0]||{}).code||null,
+      nd:icdCodes.filter(function(c){return !c.hd;}).map(function(c){return c.code;}),
+      pccl:0, tagesdifferenz:1, kodesVollstaendig:true}):null;
+    var kDrgOb=(obMitAus&&!obMitAus.hybrid&&obMitAus.drg)||drgCode;
+    var kurzKTxt=function(tage){
+      if(!kDrgOb) return null;
+      var v=window._KZT(kDrgOb,tage);
+      return v!=null ? (kDrgOb+" ~"+v.toLocaleString("de-DE")+" €") : (kDrgOb+" ausstehend");
+    };
+    var kUgvdOb=(kDrgOb&&window._DRG[kDrgOb]&&window._DRG[kDrgOb].ugvd!=null)?window._DRG[kDrgOb].ugvd:null;
     var obModTxt=((obEff._modLabels)||[]).length ? " "+obEff._modLabels.join(" ")
       : (obKey==="morton_neurom" ? (function(){ var z=opZusatzText(obKey,{morton_neurom:obBest.x.mods}); return z?" "+z:""; })() : "");
     var label=((OPS[obKey]&&OPS[obKey].k)||OB_LABEL[obKey]||obKey)
@@ -7287,6 +7361,9 @@ function OPBerichtApp(props){
       ebm:(obAus.setting&&obAus.setting.ambulant==="ebm")?"EBM":"—",
       kurz:kurzTxt(1)||drgCode||"—",
       kurz_n2:kurzTxt(2)||drgCode||"—",
+      kontextDrg:kDrgOb||null, kontextKurz1:kurzKTxt(1)||kDrgOb||"—",
+      kontextKurz2:kurzKTxt(2)||kDrgOb||"—", kontextVoll:eur(kDrgOb),
+      kontextUgvd:kUgvdOb,
       drg:eur(drgCode),
       empf:obAus.hybrid?"amb":(obAnz.empf==="amb"?"amb":"n2"),
       hinweise:obEff.hinweise||obAnz.hinweise||null,
@@ -8470,17 +8547,24 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         <MerkblattZeilen codes={erloesData.ops} keys={erloesData.eintraege} style={{marginTop:-4}}/>
 
         {/* 4 ERLÖS-SPALTEN */}
-        {function(){var drgCode=erloesData.drg?erloesData.drg.split(" ")[0]:"";var ugvd=GVD[drgCode]?GVD[drgCode].ugvd:1;var vollAbN=ugvd+1;return <div className="rmob4" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:4,marginBottom:10}}>
+        {function(){var drgCode=erloesData.drg?erloesData.drg.split(" ")[0]:"";var ugvd=GVD[drgCode]?GVD[drgCode].ugvd:1;var vollAbN=ugvd+1;
+          // Nachtrag C.2: die DRG-Zeile der Spalten 1 NACHT und 2 NAECHTE gilt
+          // nur mit Kontextprozedur und wird 2027 auch so beschriftet.
+          var kUg=(HDRG_ZWEIGE&&erloesData.kontextUgvd!=null)?erloesData.kontextUgvd:ugvd;
+          var kPre=HDRG_ZWEIGE?"mit Kontext: ":"";
+          return <div className="rmob4" style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr 1fr",gap:4,marginBottom:10}}>
           {/* Wegbezeichnung erst im Format 2027; 2026 bleibt die Beschriftung
               der Matrizen unveraendert. */}
           {[["amb","AMBULANT",erloesData.hdrg_amb||erloesData.hdrg,erloesData.ebm,HDRG_ZWEIGE?"H-DRG ohne Übernachtung":"H-DRG","EBM"],
-            ["n1","1 NACHT",erloesData.hdrg_n1||erloesData.hdrg||"—",erloesData.kurz||"—",HDRG_ZWEIGE?"H-DRG mit Übernachtung":"H-DRG","Gekürzte DRG"],
-            ["n2","2 NÄCHTE",erloesData.hdrg||"—","—",HDRG_ZWEIGE?"H-DRG mit Übernachtung":"H-DRG",ugvd>=2?"Gekürzte DRG":"Volle DRG"],
+            ["n1","1 NACHT",erloesData.hdrg_n1||erloesData.hdrg||"—",HDRG_ZWEIGE?(erloesData.kontextKurz1||"—"):(erloesData.kurz||"—"),HDRG_ZWEIGE?"H-DRG mit Übernachtung":"H-DRG",kPre+"Gekürzte DRG"],
+            ["n2","2 NÄCHTE",erloesData.hdrg||"—","—",HDRG_ZWEIGE?"H-DRG mit Übernachtung":"H-DRG",kPre+(kUg>=2?"Gekürzte DRG":"Volle DRG")],
             ["n3","3+ NÄCHTE","—","—","—","Volle DRG"]
           ].map(function(col){
             var key=col[0],title=col[1],top=col[2],bot=col[3],topLbl=col[4],botLbl=col[5];
             if(erloesBds==="sperre"&&topLbl==="H-DRG")top="—";
-            if(key==="n2")bot=ugvd>=2?(erloesData.kurz_n2||"Gekürzt"):(erloesData.drg||"—");
+            if(key==="n2")bot=HDRG_ZWEIGE
+              ?(kUg>=2?(erloesData.kontextKurz2||"—"):(erloesData.kontextVoll||"—"))
+              :(ugvd>=2?(erloesData.kurz_n2||"Gekürzt"):(erloesData.drg||"—"));
             if(key==="n3")bot=erloesData.drg||"—";
             var isEmpf=erloesData.empf===key&&!(erloesBds==="sperre"&&key==="amb");
             return <div key={key} style={{borderRadius:8,padding:8,textAlign:"center",background:isEmpf?"rgba(0,137,123,.08)":"transparent",border:isEmpf?"2px solid #00897B":"1px solid rgba(0,0,0,.08)"}}>
