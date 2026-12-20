@@ -160,3 +160,33 @@ Live (20.12.2026, 17:27): app.html auf fuss-track.de = a47c2a1 (SHA-256 6f3634f1
 ## 21. Auftrag UC-C1, Commit 80b2bdf (Gegenprobe 20.12.2026)
 
 Diff a47c2a1 → 80b2bdf nur app.html, 8/4 Zeilen: `{DIAGNOSE}` aus `UC_GLIEDERUNG.diagnoseDativ[Kode ohne R/L/B]`, sonst ICD-Bezeichnung; (22b) als Hinweis „Stufe B nicht in den Daten“, wenn `UC_GLIEDERUNG` fehlt. app.html vom Mac md5 e695127c (mtime 1797784061691), main = origin/main. Prüfstand `c80b2bdf` (Daten wie Abschnitt 20, optexte 2d9bd6a9) und `c80b_26`: Selbsttest 2027 zeichengleich mit a47c2a1; Rückfall 2026 (22b) „1 · Hinweis – Stufe B nicht in den Daten“ statt 1 Fehler, sonst zeichengleich. Matrizen 2027 und 2026 (111/111/30) ohne Abweichung; von den 21 UC-Berichten ändern sich genau die vier erwarteten (drei Radius distal „mit distaler Radiusfraktur“, TFNA „mit pertrochantärer Femurfraktur“), von den zehn Toggle-Fällen die drei mit Radius/TFNA, sonst nichts. Live (17:34): app.html = 80b2bdf (SHA-256 92e6d774…, byte-gleich mit dem Mac), Bucket unverändert (optexte 2d9bd6a9 lag schon dort); Live-Bericht Radius distal winkelstabil beginnt „Der Patient stellte sich nach Unfall mit distaler Radiusfraktur rechts vor.“ Damit sind Stufe B und UC-C1 vollständig live. Die Meldung „(21) 26“ und „(7b) 5“ der Code-Sitzung bleiben ihr Datenstand (hier 0). Am Handy prüfen: OP-Bericht → UC → Distaler Radius → erster Satz.
+
+## 22. Auftrag Endo-B, Commit ec1aeb8 (Gegenprobe 20.12.2026)
+
+Diff 80b2bdf → ec1aeb8: nur `app.html`, 17/7 Zeilen (neue Variable `endoOpEmpfohlen`, Aufklärungssatz, Zweitmeinungsabsatz), dazu `auftrag-endo-b.md` und dieser Bericht; 0982a28 und 5fc961e enthalten keine Code-Änderung (md-Dateien, `zuordnung/implantat_zuordnung.json` 7b77b982 für UC-D). app.html vom Mac md5 0b48cd89, 975.437 Bytes, main = origin/main. Prüfstand `cec1aeb8` mit den Live-Daten (optexte 2d9bd6a9, opsteuerung 098b5170, diagnosen c8e68916, opmethoden 65a774d3, aufklaerung d9328bbb, endo 9dd297ff).
+
+**Endo-Matrix** (`probe_endo_b.js`, 13 Briefe, jeweils gegen denselben Fall mit Code 80b2bdf verglichen):
+
+| Fall | „Der Eingriff ist elektiv.“ | Zweitmeinungsabsatz |
+|---|---|---|
+| Coxarthrose, Herr, rechts, EKIT erfüllt | ja | ja |
+| dasselbe mit „Nur weitere Diagnostik“ | nein | nein |
+| Coxarthrose, Röntgen unter Grad 3 (EKIT nicht erfüllt) | nein | nein |
+| Gonarthrose, Frau, links, EKIT erfüllt | ja | ja |
+| dasselbe mit „Nur weitere Diagnostik“ | nein | nein |
+| Unikompartimentelle Arthrose medial, ohne Geschlecht, EKIT erfüllt | ja | ja |
+| dasselbe mit „Nur weitere Diagnostik“ | nein | nein |
+| Revision H-TEP aseptisch, Frau | ja | ja |
+| dasselbe mit „Nur weitere Diagnostik“ | nein | nein |
+| Revision H-TEP, V. a. septisch, Herr | nein | nein |
+| Revision K-TEP aseptisch, Herr | ja | ja |
+| dasselbe mit „Nur weitere Diagnostik“ | nein | nein |
+| Revision K-TEP, V. a. septisch, ohne Geschlecht | nein | nein |
+
+In allen 13 Briefen ist gegenüber 80b2bdf genau eine Zeile ersetzt (der alte Aufklärungssatz mit „mündlich und schriftlich“ und „Bedenkzeit“) und – nur in den sechs Fällen mit Empfehlung – eine Leerzeile und der Zweitmeinungsabsatz hinzugekommen; der Rest jedes Briefs ist zeichengleich. Wortlaut: „Der Patient wurde …“ / „Die Patientin wurde …“ / „Es erfolgte die ausführliche Aufklärung über Diagnose, Therapieoption, Risiken und Alternativen.“; Absatz wörtlich wie im Auftrag (www.endomap.de, § 27b SGB V, www.116117.de/zweitmeinung). Kein „Bedenkzeit“, kein „mündlich und schriftlich“ mehr. Keine Seitenfehler.
+
+**Übrige Pfade:** Selbsttest zeichengleich mit 80b2bdf (0 Fehler; nur Uhrzeit und Ladezeiten verschieden). Fuß-Briefe 111/111, Erlöskarten 111/111, Fuß-OP-Berichte 30/30, UC-OP-Berichte 21/21 zeichengleich mit 80b2bdf.
+
+**Live (20.12.2026, 18:40 UTC):** app.html auf fuss-track.de SHA-256 d7a70e5f…, 975.437 Bytes, byte-gleich mit dem Mac (ec1aeb8). Am Handy prüfen: Sprechstundenbrief → Endoprothetik → Revision H-TEP → aseptisch: Aufklärung endet mit „Der Eingriff ist elektiv.“, darunter der Absatz mit www.endomap.de; mit „V.a. septisch“ verschwinden beide.
+
+**Offen:** Auftrag Fuß-Zweitmeinung (`auftrag-fuss-zweitmeinung.md`, liegt seit 5fc961e im Repo, noch nicht umgesetzt); Auftrag UC-D.
