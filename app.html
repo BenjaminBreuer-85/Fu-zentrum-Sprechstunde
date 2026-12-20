@@ -8120,8 +8120,11 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       var seiteWort=side==="links"?"links":side==="rechts"?"rechts":side==="bds"?"beidseits":"";
       var pat=gender==="m"?"Der Patient":gender==="w"?"Die Patientin":"Der/Die Patient(in)";
       var patGen=gender==="m"?"der Patient":gender==="w"?"die Patientin":"der/die Patient(in)";
+      // {DIAGNOSE} steht nach "mit": gebeugte Form aus den Daten, sonst die ICD-Bezeichnung (Auftrag UC-C1)
+      var hdKode=String(hdZeile.code||"").replace(/[RLB]$/,"");
+      var diaWort=((G.diagnoseDativ||{})[hdKode])||hdZeile.desc||"";
       out+=String(G.indikation).replace(/\{PAT_GEN\}/g,patGen).replace(/\{PAT\}/g,pat)
-            .replace(/\{DIAGNOSE\}/g,hdZeile.desc||"").replace(/\{SEITE\}/g,seiteWort)
+            .replace(/\{DIAGNOSE\}/g,diaWort).replace(/\{SEITE\}/g,seiteWort)
             .replace(/ {2,}/g," ").replace(/ +\./g,".");
       out+=praeopZusatz(gender,risk,riskTxt,fprae);
     }
@@ -12679,13 +12682,14 @@ function selbsttestPruefen(D){
   p.push({nr:"22a", art:"Hinweis", titel:"UC-Diagnosen: Satzschablonen ohne Platzhalter", treffer:eindeutig(p22a)});
 
   // (22b/22c) Auftrag UC-C: Gliederung, Nachbehandlung, Toggles und Material.
-  var p22b = [], p22c = [];
+  var p22b = [], p22c = [], p22bNurHinweis = false;
   (function(){
     var UE = OT.UC_EINGRIFFE || {}, G = OT.UC_GLIEDERUNG || null, TG = OT.UC_TOGGLES || {};
     var ZUE = (D.zuordnung || {}).EINGRIFFE || {}, MUC = (D.zuordnung || {}).MAPPING_UC || {};
     var AUF = (D.aufklaerung || {}).AUFKLAERUNG_RISIKEN || {};
     if (!Object.keys(UE).length) return;
-    if (!G) { p22b.push("UC_GLIEDERUNG fehlt (optexte.json)"); return; }
+    // Datenstand ohne Stufe B (z. B. Rueckfall 2026): kein Fehler, nur ein Hinweis (Auftrag UC-C1)
+    if (!G) { p22bNurHinweis = true; p22b.push("Stufe B nicht in den Daten (optexte.json ohne UC_GLIEDERUNG)"); return; }
     ["indikation","lagerung","verband","platzhalter","entlassgespraech"].forEach(function(f){
       if (!G[f]) p22b.push("UC_GLIEDERUNG." + f + " fehlt");
     });
@@ -12721,7 +12725,7 @@ function selbsttestPruefen(D){
         p22c.push("MAPPING_UC-Schlüssel ohne UC_EINGRIFFE-Eintrag: " + k);
     });
   })();
-  p.push({nr:"22b", art:"Fehler", titel:"UC Stufe B: Gliederung, Nachbehandlung, Toggles, Material", treffer:eindeutig(p22b)});
+  p.push({nr:"22b", art:p22bNurHinweis?"Hinweis":"Fehler", titel:"UC Stufe B: Gliederung, Nachbehandlung, Toggles, Material", treffer:eindeutig(p22b)});
   p.push({nr:"22c", art:"Hinweis", titel:"UC Stufe B: Kodes ohne Katalogzeile", treffer:eindeutig(p22c)});
 
   var p5 = [];
