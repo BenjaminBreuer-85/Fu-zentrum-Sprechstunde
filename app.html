@@ -3622,6 +3622,40 @@ var _s = useState, _m = useMemo;
   // Es gibt immer genau EINE: bei einer Diagnose in der geoeffneten Gruppe
   // direkt unter den Chips, bei zweien am Ende des Diagnose-Blocks mit
   // Zwischenueberschriften.
+  // UC-D: Frakturform und Osteosynthese ergeben ueber die Matrix den
+  // OPS-Schluessel. Die Aufloesung steht in einem Effekt, damit sie auch dann
+  // stimmt, wenn mehrere Chips in einem Render-Durchgang geklickt werden.
+  React.useEffect(function(){
+    var A = ucAuswahl(); if (!A) return;
+    var FR = A.frakturen || {};
+    var baumDiag = diagnosen.filter(function(d){ return FR[d] && FR[d].konservativ !== true; });
+    if (!baumDiag.length) return;
+    var raus = [], rein = [], variante = "";
+    baumDiag.forEach(function(d){
+      var f = FR[d];
+      Object.keys(f.matrix || {}).forEach(function(k){
+        var key = String(f.matrix[k]).split("|")[0];
+        if (raus.indexOf(key) < 0) raus.push(key);
+      });
+      var formen = f.formen || [];
+      var form = formen.length ? (ucFormB[d] || "") : "";
+      var ose = ucOseB[d] || "";
+      if ((formen.length && !form) || !ose) return;
+      var tref = ucMatrixAufloesen(d, form, ose);
+      if (!tref) return;
+      if (rein.indexOf(tref.key) < 0) rein.push(tref.key);
+      if (tref.variante) variante = tref.variante;
+    });
+    setOpMethode(function(prev){
+      var n = prev.filter(function(k){ return raus.indexOf(k) < 0; });
+      rein.forEach(function(k){ if (n.indexOf(k) < 0) n.push(k); });
+      if (n.length === prev.length && n.every(function(k, i){ return k === prev[i]; })) return prev;
+      return n;
+    });
+    if (rein.length) setUcVar(variante || "wsp");
+    else setUcBriefToggles(function(p){ return Object.keys(p).length ? {} : p; });
+  }, [diagnosen, ucFormB, ucOseB]);
+
   function opMethodenKarte() {
     if (diagnosen.length === 0) return null;
     var abschnitte = diagnosen.map(function(d) {
@@ -3650,17 +3684,6 @@ var _s = useState, _m = useMemo;
       var formen = f.formen || [], osen = f.osteosynthesen || {};
       var form = formen.length ? (ucFormB[d] || "") : "";
       var ose = ucOseB[d] || "";
-      var setzen = function(neuForm, neuOse) {
-        var alt = Object.keys(f.matrix || {}).map(function(k){ return String(f.matrix[k]).split("|")[0]; });
-        var tref = (!formen.length || neuForm) && neuOse ? ucMatrixAufloesen(d, neuForm, neuOse) : null;
-        setOpMethode(function(prev){
-          var n = prev.filter(function(k){ return alt.indexOf(k) < 0; });
-          if (tref && n.indexOf(tref.key) < 0) n.push(tref.key);
-          return n;
-        });
-        if (tref) setUcVar(tref.variante || "wsp");
-        if (!tref) setUcBriefToggles({});
-      };
       return <div key={"baum_" + d} style={{ marginBottom: 8 }}>
         {formen.length > 0 && <div style={{ marginBottom: 6 }}>
           <div style={{ fontSize: 10, fontWeight: 700, color: "#5C6660", marginBottom: 4 }}>
@@ -3670,7 +3693,6 @@ var _s = useState, _m = useMemo;
             return <div key={fo} style={CB(form === fo)} onClick={function() {
               var neu = form === fo ? "" : fo;
               setUcFormB(function(p){ var n={}; for(var x in p) n[x]=p[x]; n[d]=neu; return n; });
-              setzen(neu, ose);
             }}>{FO[fo] || fo}</div>;
           })}</div>
         </div>}
@@ -3687,7 +3709,6 @@ var _s = useState, _m = useMemo;
             return <div key={os} style={CB(ose === os)} onClick={function() {
               var neu = ose === os ? "" : os;
               setUcOseB(function(p){ var n={}; for(var x in p) n[x]=p[x]; n[d]=neu; return n; });
-              setzen(form, neu);
             }}>{osen[os]}</div>;
           })}</div>
           {formen.length > 0 && !form && <div style={{ fontSize: 10, color: "#718096", marginTop: 4 }}>Bitte zuerst die Frakturform wählen.</div>}
