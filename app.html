@@ -9812,7 +9812,9 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           </OBSec>
           <OBSec title="Ellenbogen" open={ucSec.ell} onToggle={()=>setUcSec(p=>({...p,ell:!p.ell}))} active={ucOp&&(ucOp.startsWith("olekranon")||ucOp.startsWith("radius_prox"))} onReset={()=>{setUcOp("");setOlekOSE("wsp");}}>
             <div style={row}>{["olekranon_einf","olekranon_mehr","radius_prox_einf_schr","radius_prox_mehr_schr"].map(function(k){return UC_EINGRIFFE[k]?<div key={k} style={chip(ucOp===k)} onClick={function(){setUcOp(ucOp===k?"":k);if(k==="olekranon_mehr"&&olekOSE==="schr")setOlekOSE("wsp");}}>{UC_EINGRIFFE[k].l}</div>:null;})}</div>
-            {ucOp&&ucOp.startsWith("olekranon")&&<div style={{marginTop:8,padding:"6px 10px",background:"rgba(0,0,0,.02)",border:"1px solid rgba(0,0,0,.08)",borderRadius:6}}>
+            {/* UC-D1: Die Varianten stehen nur zur Wahl, wenn der Eintrag sie
+                fuehrt - der 2026-Datenstand hat keine. */}
+            {ucOp&&ucOp.startsWith("olekranon")&&(UC_EINGRIFFE[ucOp]||{}).varianten&&<div style={{marginTop:8,padding:"6px 10px",background:"rgba(0,0,0,.02)",border:"1px solid rgba(0,0,0,.08)",borderRadius:6}}>
               <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:4}}>OSTEOSYNTHESE-VERFAHREN</div>
               <div style={row}>
                 <div style={chip(olekOSE==="wsp")} onClick={()=>setOlekOSE("wsp")}>Winkelstab. Platte</div>
