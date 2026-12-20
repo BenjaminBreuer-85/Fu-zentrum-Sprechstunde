@@ -4782,7 +4782,15 @@ var _s = useState, _m = useMemo;
         ab += " In Anbetracht der Befundkonstellation handelt es sich um einen Therapieversuch, inwiefern eine Befundbesserung erzielt werden kann, ist nicht klar in Aussicht zu stellen.";
         ab += " Es besteht ein erhöhtes Risiko persistenter Beschwerden oder eines unbefriedigenden Verlaufes.";
       }
-      ab += "\n\nGerne kann sich auch eine weitere Meinung eingeholt werden (beispielsweise in einem anderen zertifizierten Fußzentrum, Sie finden die Einrichtung in Ihrer Nähe auf www.clarmap.de). Der Eingriff ist elektiv.";
+      // Auftrag Fuss-Zweitmeinung: Beim diabetischen Fusssyndrom tritt an die
+      // Stelle des Elektiv-Satzes der Hinweis auf den gesetzlichen Anspruch
+      // nach Paragraf 27b SGB V (G-BA-Liste: Amputation beim diabetischen
+      // Fusssyndrom).
+      var dfZweitmeinung = ops.some(function(o) { return o === "df_debridement" || o === "df_amputation"; });
+      ab += "\n\nGerne kann sich auch eine weitere Meinung eingeholt werden (beispielsweise in einem anderen zertifizierten Fußzentrum, Sie finden die Einrichtung in Ihrer Nähe auf www.clarmap.de)."
+          + (dfZweitmeinung
+              ? " Für eine Amputation beim diabetischen Fußsyndrom besteht zudem ein gesetzlicher Anspruch auf eine unabhängige ärztliche Zweitmeinung (§ 27b SGB V); die dafür zugelassenen Ärztinnen und Ärzte finden Sie auf www.116117.de/zweitmeinung."
+              : " Der Eingriff ist elektiv.");
     } else {
       ab += "\n\nNach gründlicher Abwägung raten wir zu konservativer weiterer Therapie.";
     }
