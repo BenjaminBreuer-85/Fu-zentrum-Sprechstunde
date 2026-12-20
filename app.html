@@ -4349,8 +4349,10 @@ var _s = useState, _m = useMemo;
     if (istUcBrief && BRIEF_UC) {
       // Auftrag UC-A: Satzschablone aus den Daten. {UNFALL} nimmt den Chip oder
       // den Freitext, ohne Angabe "einem Unfall"; {ZEIT} bleibt ohne Chip leer.
+      // UC-A2: {PAT} beugt nach Geschlecht; ohne Angabe gilt anamneseNeutral.
       var dUc = diagnosen[0];
-      anam = String(BRIEF_UC.anamnese)
+      anam = String(gender ? BRIEF_UC.anamnese : (BRIEF_UC.anamneseNeutral || BRIEF_UC.anamnese))
+        .replace("{PAT}", dd)
         .replace("{UNFALL}", (ucUnfall && ucUnfall.trim()) ? ucUnfall.trim() : "einem Unfall")
         .replace("{ZEIT}", ucZeit || "")
         .replace("{LOK}", (DIAG[dUc] && DIAG[dUc].lokBeschwerden) || "");
@@ -4510,22 +4512,29 @@ var _s = useState, _m = useMemo;
                : saetze.length > 2 ? saetze.slice(0, -1).join(", ") + " und " + saetze[saetze.length - 1]
                : "";
       var methode = (dg.opMethoden || []).filter(function(m) { return opMethode.indexOf(m) >= 0; })[0];
+      // UC-A2: Die Saetze stehen vollstaendig in den Daten; je Diagnose koennen
+      // satzStabil, satzInstabil, ueberweisung und bisOp sie ersetzen.
+      var stabil   = dg.satzStabil || BRIEF_UC.stabil || "";
+      var instabil = String(dg.satzInstabil || BRIEF_UC.instabil || "").replace("{KRITERIEN}", krit);
+      var ueberw   = dg.ueberweisung || BRIEF_UC.ueberweisungStandard || "";
+      var bisOp    = dg.bisOp || BRIEF_UC.bisOpStandard || "";
+      // Bei zwei Diagnosen sagt der Vorspann, welche gemeint ist.
+      var vorspann = (diagnosen.length > 1 && dg.label) ? (dg.label + ": ") : "";
       if (!krit) {
-        ab += "\n\n" + String(BRIEF_UC.therapieKonservativ).replace("{PFAD}", dg.konservativPfad || "__");
+        ab += "\n\n" + vorspann + String(BRIEF_UC.therapieKonservativ).replace("{STABIL}", stabil)
+                                                                      .replace("{PFAD}", dg.konservativPfad || "__");
         ucProcedere.push(BRIEF_UC.procedereKonservativ);
       } else if (methode && OPS[methode]) {
-        ab += "\n\n" + String(BRIEF_UC.therapieOperativ).replace("{KRITERIEN}", krit)
-                                                        .replace("{EINGRIFF}", OPS[methode].b);
+        ab += "\n\n" + vorspann + String(BRIEF_UC.therapieOperativ).replace("{INSTABIL}", instabil)
+                                                                   .replace("{EINGRIFF}", OPS[methode].b);
         var ucRisiken = [];
         String(OPS[methode].r || "").split(", ").forEach(function(r) { if (r && ucRisiken.indexOf(r) < 0) ucRisiken.push(r); });
         if (ucRisiken.length > 0) ab += " Es bestehen bei operativem Vorgehen gewisse Risiken (unter anderem: " + ucRisiken.join(", ") + ").";
         if ((dg.konservativ || []).length > 0) ab += " Es bestehen konservative Alternativen: " + dg.konservativ.join(", ") + ".";
-        ucProcedere.push(BRIEF_UC.procedereOperativ);
+        ucProcedere.push(String(BRIEF_UC.procedereOperativ).replace("{BIS_OP}", bisOp));
       } else {
-        ab += "\n\n" + String(BRIEF_UC.therapieUeberweisung).replace("{KRITERIEN}", krit)
-                .replace("{UEBERWEISUNG}", dg.ueberweisung
-                  || "Die Entscheidung über eine operative Versorgung erfolgt in der Wiedervorstellung.");
-        ucProcedere.push(BRIEF_UC.procedereKonservativ);
+        ab += "\n\n" + vorspann + String(BRIEF_UC.therapieUeberweisung).replace("{INSTABIL}", instabil)
+                                                                        .replace("{UEBERWEISUNG}", ueberw);
         ucProcedere.push(BRIEF_UC.procedereUeberweisung);
       }
     });
@@ -12403,7 +12412,7 @@ function selbsttestPruefen(D){
   p.push({nr:"21", art:"Fehler", titel:"Testfälle "+ABRECHNUNGSJAHR, treffer:p21});
 
   // (22) Auftrag UC-A: Vollstaendigkeit der UC-Diagnosen und ihrer Verweise.
-  var p22 = [];
+  var p22 = [], p22a = [];
   (function(){
     var BU = (D.diagnosen || {}).BRIEF_UC || null;
     var SONO_S = (D.sono || {}).STRUKTUREN || {};
@@ -12427,13 +12436,26 @@ function selbsttestPruefen(D){
     });
     if (ucD.length) {
       if (!BU) p22.push("BRIEF_UC fehlt");
-      else ["anamnese","arbeitsunfall","therapieKonservativ","therapieOperativ","therapieUeberweisung",
-            "procedereKonservativ","procedereOperativ","procedereUeberweisung","au"].forEach(function(k){
-        if (!BU[k]) p22.push("BRIEF_UC."+k+" fehlt");
+      else {
+        ["anamnese","arbeitsunfall","therapieKonservativ","therapieOperativ","therapieUeberweisung",
+         "procedereKonservativ","procedereOperativ","procedereUeberweisung","au",
+         // UC-A2: die Saetze stehen in den Daten, nicht im Code.
+         "anamneseNeutral","stabil","instabil","ueberweisungStandard","bisOpStandard"].forEach(function(k){
+          if (!BU[k]) p22.push("BRIEF_UC."+k+" fehlt");
+        });
+        [["anamnese","{PAT}"],["therapieKonservativ","{STABIL}"],["therapieOperativ","{INSTABIL}"],
+         ["therapieUeberweisung","{UEBERWEISUNG}"],["procedereOperativ","{BIS_OP}"]].forEach(function(x){
+          if (BU[x[0]] && String(BU[x[0]]).indexOf(x[1]) < 0) p22.push("BRIEF_UC."+x[0]+" ohne "+x[1]);
+        });
+      }
+      ucD.forEach(function(d){
+        if (DIAG[d].satzInstabil && String(DIAG[d].satzInstabil).indexOf("{KRITERIEN}") < 0)
+          p22a.push(d+" → satzInstabil ohne {KRITERIEN}");
       });
     }
   })();
   p.push({nr:"22", art:"Fehler", titel:"UC-Diagnosen: Felder und Verweise", treffer:eindeutig(p22)});
+  p.push({nr:"22a", art:"Hinweis", titel:"UC-Diagnosen: Satzschablonen ohne Platzhalter", treffer:eindeutig(p22a)});
 
   var p5 = [];
   Object.keys(T).forEach(function(k){ var v = T[k]; if (typeof v !== "string") return;
