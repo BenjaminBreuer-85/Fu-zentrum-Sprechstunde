@@ -4,7 +4,8 @@
   "Preise sind Nutzerdaten und liegen ausschliesslich im Supabase-Konto des jeweiligen Nutzers.",
   "Bezeichnungen sind bewusst markenfrei; Nutzer koennen sie in der App auf ihre Produkte umbenennen.",
   "MAPPING_OPS verbindet die Abrechnungs-Keys (OP_STEUERUNG) mit den Materialsaetzen.",
-  "Stufe B UC (20.12.2026): neun Katalogeinträge, zehn EINGRIFFE-Einträge der Sektion Unfallchirurgie, MAPPING_UC für die 21 UC-Schlüssel (Olekranon-Varianten als key|variante) und drei Toggles als toggle:<id> — getrennt von MAPPING_OPS, weil die App MAPPING_OPS gegen OP_STEUERUNG prüft (Daten-Warnung) und UC_EINGRIFFE dort nicht stehen; der Code (UC-C) liest MAPPING_UC. Stückzahlen nach den OP-Texten, vom Autor freigegeben 20.12.2026; Preise nur im Supabase-Konto."
+  "Stufe B UC (20.12.2026): neun Katalogeinträge, zehn EINGRIFFE-Einträge der Sektion Unfallchirurgie, MAPPING_UC für die 21 UC-Schlüssel (Olekranon-Varianten als key|variante) und drei Toggles als toggle:<id> — getrennt von MAPPING_OPS, weil die App MAPPING_OPS gegen OP_STEUERUNG prüft (Daten-Warnung) und UC_EINGRIFFE dort nicht stehen; der Code (UC-C) liest MAPPING_UC. Stückzahlen nach den OP-Texten, vom Autor freigegeben 20.12.2026; Preise nur im Supabase-Konto.",
+  "UC-D (20.12.2026): Katalog nagel_elastic_titan, Eingriff klav_draht, MAPPING_UC klav_einf_draht/klav_mehr_draht."
  ],
  "KATALOG": {
   "tep_ax_schaft_basis": {
@@ -209,6 +210,10 @@
   },
   "nagel_femur_prox_set": {
    "bezeichnung": "Proximaler Femurnagel mit Klinge und Verriegelungsschraube",
+   "kategorie": "Nägel"
+  },
+  "nagel_elastic_titan": {
+   "bezeichnung": "Elastischer Titannagel (Klavikula)",
    "kategorie": "Nägel"
   }
  },
@@ -1111,6 +1116,18 @@
      }
     ]
    }
+  },
+  "klav_draht": {
+   "name": "Klavikula-Osteosynthese (elastischer Draht)",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "nagel_elastic_titan",
+      "anzahl": 1
+     }
+    ]
+   }
   }
  },
  "MAPPING_OPS": {
@@ -1378,6 +1395,14 @@
   ],
   "toggle:zusatzplatte_dorsal": [
    "zusatzplatte_dorsal",
+   "Standard"
+  ],
+  "klav_einf_draht": [
+   "klav_draht",
+   "Standard"
+  ],
+  "klav_mehr_draht": [
+   "klav_draht",
    "Standard"
   ]
  }
