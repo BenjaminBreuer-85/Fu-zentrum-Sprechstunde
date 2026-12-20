@@ -122,8 +122,12 @@ typeof e)throw Error("bad rs block @ typeNumber:"+b+"/errorCorrectLevel:"+a);b=e
   .sb-kopf-seite { grid-area: 2 / 1 / 3 / -1; }
   .sb-kopf-begl  { grid-area: 3 / 1 / 4 / -1; }
   @media (min-width: 640px) {
-    .sb-kopf { grid-template-columns: auto auto auto 1fr; }
-    .sb-kopf-gesch, .sb-kopf-seite, .sb-kopf-alter, .sb-kopf-begl { grid-area: auto; }
+    /* Nachtrag C.7a: Begleitung steht auch am Desktop in einer eigenen Zeile
+       ueber die volle Breite — in der 1fr-Spalte brach die Beschriftung um
+       und der Platzhalter war abgeschnitten. */
+    .sb-kopf { grid-template-columns: auto auto auto; }
+    .sb-kopf-gesch, .sb-kopf-seite, .sb-kopf-alter { grid-area: auto; }
+    .sb-kopf-begl { grid-area: 2 / 1 / 3 / -1; }
   }
   /* OP-Bericht layout */
   .ob-split { max-width: 1200px; margin: 0 auto; }
@@ -4833,9 +4837,9 @@ var _s = useState, _m = useMemo;
               Fachrichtung. Die Klick-Logik ist unveraendert. */}
           <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3, marginTop: 8 }}>ANLASS</div>
           <div style={row}>
-            <div style={GB(meMode)} onClick={function(){if(meMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setMeMode(true);setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
-            <div style={GB(kontrolleMode)} onClick={function(){if(kontrolleMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setKontrolleMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
-            <div style={GB(znaMode)} onClick={function(){if(znaMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setZnaMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}>🚑 ZNA{znaMode?" (aktiv)":""}</div>
+            <div style={GB(meMode)} onClick={function(){if(meMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setMeMode(true);setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🔩 Metallentfernung</div>
+            <div style={GB(kontrolleMode)} onClick={function(){if(kontrolleMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setKontrolleMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🩺 Verlaufskontrolle</div>
+            <div style={GB(znaMode)} onClick={function(){if(znaMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setZnaMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}>🚑 ZNA</div>
           </div>
         </div>
         {(meMode || kontrolleMode || znaMode) && <div style={{marginBottom:6, display:"flex", gap:8, flexWrap:"wrap"}}>
