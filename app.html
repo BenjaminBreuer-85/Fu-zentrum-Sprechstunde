@@ -5854,6 +5854,7 @@ var BAUSTEIN_INDEX = [
     { key: "humerus_subcap_wsp", titel: "Humerus subcapital (winkelstab. Platte)" },
     { key: "humerus_targon_nagel", titel: "Humerusschaft (Nagel)" },
     { key: "klav_wsp", titel: "Klavikula (Platte)" },
+    { key: "fraktur_fibula_schr", titel: "Fibula distal (Zugschrauben)" },
   ] },
   { sektion: "Sonstiges", eintraege: [
     { key: "as_naht", titel: "Achillessehnennaht — Datentext, zurzeit nicht eingefügt" },
@@ -7654,6 +7655,15 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     // Nachtrag C.5: dieselben Konstellationen wie die Karte, ohne
     // Empfehlungswort.
     if(HDRG_ZWEIGE){
+      // Auftrag UC-B: Eintraege ohne Hybrid-DRG und ohne Kette (Duokopf, TFNA,
+      // Humerus subcapital, Humerusschaft) kennen keine Konstellationen — fuer
+      // sie nur die stationaere Zuordnung. Ist die Hybrid dagegen durch den
+      // Check ausgeschlossen, bleibt der Satz mit dem Grund stehen.
+      if(!d.hasHDRG&&!d.kette)
+        return "\n\nERLÖSÜBERSICHT – "+d.label
+          +"\nKeine Hybrid-DRG. Stationär: DRG "+d.basis+" "+d.basisE+eurSuffix(d.basisE)
+          +" ab 2 Belegungstagen, 1 Belegungstag gekürzt."
+          +"\n"+d.hint;
       var bt=((HDRG_ZWEIGE.allgemein)||{}).belegungstageMax; if(bt==null)bt=2;
       var ko=(d.kontextOps||[]).join(", ");
       return "\n\nERLÖSÜBERSICHT – "+d.label
@@ -11894,11 +11904,16 @@ function selbsttestPruefen(D){
   // 16 (12.12.2026): Werkzeug "Meine Textbausteine" — jeder Baustein braucht
   // einen Stand in T_STAND (fuer die Marke "Original aktualisiert") und einen
   // Platz im BAUSTEIN_INDEX, sonst ist er im Werkzeug nicht zu finden.
-  var TST = OT.T_STAND || {}, p16 = [], imIndex = {};
+  // Auftrag UC-B (20.12.2026): Ein Text ohne Platz im Index ist ein Fehler —
+  // er ist im Werkzeug nicht zu finden. Ein Platz im Index ohne Text ist nur
+  // ein Hinweis: so darf der Code einen Baustein schon vorsehen, dessen Text
+  // noch im Bucket unterwegs ist. Die Lage bleibt sichtbar, bricht den
+  // Selbsttest aber nicht.
+  var TST = OT.T_STAND || {}, p16 = [], p16a = [], imIndex = {};
   (typeof BAUSTEIN_INDEX !== "undefined" ? BAUSTEIN_INDEX : []).forEach(function(sek){
     (sek.eintraege || []).forEach(function(e){
       imIndex[e.key] = true;
-      if (!(e.key in T)) p16.push(e.key + " → im BAUSTEIN_INDEX, aber nicht in optexte.T");
+      if (!(e.key in T)) p16a.push(e.key + " → im BAUSTEIN_INDEX, aber nicht in optexte.T");
     });
   });
   Object.keys(T).forEach(function(k){
@@ -11906,6 +11921,7 @@ function selbsttestPruefen(D){
     if (!imIndex[k]) p16.push(k + " → kein Eintrag im BAUSTEIN_INDEX");
   });
   p.push({nr:"16", art:"Fehler", titel:"Textbausteine: optexte.T gegen T_STAND und BAUSTEIN_INDEX", treffer:p16.sort()});
+  p.push({nr:"16a", art:"Hinweis", titel:"Bausteine im BAUSTEIN_INDEX, deren Text noch fehlt", treffer:p16a.sort()});
 
   // 17 (13.12.2026): EKIT-Block der Endoprothetik. Der Code fuellt nur
   // Platzhalter — fehlt ein Stueck der Daten, faellt es hier auf.
