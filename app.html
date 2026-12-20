@@ -1514,18 +1514,28 @@ const KONTROLLE_LABEL = window._DATA.diagnosen.KONTROLLE_LABEL;
 const DIAG_GRUPPEN = (function(){
   var roh = window._DATA.diagnosen.DIAG_GRUPPEN || [];
   var gruppen = roh.map(function(g){
-    return { titel: g.titel, diagnosen: (g.diagnosen||[]).filter(function(k){ return !!DIAG[k]; }) };
+    // Auftrag UC-A: "fachrichtung" steht in den Daten; ohne Angabe gilt "fuss".
+    return { titel: g.titel, fachrichtung: g.fachrichtung || "fuss",
+             diagnosen: (g.diagnosen||[]).filter(function(k){ return !!DIAG[k]; }) };
   }).filter(function(g){ return g.diagnosen.length; });
   var genannt = {};
   gruppen.forEach(function(g){ g.diagnosen.forEach(function(k){ genannt[k] = true; }); });
   var rest = Object.keys(DIAG).filter(function(k){ return !genannt[k]; });
-  if (rest.length) gruppen.push({ titel: "Weitere", diagnosen: rest });
+  // "Weitere" je Fachrichtung, damit eine ungenannte UC-Diagnose nicht im
+  // Fuss-Pfad auftaucht und trotzdem erreichbar bleibt.
+  ["fuss", "uc"].forEach(function(f){
+    var r = rest.filter(function(k){ return ((DIAG[k]||{}).fachrichtung || "fuss") === f; });
+    if (r.length) gruppen.push({ titel: "Weitere", fachrichtung: f, diagnosen: r });
+  });
   return gruppen;
 })();
 // Verlaufsdokumentation (interner Karteieintrag). KONTROLLE_TEXT/LABEL oben
 // bleiben bis zur Abnahme des neuen Flows liegen, damit ein Rueckschritt ohne
 // Datenaenderung moeglich ist.
 const KV2 = window._DATA.diagnosen.KONTROLLE_V2 || null;
+// Unfallchirurgie (Auftrag UC-A): Satzschablonen und Zeitchips des UC-Briefs.
+const BRIEF_UC = window._DATA.diagnosen.BRIEF_UC || null;
+const UNFALL_ZEIT = window._DATA.diagnosen.UNFALL_ZEIT || [];
 // Abweichungen, die einem Normalsatz widersprechen. Wird die Abweichung
 // gewaehlt, faellt der Normalsatz weg — der Anwender kann ihn wieder setzen.
 const KV2_WIDERSPRUCH = { infekt: ["wunde"], whs: ["wunde"] };
@@ -2831,6 +2841,88 @@ function stillgelegt(basis){
   });
 }
 
+// ============================================================
+// Unfallchirurgie: EINE Rechnung fuer OP-Bericht und Sprechstundenbrief
+// ------------------------------------------------------------
+// Auftrag UC-A (20.12.2026): Die Erloesrechnung der UC-Eingriffe stand im
+// OP-Bericht. Der Sprechstundenbrief zeigt dieselbe Karte, deshalb liegt die
+// Rechnung hier auf Modulebene und beide Module rufen sie auf.
+// opt: {alter, beidseits, pccl, vwd, schnitt, spongiosa, zweig, ausschluss}.
+// Der Brief setzt nur alter, beidseits und pccl (Auftrag UC-A, Punkt 5).
+// ============================================================
+var UC_SCHNITT_TAB = "I29-V5";
+function ucEintrag(key){
+  var E = window._DATA && window._DATA.optexte && window._DATA.optexte.UC_EINGRIFFE;
+  return (key && E && E[key]) || null;
+}
+// Wirksame Variante des UC-Eintrags (Nachtrag C.1): traegt der Eintrag
+// "varianten" (Olekranon: Osteosyntheseverfahren), bestimmt die Auswahl die
+// Kodes, die Kette, die H-DRG und die Basis-DRG. Ohne "varianten" oder ohne
+// passenden Schluessel bleibt es beim Eintrag.
+function ucVarianteFuer(key, variante){
+  var e = ucEintrag(key);
+  if (!e) return null;
+  var v = e.varianten && e.varianten[variante];
+  if (!v) return { ops: e.ops, kette: e.kette, hdrg: e.hdrg, basis: e.basis, hinweis: "" };
+  return { ops: v.ops || e.ops, kette: v.kette || e.kette, hdrg: v.hdrg || e.hdrg,
+           basis: v.basis || e.basis, hinweis: e.variantenHinweis || "" };
+}
+// Regelauswertung des UC-Falls (Format 2027): die Kette aus UC_EINGRIFFE
+// rechnet Zweig und Stufe. In den Fall gehen nur die Groessen ein, die der
+// Pruefkasten des OP-Berichts setzt: PCCL, Belegungstage, Schnittbildgebung
+// (I29-V5, nur Kette I29M) und die Spongiosaplastik aus kontextOps (AKF08-V6).
+function ucZweigFuer(key, variante, opt){
+  var e = ucEintrag(key), V = ucVarianteFuer(key, variante), o = opt || {};
+  if (!e || !V || !V.kette || !HDRG_ZWEIGE || !window._zweigeBewerten) return null;
+  var codes = (V.ops || []).slice();
+  if (o.schnitt === true && V.kette === "I29M")
+    window._HTABC(UC_SCHNITT_TAB).slice(0, 1).forEach(function(c){ codes.push(c); });
+  if (o.spongiosa === true) (e.kontextOps || []).forEach(function(c){ if (codes.indexOf(c) < 0) codes.push(c); });
+  return window._zweigeBewerten(V.kette, { codes: codes, hd: null, nd: [],
+    alter: (parseInt(o.alter, 10) || 40), beidseits: !!o.beidseits,
+    pccl: o.pccl === true ? 3 : 0, tagesdifferenz: o.vwd === true ? 3 : 1 });
+}
+function ucErloesFuer(key, variante, opt){
+  var e = ucEintrag(key);
+  if (!e) return null;
+  var o = opt || {};
+  // Single Source: Voll-DRG- und H-DRG-Erloese aus window._DRG/_HDRG ableiten (keine Doppelpflege).
+  // Literale (e.basisE/e.hdrgE) dienen nur als Fallback, wenn der Code nicht im Block steht (z.B. Platzhalter "___").
+  // Format 2027: Zweig und Stufe kommen aus der Regelauswertung; e.hdrg und
+  // e.basis sind nur noch der Rueckfall fuer Daten ohne Kette.
+  var V = ucVarianteFuer(key, variante) || {ops:e.ops,kette:e.kette,hdrg:e.hdrg,basis:e.basis,hinweis:""};
+  var zweig = (o.zweig !== undefined) ? o.zweig : ucZweigFuer(key, variante, o);
+  var ausgeschlossen = o.ausschluss || null;
+  var hCode=(HDRG_ZWEIGE&&zweig)?zweig.hybrid:(V.hdrg!=="—"?V.hdrg:null);
+  var bCode=(HDRG_ZWEIGE&&zweig&&zweig.drg)?zweig.drg:V.basis;
+  // Fehlt der LBFW, steht "ausstehend" — die Literale von 2026 gelten dann
+  // nicht mehr (Umbauplan D4).
+  var _lit=function(v){ return window._LBFW()==null?"ausstehend":v; };
+  var _bE=(bCode&&window._E(bCode)!=null)?window._EF(bCode):_lit(e.basisE);
+  var _hE=(hCode&&window._H(hCode,"mit")!=null)?window._eurH(window._H(hCode,"mit")):_lit(e.hdrgE);
+  var _hEohne=(hCode&&window._H(hCode,"ohne")!=null)?window._eurH(window._H(hCode,"ohne")):_lit(e.hdrgE);
+  var hasHDRG=!!hCode&&!ausgeschlossen;
+  var parseEU=function(s){if(!s||s==="—")return 0;return Number(String(s).replace(/\./g,"").replace(",","."))||0;};
+  var fmt=function(n){return n.toLocaleString("de-DE");};
+  var basisNum=parseEU(_bE);
+  var abschlagPerDay=window._ABT(bCode);
+  var t1abschlag=abschlagPerDay!==null&&basisNum?fmt(basisNum-abschlagPerDay):null;
+  var t1abschlagPerDay=abschlagPerDay!==null?fmt(abschlagPerDay):null;
+  return {label:e.l,ops:V.ops,kontextOps:e.kontextOps||[],kontextHinweis:e.kontextHinweis||"",
+    kette:V.kette||null,zweig:zweig||null,merkblatt:e.merkblatt||null,
+    variantenHinweis:V.hinweis||"",
+    amb:hasHDRG?"H-DRG "+hCode+" "+_hEohne+" €"+(window._HK(hCode)?" ("+window._HK(hCode)+")":""):"KEINE H-DRG",
+    n1:hasHDRG?"Kurzlieger ≈ H-DRG":"Kurzlieger "+bCode+" ~"+_bE+" €",
+    n2:bCode+" "+_bE+" €",
+    n3:bCode+" "+_bE+" €",
+    empf:hasHDRG?"amb":"n2",hint:e.hint,kodier:e.kodier,
+    pct:e.pct,hdrg:hasHDRG?hCode:"—",hdrgE:hasHDRG?_hE:"—",hdrgEOhne:hasHDRG?_hEohne:"—",basis:bCode,basisE:_bE,
+    hasHDRG:hasHDRG,
+    t1abschlag:t1abschlag,
+    t1abschlagPerDay:t1abschlagPerDay,
+    ausgeschlossen:ausgeschlossen};
+}
+
 function SprechstundenbriefApp(props) {
   // Wechsel in ein anderes Werkzeug (etwa „Preise hinterlegen" in der
   // Fallsteuerung). setTool lebt in App und kommt als Eigenschaft herein;
@@ -2845,7 +2937,15 @@ var _s = useState, _m = useMemo;
   // (Umbauplan D6); es geht nur noch als Zahl in die Route "alterUnter 16" ein.
   var als = _s("40"), alter = als[0], setAlter = als[1];
   // ENDO-Pfad
-  var pas = _s("fuss"), pfad = pas[0], setPfad = pas[1];// "fuss" | "endo"
+  var pas = _s("fuss"), pfad = pas[0], setPfad = pas[1];// "fuss" | "endo" | "uc"
+  // UC-Pfad (Auftrag UC-A): Unfallhergang und Zeitpunkt gelten fuer den Fall,
+  // Klassifikation und Entscheidungskriterien je Diagnose.
+  var uus = _s(""), ucUnfall = uus[0], setUcUnfall = uus[1];
+  var uzs = _s(""), ucZeit = uzs[0], setUcZeit = uzs[1];
+  var uks = _s({}), ucKlass = uks[0], setUcKlass = uks[1];   // Diagnose -> id
+  var ucs = _s({}), ucKrit = ucs[0], setUcKrit = ucs[1];     // Diagnose -> [id]
+  var ubs = _s(false), ucBG = ubs[0], setUcBG = ubs[1];
+  var uvs = _s(""), ucVar = uvs[0], setUcVar = uvs[1];       // Olekranon: Osteosyntheseverfahren
   var eds = _s(""), endoDiag = eds[0], setEndoDiag = eds[1];// coxarthrose | htep_schmerz | gonarthrose | knie_uni | ktep_schmerz
   var esps = _s(""), endoSep = esps[0], setEndoSep = esps[1];// aseptisch | septisch (nur bei TEP_schmerz)
   var euns = _s(""), endoUni = euns[0], setEndoUni = euns[1];// medial | lateral (nur bei knie_uni)
@@ -3034,7 +3134,9 @@ var _s = useState, _m = useMemo;
   // den Block stillschweigend verschwinden zu lassen.
   var aufOhneZiel = _m(function() {
     if (!opMethode || opMethode.length === 0) return [];
-    return opMethode.filter(function(k){ return !PATIENT_EINGRIFF_MAP[k]; })
+    // Auftrag UC-A: UC-Eingriffe haben bewusst keinen Patientenartikel —
+    // sie stehen hier nicht als Luecke.
+    return opMethode.filter(function(k){ return !PATIENT_EINGRIFF_MAP[k] && !ucEintrag(k); })
                     .map(function(k){ return (OPS[k] && OPS[k].k) || k; });
   }, [opMethode]);
 
@@ -3052,7 +3154,9 @@ var _s = useState, _m = useMemo;
   }, [diagnosen]);
   var diagOhneZiel = _m(function() {
     if (!diagnosen || diagnosen.length === 0) return [];
-    return diagnosen.filter(function(d){ return !PATIENT_DIAGNOSE_MAP[d]; })
+    // Auftrag UC-A: UC-Diagnosen haben bewusst keinen Patientenartikel —
+    // sie stehen hier nicht als Luecke.
+    return diagnosen.filter(function(d){ return !PATIENT_DIAGNOSE_MAP[d] && !(DIAG[d] && DIAG[d].fachrichtung === "uc"); })
                     .map(function(d){ return (DIAG[d] && DIAG[d].label) || d; });
   }, [diagnosen]);
 
@@ -3358,6 +3462,84 @@ var _s = useState, _m = useMemo;
     </>;
   }
 
+  // Auftrag UC-A: Fuer Schluessel aus UC_EINGRIFFE rechnet die UC-Fassung
+  // (ucErloesFuer, Modulebene) — dieselbe Rechnung wie im OP-Bericht. Der
+  // Brief kennt als Ausschluesse nur PCCL (nicht erhoben) und Beidseits.
+  var ucBriefKey = opMethode.filter(function(k){ return !!ucEintrag(k); })[0] || "";
+  var ucBriefZweig = ucBriefKey
+    ? ucZweigFuer(ucBriefKey, ucVar || "wsp", {alter: alter, beidseits: seite === "bds"})
+    : null;
+  var ucBriefErloes = ucBriefKey
+    ? ucErloesFuer(ucBriefKey, ucVar || "wsp", {alter: alter, beidseits: seite === "bds",
+        zweig: ucBriefZweig,
+        ausschluss: (HDRG_ZWEIGE && ucBriefZweig && !ucBriefZweig.hybrid)
+          ? {grund: grundSatz(ucBriefZweig.grund)} : null})
+    : null;
+  function ucErloesKarte(){
+    var d = ucBriefErloes;
+    if (!d) return null;
+    var sp = {display:"grid",gridTemplateColumns:"110px 1fr 1fr 1fr 1fr",gap:6};
+    var zelle = function(k1, k2, betont, warn){
+      return <div style={{borderRadius:6,padding:8,textAlign:"center",
+        border: betont?"2px solid #00897B":(warn?"1px solid rgba(198,40,40,.4)":"1px solid rgba(0,0,0,.08)"),
+        background: betont?"rgba(0,137,123,.12)":(warn?"rgba(198,40,40,.06)":"transparent")}}>
+        <div style={{fontSize:11,fontWeight:600,color:betont?"#00897B":"#2D3748"}}>{k1}</div>
+        <div style={{fontSize:11,color:betont?"#00897B":"#2D3748"}}>{k2}</div>
+      </div>;
+    };
+    return <div>
+      <div style={{fontSize:12,fontWeight:700,color:"#2D3748",marginBottom:2}}>Fallsteuerung – {d.label}</div>
+      <div style={{fontSize:10,color:"#718096",marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}{d.kette?" · Kette "+d.kette:""}</div>
+      <UmbauHinweis style={{marginTop:-4}}/>
+      <MerkblattZeilen codes={d.ops} keys={[ucBriefKey]} style={{marginTop:-4}}/>
+      {d.hasHDRG
+        ?<div style={{marginBottom:8,fontSize:11,color:"#2D3748"}}>H-DRG {d.hdrg}: <span style={{color:"#00897B",fontWeight:600}}>{d.hdrgE}{eurSuffix(d.hdrgE)}</span> · volle DRG {d.basis} ({d.basisE}{eurSuffix(d.basisE)})</div>
+        :<div style={{marginBottom:8,fontSize:11,color:"#2D3748"}}>Keine H-DRG – ausschließlich reguläre DRG {d.basis} (<span style={{color:"#00897B",fontWeight:600}}>{d.basisE}{eurSuffix(d.basisE)}</span>){d.ausgeschlossen?" — "+d.ausgeschlossen.grund:""}</div>}
+      {d.variantenHinweis&&<div style={{marginTop:-6,marginBottom:8,fontSize:10,lineHeight:1.5,color:"#718096"}}>{d.variantenHinweis}</div>}
+      <div className="rmob5 rmob5head" style={Object.assign({marginBottom:4},sp)}>
+        <div></div>
+        {["AMBULANT","1 NACHT","2 NÄCHTE","3+ NÄCHTE"].map(function(h){
+          return <div key={h} style={{fontSize:10,fontWeight:700,color:"#718096",textAlign:"center"}}>{h}</div>;
+        })}
+      </div>
+      {d.hasHDRG&&<div className="rmob5 rmob5vals" style={Object.assign({marginBottom:6},sp)}>
+        <div style={{fontSize:10,fontWeight:700,color:"#00697B",alignSelf:"center",lineHeight:1.3}}>OHNE Kontext<div style={{fontSize:10,fontWeight:400,color:"#718096"}}>Hybrid-Pfad</div></div>
+        {zelle("H-DRG "+d.hdrg,(d.hdrgEOhne||d.hdrgE)+eurSuffix(d.hdrgEOhne||d.hdrgE),true,false)}
+        {zelle("H-DRG "+d.hdrg,d.hdrgE+eurSuffix(d.hdrgE),false,false)}
+        {zelle("H-DRG "+d.hdrg,d.hdrgE+eurSuffix(d.hdrgE),false,false)}
+        {zelle("DRG "+d.basis,d.basisE+eurSuffix(d.basisE),false,true)}
+      </div>}
+      <div className="rmob5 rmob5vals" style={sp}>
+        <div style={{fontSize:10,fontWeight:700,color:"#00697B",alignSelf:"center",lineHeight:1.3}}>{d.hasHDRG?"MIT Kontext":"Reguläre DRG"}<div style={{fontSize:10,fontWeight:400,color:"#718096"}}>{d.hasHDRG?"reguläre DRG":"immer"}</div></div>
+        {zelle(d.hasHDRG?"EBM":"keine",d.hasHDRG?"Wert prüfen":"—",false,false)}
+        {zelle("DRG "+d.basis,d.t1abschlag!==null?(d.t1abschlag+eurSuffix(d.t1abschlag)):"gekürzte DRG",false,false)}
+        {zelle("DRG "+d.basis,d.basisE+eurSuffix(d.basisE),true,false)}
+        {zelle("DRG "+d.basis,d.basisE+eurSuffix(d.basisE),false,false)}
+      </div>
+      <div style={{marginTop:8,marginBottom:8,padding:"8px 12px",background:"rgba(0,107,111,.06)",border:"1px solid rgba(0,107,111,.15)",borderRadius:6}}>
+        <div style={{fontSize:10,fontWeight:700,color:"#006B6F",marginBottom:4}}>Zuordnung nach Setting:</div>
+        {d.hasHDRG
+          ?<div style={{fontSize:11,color:"#2D3748"}}>
+            <div>Bei ambulanter Führung: Hybrid-DRG {d.hdrg} ({(d.hdrgEOhne||d.hdrgE)}{eurSuffix(d.hdrgEOhne||d.hdrgE)})</div>
+            <div>Bei stationärer Führung: Volle DRG {d.basis} ({d.basisE}{eurSuffix(d.basisE)}), Liegezeit ≥ 2 Tage</div>
+          </div>
+          :<div style={{fontSize:11,color:"#2D3748"}}>Bei stationärer Führung: Volle DRG {d.basis} ({d.basisE}{eurSuffix(d.basisE)}), Liegezeit ≥ 2 Tage</div>}
+      </div>
+      {d.kontextOps&&d.kontextOps.length>0&&d.hasHDRG&&<div style={{marginBottom:8,fontSize:10,color:"#2D3748",lineHeight:1.6}}>
+        <span style={{fontWeight:700,color:"#004D40"}}>Kontextprozedur: </span>
+        {d.kontextOps.map(function(c){ return <span key={c} style={{fontFamily:"'IBM Plex Mono',ui-monospace,monospace",fontSize:10,padding:"1px 5px",borderRadius:3,marginRight:3,background:"rgba(0,77,64,.1)",color:"#004D40",fontWeight:600}}>{c}</span>; })}
+        {d.kontextHinweis&&<div style={{marginTop:2,color:"#4A5568"}}>{d.kontextHinweis}</div>}
+      </div>}
+      {d.hint&&<div style={{marginBottom:8,fontSize:10,color:"#2D3748",lineHeight:1.6,whiteSpace:"pre-line"}}>{d.hint}</div>}
+      {d.kodier&&<div style={{border:"2px solid #E65100",borderRadius:8,overflow:"hidden"}}>
+        <div style={{background:"#E65100",padding:"6px 12px"}}>
+          <span style={{fontSize:11,fontWeight:700,color:"#fff"}}>Erlösrelevante Kodierhinweise</span>
+        </div>
+        <div style={{padding:"10px 12px",background:"rgba(230,81,0,.04)",fontSize:10,color:"#2D3748",lineHeight:1.7,whiteSpace:"pre-line"}}>{d.kodier}</div>
+      </div>}
+    </div>;
+  }
+
   // Die OP-Methoden stehen als hervorgehobene Karte am Ort der Diagnosewahl.
   // Es gibt immer genau EINE: bei einer Diagnose in der geoeffneten Gruppe
   // direkt unter den Chips, bei zweien am Ende des Diagnose-Blocks mit
@@ -3385,12 +3567,39 @@ var _s = useState, _m = useMemo;
         {mehrere ? "OP-Methoden wählen" : "OP-Methoden für " + abschnitte[0].titel.replace(/^Für /, "") + " wählen"}
       </div>
       {diagUnterbloecke()}
+      {/* Auftrag UC-A: Die Entscheidungskriterien stehen ueber den OP-Methoden,
+          weil sie im Brief darueber entscheiden, ob ueberhaupt operiert wird. */}
+      {ucDiagnosen.map(function(d) {
+        var liste = (DIAG[d].entscheidung) || [];
+        if (!liste.length) return null;
+        var sel = ucKrit[d] || [];
+        return <div key={"krit_" + d} style={{ marginBottom: 8 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "#5C6660", marginBottom: 4 }}>
+            Entscheidungskriterien{ucDiagnosen.length > 1 ? " – " + DIAG[d].label : ""}
+          </div>
+          <div style={row}>{liste.map(function(k) {
+            return <div key={k.id} style={CB(sel.indexOf(k.id) >= 0)} onClick={function() { togUcKrit(d, k.id); }}>{k.label}</div>;
+          })}</div>
+        </div>;
+      })}
       {mehrere
         ? abschnitte.map(function(a) { return <div key={a.titel} style={{ marginBottom: 8 }}>
             <div style={{ fontSize: 10, fontWeight: 700, color: "#5C6660", marginBottom: 4 }}>{a.titel}</div>
             {chips(a.keys)}
           </div>; })
         : chips(abschnitte[0].keys)}
+      {/* Olekranon: das Osteosyntheseverfahren bestimmt Kodes, Kette und DRG
+          (Nachtrag C.1) — dieselben Chips wie im OP-Bericht. */}
+      {opMethode.map(function(k) {
+        var e = ucEintrag(k);
+        if (!e || !e.varianten) return null;
+        return <div key={"var_" + k} style={{ marginBottom: 8 }}>
+          <div style={{ fontSize: 10, fontWeight: 700, color: "#5C6660", marginBottom: 4 }}>Osteosyntheseverfahren</div>
+          <div style={row}>{Object.keys(e.varianten).map(function(v) {
+            return <div key={v} style={CB((ucVar || "wsp") === v)} onClick={function() { setUcVar(v); }}>{e.varianten[v].l || v}</div>;
+          })}</div>
+        </div>;
+      })}
       {opUnterbloecke()}
       <div onClick={zuSektionen} style={{ marginTop: 8, fontSize: 11, color: "#10535B", fontWeight: 600, cursor: "pointer", userSelect: "none" }}>
         Weiter zur Anamnese ▼
@@ -4091,7 +4300,16 @@ var _s = useState, _m = useMemo;
       return DIAG[d].diagnoseText;
     });
     if (coalitio && coalitioVar) diagParts.push(coalDiagText(coalitioVar));
-    var diagText = diagParts.filter(Boolean).join(", ") + (seite ? " " + seite : "");
+    // Auftrag UC-A: Im UC-Pfad traegt jede Diagnose Seite und ICD-Kode mit
+    // Seitenkennzeichen (R/L/B).
+    var istUcBrief = pfad === "uc" && diagnosen.some(function(d){ return DIAG[d] && DIAG[d].fachrichtung === "uc"; });
+    var icdS = seite === "rechts" ? "R" : seite === "links" ? "L" : seite === "bds" ? "B" : "";
+    var diagText = istUcBrief
+      ? diagnosen.map(function(d) {
+          var dg = DIAG[d] || {};
+          return dg.diagnoseText + (seite ? " " + seite : "") + (dg.icd ? " (" + dg.icd + icdS + ")" : "");
+        }).join(", ")
+      : diagParts.filter(Boolean).join(", ") + (seite ? " " + seite : "");
     p.push("Diagnosen: " + diagText);
     if (vorOPs) p.push("\n- Vor-OP: " + (stnText || "___"));
     // Nur erhobene Scores nennen. Ohne einen einzigen Wert entfaellt die Zeile.
@@ -4104,7 +4322,9 @@ var _s = useState, _m = useMemo;
 
     // Therapieempfehlung
     var ops = opMethode.filter(function(m) { return OPS[m]; });
-    if (ops.length > 0) {
+    // Auftrag UC-A, Punkt 4.8: Im UC-Brief gibt es keine Zeile "Elektive
+    // operative Option" — das Verfahren steht im Therapieabschnitt.
+    if (ops.length > 0 && !istUcBrief) {
       var opTexte = ops.map(function(m) {
         if (m === "amic" && amicSpongiosa) return "Kürettage der OCL/Zyste, Spongiosaaugmentation autolog, Nanofrakturierung, Deckung mit azellulärer Kollagenmembran/AMIC, ggf. minced cartilage";
         if (m === "amic") return "Kürettage der OCL, Nanofrakturierung, Deckung mit azellulärer Kollagenmembran/AMIC, ggf. minced cartilage";
@@ -4121,14 +4341,29 @@ var _s = useState, _m = useMemo;
     p.push("\n\n");
 
     // Anamnese
-    var anam = gender
-      ? dd + " stellte sich" + (begleitung ? " in Begleitung von " + begleitung : "") + " in unserer Sprechstunde vor."
-      : "Die Vorstellung in unserer Sprechstunde erfolgte" + (begleitung ? " in Begleitung von " + begleitung : "") + ".";
-    diagnosen.forEach(function(d, i) {
-      var loc = DIAG[d] ? DIAG[d].lokBeschwerden : "am Fuß";
-      if (i === 0) anam += " Es wurden Beschwerden " + loc + " seit " + (dauer || "___") + " " + dauerEinheit + " beklagt.";
-      else anam += " Darüber hinaus bestehen Beschwerden " + loc + ".";
-    });
+    var anam;
+    if (istUcBrief && BRIEF_UC) {
+      // Auftrag UC-A: Satzschablone aus den Daten. {UNFALL} nimmt den Chip oder
+      // den Freitext, ohne Angabe "einem Unfall"; {ZEIT} bleibt ohne Chip leer.
+      var dUc = diagnosen[0];
+      anam = String(BRIEF_UC.anamnese)
+        .replace("{UNFALL}", (ucUnfall && ucUnfall.trim()) ? ucUnfall.trim() : "einem Unfall")
+        .replace("{ZEIT}", ucZeit || "")
+        .replace("{LOK}", (DIAG[dUc] && DIAG[dUc].lokBeschwerden) || "");
+      diagnosen.slice(1).forEach(function(d) {
+        anam += " Darüber hinaus bestehen Beschwerden " + ((DIAG[d] || {}).lokBeschwerden || "") + ".";
+      });
+      if (ucBG && BRIEF_UC.arbeitsunfall) anam += " " + BRIEF_UC.arbeitsunfall;
+    } else {
+      anam = gender
+        ? dd + " stellte sich" + (begleitung ? " in Begleitung von " + begleitung : "") + " in unserer Sprechstunde vor."
+        : "Die Vorstellung in unserer Sprechstunde erfolgte" + (begleitung ? " in Begleitung von " + begleitung : "") + ".";
+      diagnosen.forEach(function(d, i) {
+        var loc = DIAG[d] ? DIAG[d].lokBeschwerden : "am Fuß";
+        if (i === 0) anam += " Es wurden Beschwerden " + loc + " seit " + (dauer || "___") + " " + dauerEinheit + " beklagt.";
+        else anam += " Darüber hinaus bestehen Beschwerden " + loc + ".";
+      });
+    }
     if (haeufigkeit || belastung.length > 0) {
       var belText = "";
       if (belastung.length === 1) belText = belastung[0];
@@ -4168,6 +4403,16 @@ var _s = useState, _m = useMemo;
 
     // Bildgebung
     var bv = bilder.filter(function(b) { return b.typ || b.befund; });
+    // Auftrag UC-A: Der Bildbefund der UC-Diagnose steht in den Daten
+    // (bildBefunde); {KLASSIFIKATION} fuellt der gewaehlte Chip, sonst "__".
+    var ucBild = [];
+    if (istUcBrief) diagnosen.forEach(function(d) {
+      var dg = DIAG[d] || {};
+      if (!dg.bildBefunde) return;
+      var ks = "";
+      (dg.klassifikation || []).forEach(function(k) { if (k.id === ucKlass[d]) ks = k.satz; });
+      ucBild.push(String(dg.bildBefunde).replace("{KLASSIFIKATION}", ks || "__"));
+    });
     if (bv.length > 0) {
       var sText = seite === "links" ? "linken" : seite === "rechts" ? "rechten" : seite === "bds" ? "beider" : "";
       var sKurz = seite === "links" ? "links" : seite === "rechts" ? "rechts" : seite === "bds" ? "beidseits" : "";
@@ -4209,7 +4454,10 @@ var _s = useState, _m = useMemo;
         var datumText = b.datum === "heute" ? "vom heutigen Tag" : (b.datum || "___");
         bt += regionText + " " + datumText + ": " + (b.befund || "___");
       });
+      if (ucBild.length > 0) bt += "\n" + ucBild.join("\n");
       p.push(bt);
+    } else if (ucBild.length > 0) {
+      p.push("\n\nBildgebung:\n" + ucBild.join("\n"));
     }
 
     // Sonographie (Nachtrag 17.09.2026, Option C): (1) Duplex zuerst, immer im vollen
@@ -4240,11 +4488,44 @@ var _s = useState, _m = useMemo;
       var diag = DIAG[d];
       if (diag && diag.konservativ) diag.konservativ.forEach(function(k) { if (konservOptionen.indexOf(k) < 0) konservOptionen.push(k); });
     });
-    var ab = "\n\n" + (gender
+    var ab = istUcBrief ? "" : ("\n\n" + (gender
       ? dd + " wurde über die konservativen Optionen und den möglichen Eingriff aufgeklärt."
-      : "Es erfolgte die Aufklärung über die konservativen Optionen und den möglichen Eingriff.");
-    if (konservOptionen.length > 0) ab += " Es bestehen konservative Alternativen: " + konservOptionen.join(", ") + ".";
-    if (ops.length > 0) {
+      : "Es erfolgte die Aufklärung über die konservativen Optionen und den möglichen Eingriff."));
+    if (!istUcBrief && konservOptionen.length > 0) ab += " Es bestehen konservative Alternativen: " + konservOptionen.join(", ") + ".";
+    // Auftrag UC-A, Punkt 4.6: Die Entscheidungskriterien tragen den
+    // Therapieabschnitt. Ohne Kriterium konservativ; mit Kriterium und
+    // gewaehlter Methode operativ; mit Kriterium ohne Methode Ueberweisung.
+    var ucProcedere = [];
+    if (istUcBrief && BRIEF_UC) diagnosen.forEach(function(d) {
+      var dg = DIAG[d] || {};
+      var sel = ucKrit[d] || [];
+      var saetze = (dg.entscheidung || []).filter(function(k) { return sel.indexOf(k.id) >= 0; })
+                                          .map(function(k) { return k.satz; });
+      var krit = saetze.length === 1 ? saetze[0]
+               : saetze.length === 2 ? saetze[0] + " und " + saetze[1]
+               : saetze.length > 2 ? saetze.slice(0, -1).join(", ") + " und " + saetze[saetze.length - 1]
+               : "";
+      var methode = (dg.opMethoden || []).filter(function(m) { return opMethode.indexOf(m) >= 0; })[0];
+      if (!krit) {
+        ab += "\n\n" + String(BRIEF_UC.therapieKonservativ).replace("{PFAD}", dg.konservativPfad || "__");
+        ucProcedere.push(BRIEF_UC.procedereKonservativ);
+      } else if (methode && OPS[methode]) {
+        ab += "\n\n" + String(BRIEF_UC.therapieOperativ).replace("{KRITERIEN}", krit)
+                                                        .replace("{EINGRIFF}", OPS[methode].b);
+        var ucRisiken = [];
+        String(OPS[methode].r || "").split(", ").forEach(function(r) { if (r && ucRisiken.indexOf(r) < 0) ucRisiken.push(r); });
+        if (ucRisiken.length > 0) ab += " Es bestehen bei operativem Vorgehen gewisse Risiken (unter anderem: " + ucRisiken.join(", ") + ").";
+        if ((dg.konservativ || []).length > 0) ab += " Es bestehen konservative Alternativen: " + dg.konservativ.join(", ") + ".";
+        ucProcedere.push(BRIEF_UC.procedereOperativ);
+      } else {
+        ab += "\n\n" + String(BRIEF_UC.therapieUeberweisung).replace("{KRITERIEN}", krit)
+                .replace("{UEBERWEISUNG}", dg.ueberweisung
+                  || "Die Entscheidung über eine operative Versorgung erfolgt in der Wiedervorstellung.");
+        ucProcedere.push(BRIEF_UC.procedereKonservativ);
+        ucProcedere.push(BRIEF_UC.procedereUeberweisung);
+      }
+    });
+    if (!istUcBrief && ops.length > 0) {
       var allRisiken = [];
       ops.forEach(function(m) { OPS[m].r.split(", ").forEach(function(r) { if (allRisiken.indexOf(r) < 0) allRisiken.push(r); }); });
       // Das Verfahren steht schon oben im Brief ("Elektive operative Option: …").
@@ -4267,7 +4548,7 @@ var _s = useState, _m = useMemo;
         ab += " Nach dem Eingriff sind für mehrere Wochen redressierende Verbände zur Sicherung des OP-Ergebnisses nötig. Hier muss eine Anbindung und regelmäßige Kontrolle durch Behandler mit fußchirurgischer Erfahrung gewährleistet sein.";
       }
     }
-    if (risiken.length > 0) {
+    if (!istUcBrief && risiken.length > 0) {
       ab += "\n\nEs besteht aufgrund der Risikofaktoren ein erhöhtes Risiko für Komplikationen." + (freitextRisiko ? " " + freitextRisiko : "");
     }
     if (freitextAbschluss) ab += "\n\n" + freitextAbschluss;
@@ -4282,7 +4563,14 @@ var _s = useState, _m = useMemo;
     if (wdItems.length > 0) {
       ab += "\n\nWir empfehlen die weitere Diagnostik mittels:\n- " + wdItems.join("\n- ");
     }
-    if (nurDiagnostik) {
+    if (istUcBrief && BRIEF_UC) {
+      // Punkt 4.7: Procedere nach demselben Fall, die Arbeitsunfaehigkeit immer
+      // als letzte Zeile.
+      var prUc = [];
+      ucProcedere.forEach(function(t) { if (t && prUc.indexOf(t) < 0) prUc.push(t); });
+      if (prUc.length > 0) ab += "\n\nProcedere:\n" + prUc.join(" ");
+      if (BRIEF_UC.au) ab += "\n\n" + BRIEF_UC.au;
+    } else if (nurDiagnostik) {
       ab += "\n\nNach erfolgter Diagnostik erfolgt eine erneute Vorstellung in unserer Sprechstunde zur Therapie-Festlegung.";
     } else if (opEmpfohlen && ops.length > 0) {
       ab += "\n\nNach gründlicher Abwägung bieten wir den oben genannten Eingriff an.";
@@ -4320,7 +4608,7 @@ var _s = useState, _m = useMemo;
     var rawOut = p.join("");
     // Schutzschicht: falls trotz aller Defaults das Wort "undefined" als String entsteht, kosmetisch ersetzen
     return briefSauber(rawOut.replace(/\bundefined\b/g, "___"));
-  }, [kontrolleMode, kv2Volltext, znaMode, znaEintrag, znaSeite, gender, begleitung, seite, alter, diagnosen, coalitio, coalitioVar, opMethode, opMods, opEmpfohlen, therapieversuch, amicSpongiosa, opZusatz, sbTeilamp, sbTeilampHoehe, scEfas, scEfasSport, scFaos, scVas, oclZyste, oclLok, oclLaenge, oclBreite, oclTiefe, dauer, dauerEinheit, haeufigkeit, belastung, leidensdruck, beruf, aktivitaet, sportEingeschr, vorOPs, stnText, konservBisher, risiken, freitextRisiko, befState, befInputs, availBef, freitextUnters, bilder, freitextAbschluss, dd, dd2, dem, sich, meMode, meBriefRegion, meBriefImpl, meBriefZusatz, meBriefDauer, meBriefDauerEinheit, meBriefOS, meBriefBeschwerden, meBriefBefund, kontrolleMode, kontrolleType, pfad, endoDiag, endoSep, endoUni, endoBmi, nurDiagnostik, wd, wdNeuroFrage, wdMrtRegion, wdCtRegion, qrShow, qr, aufActive, diagActive, availSono, sonoState, sonoText, sonoDatum, sonoFrei, ekitRoentgen, ekitKontra, ekitKontraText, ekitKonserv, ekitKonservMonate, ekitNeben, ekitRisiken, ekitHba1c, ekitCortisonDatum, ekitPrednisolon, ekitZiele, ekitEinschaetzung, leidensdruck, risiken]);
+  }, [kontrolleMode, kv2Volltext, znaMode, znaEintrag, znaSeite, gender, begleitung, seite, alter, diagnosen, coalitio, coalitioVar, opMethode, opMods, opEmpfohlen, therapieversuch, amicSpongiosa, opZusatz, sbTeilamp, sbTeilampHoehe, scEfas, scEfasSport, scFaos, scVas, oclZyste, oclLok, oclLaenge, oclBreite, oclTiefe, dauer, dauerEinheit, haeufigkeit, belastung, leidensdruck, beruf, aktivitaet, sportEingeschr, vorOPs, stnText, konservBisher, risiken, freitextRisiko, befState, befInputs, availBef, freitextUnters, bilder, freitextAbschluss, dd, dd2, dem, sich, meMode, meBriefRegion, meBriefImpl, meBriefZusatz, meBriefDauer, meBriefDauerEinheit, meBriefOS, meBriefBeschwerden, meBriefBefund, kontrolleMode, kontrolleType, pfad, endoDiag, endoSep, endoUni, endoBmi, nurDiagnostik, wd, wdNeuroFrage, wdMrtRegion, wdCtRegion, qrShow, qr, aufActive, diagActive, ucUnfall, ucZeit, ucKlass, ucKrit, ucBG, ucVar, availSono, sonoState, sonoText, sonoDatum, sonoFrei, ekitRoentgen, ekitKontra, ekitKontraText, ekitKonserv, ekitKonservMonate, ekitNeben, ekitRisiken, ekitHba1c, ekitCortisonDatum, ekitPrednisolon, ekitZiele, ekitEinschaetzung, leidensdruck, risiken]);
 
   function showToast(m) { setToast(m); setTimeout(function() { setToast(""); }, 2500); }
   // Die aktiven Codes mit ihrer Feld-Beschriftung im Brief. Die Rich-Text-Kopie
@@ -4450,6 +4738,7 @@ var _s = useState, _m = useMemo;
     setMeBriefDauer(""); setMeBriefDauerEinheit("Monaten"); setMeBriefOS("");
     setMeBriefBeschwerden(""); setMeBriefBefund("");
     setPfad("fuss"); setEndoDiag(""); setEndoSep(""); setEndoUni(""); setEndoHoehe(""); setEndoGewicht("");
+    setUcUnfall(""); setUcZeit(""); setUcKlass({}); setUcKrit({}); setUcBG(false); setUcVar("");
     setEndoErlOpen(false); setEndoPccl("03"); setEndoImpl("");
     // EKIT: ausgeschrieben, nicht ueber ekitLeeren() — Selbsttest-Pruefung 15
     // sucht die Setter im Rumpf von resetAll.
@@ -4472,6 +4761,23 @@ var _s = useState, _m = useMemo;
   var CB = function(s) { return { padding: "6px 11px", borderRadius: 6, fontSize: 11, cursor: "pointer", border: s ? "1px solid #006B6F" : "1px solid rgba(0,0,0,.1)", background: s ? "rgba(0,107,111,.15)" : "rgba(255,255,255,1)", color: s ? "#006B6F" : "#4A5568", display: "inline-block", margin: 2, userSelect: "none" }; };
   var GB = function(s) { return { padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", border: s ? "2px solid #00897B" : "2px solid rgba(0,0,0,.1)", background: s ? "rgba(0,137,123,.15)" : "rgba(255,255,255,.95)", color: s ? "#006B6F" : "#4A5568", display: "inline-flex", alignItems: "center", gap: 5, margin: 3 }; };
   var row = { display: "flex", flexWrap: "wrap", gap: 3 };
+  // Diagnosegruppen der gewaehlten Fachrichtung (Auftrag UC-A, Punkt 2).
+  var diagGruppen = DIAG_GRUPPEN.filter(function(g){ return g.fachrichtung === (pfad === "uc" ? "uc" : "fuss"); });
+  // Gewaehlte UC-Diagnosen. Nur sie schalten die UC-Chipbloecke und den
+  // UC-Brieftext ein.
+  var ucDiagnosen = diagnosen.filter(function(d){ return DIAG[d] && DIAG[d].fachrichtung === "uc"; });
+  var istUc = ucDiagnosen.length > 0;
+  function ucLeeren(){ setUcUnfall(""); setUcZeit(""); setUcKlass({}); setUcKrit({}); setUcBG(false); setUcVar(""); }
+  // Entscheidungskriterien je Diagnose umschalten (Mehrfachauswahl).
+  function togUcKrit(d, id){
+    setUcKrit(function(alt){
+      var neu = {}; Object.keys(alt).forEach(function(x){ neu[x] = alt[x]; });
+      var l = (neu[d] || []).slice();
+      var i = l.indexOf(id);
+      if (i >= 0) l.splice(i, 1); else l.push(id);
+      neu[d] = l; return neu;
+    });
+  }
   var card = { background: "rgba(255,255,255,1)", border: "1px solid rgba(0,0,0,.08)", borderRadius: 10, padding: 14, marginBottom: 10 };
   var h3s = { fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "#00897B", marginBottom: 8 };
   var cat = { fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "#718096", margin: "10px 0 4px" };
@@ -4483,7 +4789,7 @@ var _s = useState, _m = useMemo;
 
       <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12, maxWidth: 1120, margin: "0 auto 12px" }}>
         <div style={{ width: 28, height: 28, borderRadius: 6, background: "linear-gradient(135deg,#006B6F,#006B6F)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14 }}>📋</div>
-        <div><div style={{ fontSize: 15, fontWeight: 700, color: "#006B6F" }}>Sprechstundenbrief Generator</div><div style={{ fontSize: 10, color: "#718096" }}>{pfad === "endo" ? "Endoprothetik" : "Fußchirurgie"} · {APP_VERSION} · {APP_STAND}</div></div>
+        <div><div style={{ fontSize: 15, fontWeight: 700, color: "#006B6F" }}>Sprechstundenbrief Generator</div><div style={{ fontSize: 10, color: "#718096" }}>{pfad === "endo" ? "Endoprothetik" : pfad === "uc" ? "Unfallchirurgie" : "Fußchirurgie"} · {APP_VERSION} · {APP_STAND}</div></div>
       </div>
 
       <div className="sb-split" style={{ maxWidth: 1120, margin: "0 auto" }}>
@@ -4510,6 +4816,9 @@ var _s = useState, _m = useMemo;
                 ist nur aktiv, solange kein Sonder-Flow laeuft, und fuehrt aus
                 jedem von ihnen zurueck. Diagnosen bleiben dabei stehen. */}
             <div style={GB(pfad === "fuss" && !meMode && !kontrolleMode && !znaMode)} onClick={function() {
+              // Aus dem UC-Pfad zurueck: dessen Diagnosen stehen in Fuss-Gruppen
+              // nicht zur Wahl, deshalb werden sie hier geraeumt.
+              if (pfad === "uc") { setDiagnosen([]); setOpMethode([]); ucLeeren(); }
               setPfad("fuss"); setEndoDiag(""); setEndoSep(""); setEndoUni("");
               setMeMode(false); setMeBriefRegion(""); setMeBriefImpl(""); setMeBriefZusatz("");
               setKontrolleMode(false); setKontrolleType("");
@@ -4518,6 +4827,7 @@ var _s = useState, _m = useMemo;
             {ENDO_AKTIV_SB
               ? <div style={GB(pfad === "endo")} onClick={function() { setPfad("endo"); setDiagnosen([]); setMeMode(false); setKontrolleMode(false); setKontrolleType(""); setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setOpMethode([]); setLeidensdruck(false); setKonservBisher([]); }}>🦿 Endoprothetik</div>
               : <div style={stillgelegt(GB(false))} title="Endoprothetik ist noch nicht freigegeben." aria-disabled="true">🦿 Endoprothetik</div>}
+            <div style={GB(pfad === "uc")} onClick={function() { setPfad("uc"); setDiagnosen([]); setMeMode(false); setKontrolleMode(false); setKontrolleType(""); setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setOpMethode([]); setLeidensdruck(false); setKonservBisher([]); ucLeeren(); }}>🩹 Unfallchirurgie</div>
           </div>
           {/* Nachtrag C.7: Anlass als eigene Zeile, gleich gestaltet wie die
               Fachrichtung. Die Klick-Logik ist unveraendert. */}
@@ -4533,7 +4843,7 @@ var _s = useState, _m = useMemo;
           {kontrolleMode&&<span style={{fontSize:10,color:"#006B6F",alignSelf:"center",fontStyle:"italic"}}>Schlanker Kontroll-Brief – Diagnose/Anamnese/Untersuchung entfallen.</span>}
           {znaMode&&<span style={{fontSize:10,color:"#00695C",alignSelf:"center",fontStyle:"italic"}}>Kurzbrief für die Notaufnahme: Diagnose, Anamnese und Untersuchung entfallen, Begleiter-Code wird eingefügt.</span>}
         </div>}
-        {pfad === "fuss" && <>
+        {(pfad === "fuss" || pfad === "uc") && <>
         {znaMode&&<div style={{marginBottom:6, padding:"8px 10px", background:"rgba(0,107,111,.04)", border:"1px solid rgba(0,107,111,.2)", borderRadius:6}}>
           <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:4}}>BEGLEITER</div>
           {znaBegleiter.length === 0
@@ -4600,7 +4910,8 @@ var _s = useState, _m = useMemo;
         </div>}
         {!meMode&&!kontrolleMode&&!znaMode&&<div data-tour="sb-diagnose">
           <div style={LM.sekt}>Diagnose(n) – max. 2</div>
-          {DIAG_GRUPPEN.map(function(g){
+          {pfad === "uc" && diagGruppen.length === 0 && <div style={{fontSize:11,color:"#8A5A00",background:"#FBF3DF",border:"1px solid #E0A800",borderRadius:5,padding:"6px 8px"}}>UC-Diagnosen nicht geladen (diagnosen.json ohne Gruppe Frakturen)</div>}
+          {diagGruppen.map(function(g){
             var n = g.diagnosen.filter(function(k){ return diagnosen.indexOf(k) >= 0; }).length;
             return <LMGruppe key={g.titel} titel={g.titel} anzahl={n} offen={!!diagOffen[g.titel]}
                      onToggle={function(){ setDiagOffen(function(alt){
@@ -4616,7 +4927,7 @@ var _s = useState, _m = useMemo;
           })}
           {/* Zweite Diagnose oder zugeklappte Gruppe: die eine Karte steht dann hier. */}
           {(diagnosen.length > 1
-            || (diagnosen.length === 1 && !DIAG_GRUPPEN.some(function(g){
+            || (diagnosen.length === 1 && !diagGruppen.some(function(g){
                   return g.diagnosen.indexOf(diagnosen[0]) >= 0 && !!diagOffen[g.titel]; })))
             && opMethodenKarte()}
         </div>}
@@ -4932,7 +5243,7 @@ var _s = useState, _m = useMemo;
             <span style={{fontSize:12,fontWeight:700,color:"#fff"}}>{sec.erloes?"▼":"▶"}</span>
           </div>
           {sec.erloes&&<div style={{padding:"10px 12px",background:"rgba(0,107,111,.04)",fontSize:11}}>
-            {function(){
+            {ucBriefKey ? ucErloesKarte() : function(){
               var best=null;var bestKey="";
               opMethode.forEach(function(m){var s=opSteuerungEff(m,opMods);if(s&&s.cm>(best?best.cm:0)){best=s;bestKey=m;}});
               if(!best){
@@ -5399,12 +5710,31 @@ var _s = useState, _m = useMemo;
 
       {(diagnosen.length > 0 || (pfad === "endo" && endoDiag)) && !meMode && !kontrolleMode && !znaMode && <div ref={sektionenRef} style={{ scrollMarginTop: 12 }}>
         <Sec title="① Anamnese" open={sec.anam} onToggle={function() { togSec("anam"); }}>
-          <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+          {/* Auftrag UC-A: Der Unfall ersetzt Dauer, Einheit und Haeufigkeit.
+              Das Auftreten (Belastung) bleibt, weil der Brieftext es nennt. */}
+          {istUc && <>
+            {ucDiagnosen.map(function(d) {
+              var liste = (DIAG[d].unfall) || [];
+              if (!liste.length) return null;
+              return <div key={"unf_" + d} style={{ marginBottom: 6 }}>
+                <div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Unfallhergang{ucDiagnosen.length > 1 ? " – " + DIAG[d].label : ""}</div>
+                <div style={row}>{liste.map(function(u) {
+                  return <div key={u} style={CB(ucUnfall === u)} onClick={function() { setUcUnfall(ucUnfall === u ? "" : u); }}>{u}</div>;
+                })}</div>
+              </div>;
+            })}
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
+              <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Zeitpunkt</div><div style={row}>{UNFALL_ZEIT.map(function(z) { return <div key={z} style={CB(ucZeit === z)} onClick={function() { setUcZeit(ucZeit === z ? "" : z); }}>{z}</div>; })}</div></div>
+              <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Arbeitsunfall</div><div style={row}><div style={CB(ucBG)} onClick={function() { setUcBG(!ucBG); }}>Arbeitsunfall (D-Arzt)</div></div></div>
+            </div>
+            <div style={{ marginBottom: 6 }}><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Unfallhergang (Freitext)</div><input value={ucUnfall} onChange={function(e) { setUcUnfall(e.target.value); }} placeholder="z.B. Sturz von der Leiter..." /></div>
+          </>}
+          {!istUc && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
             <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Dauer</div><div style={row}>{["1","2","3","4","5","6","7","8","9","10"].map(function(n) { return <div key={n} style={CB(dauer === n)} onClick={function() { setDauer(dauer === n ? "" : n); }}>{n}</div>; })}</div></div>
             <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Einheit</div><div style={row}>{["Wochen", "Monaten", "Jahren"].map(function(e) { return <div key={e} style={CB(dauerEinheit === e)} onClick={function() { setDauerEinheit(e); }}>{e}</div>; })}</div></div>
-          </div>
+          </div>}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
-            <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Häufigkeit</div><div style={row}>{["selten", "häufig", "dauerhaft", "wechselhaft"].map(function(h) { return <div key={h} style={CB(haeufigkeit === h)} onClick={function() { setHaeufigkeit(haeufigkeit === h ? "" : h); }}>{h}</div>; })}</div></div>
+            {!istUc && <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Häufigkeit</div><div style={row}>{["selten", "häufig", "dauerhaft", "wechselhaft"].map(function(h) { return <div key={h} style={CB(haeufigkeit === h)} onClick={function() { setHaeufigkeit(haeufigkeit === h ? "" : h); }}>{h}</div>; })}</div></div>}
             <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Auftreten (Mehrfach)</div><div style={row}>{["bei Belastung", "in Ruhe", "nachts", "beim Gehen", "beim Sport", "im Alltag"].map(function(b) { return <div key={b} style={CB(belastung.indexOf(b) >= 0)} onClick={function() { togArr(b, belastung, setBelastung); }}>{b}</div>; })}</div></div>
           </div>
           {/* Leidensdruck und konservative Therapie werden im Endo-Zweig allein
@@ -5436,6 +5766,24 @@ var _s = useState, _m = useMemo;
         </Sec></div>
 
         <Sec title="④ Bildgebung" open={sec.bild} onToggle={function() { togSec("bild"); }}>
+          {/* Auftrag UC-A: Die Klassifikation fuellt {KLASSIFIKATION} im
+              Bildbefund der Diagnose; genau ein Chip. */}
+          {ucDiagnosen.map(function(d) {
+            var liste = (DIAG[d].klassifikation) || [];
+            if (!liste.length) return null;
+            return <div key={"klass_" + d} style={{ marginBottom: 8 }}>
+              <div style={cat}>Klassifikation{ucDiagnosen.length > 1 ? " – " + DIAG[d].label : ""}</div>
+              <div style={row}>{liste.map(function(k) {
+                return <div key={k.id} style={CB(ucKlass[d] === k.id)} onClick={function() {
+                  setUcKlass(function(alt) {
+                    var neu = {}; Object.keys(alt).forEach(function(x) { neu[x] = alt[x]; });
+                    if (neu[d] === k.id) delete neu[d]; else neu[d] = k.id;
+                    return neu;
+                  });
+                }}>{k.label}</div>;
+              })}</div>
+            </div>;
+          })}
           {bilder.map(function(b, i) {
             var seitenText = seite === "links" ? "linken" : seite === "rechts" ? "rechten" : seite === "bds" ? "beider" : "";
             var seitenKurz = seite === "links" ? "links" : seite === "rechts" ? "rechts" : seite === "bds" ? "beidseits" : "";
@@ -7579,35 +7927,14 @@ function OPBerichtApp(props){
 
 const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
 
-  // Wirksame Variante des UC-Eintrags (Nachtrag C.1): traegt der Eintrag
-  // "varianten" (Olekranon: Osteosyntheseverfahren), bestimmt die Auswahl
-  // olekOSE die Kodes, die Kette, die H-DRG und die Basis-DRG. Ohne
-  // "varianten" oder ohne passenden Schluessel bleibt es beim Eintrag.
-  const ucVar=useMemo(()=>{
-    var e=ucOp&&UC_EINGRIFFE[ucOp];
-    if(!e)return null;
-    var v=e.varianten&&e.varianten[olekOSE];
-    if(!v)return {ops:e.ops,kette:e.kette,hdrg:e.hdrg,basis:e.basis,hinweis:""};
-    return {ops:v.ops||e.ops,kette:v.kette||e.kette,hdrg:v.hdrg||e.hdrg,
-            basis:v.basis||e.basis,hinweis:e.variantenHinweis||""};
-  },[ucOp,olekOSE]);
+  // Wirksame Variante des UC-Eintrags (Nachtrag C.1), siehe ucVarianteFuer.
+  const ucVar=useMemo(()=>ucVarianteFuer(ucOp,olekOSE),[ucOp,olekOSE]);
 
-  // Regelauswertung des UC-Falls (Format 2027): die Kette aus UC_EINGRIFFE
-  // rechnet Zweig und Stufe. Der Pruefkasten setzt nur die Groessen, die in
-  // den Fall eingehen: PCCL, Belegungstage, Schnittbildgebung (I29-V5, nur
-  // Kette I29M) und die Spongiosaplastik aus kontextOps (AKF08-V6).
-  const UC_SCHNITT_TAB="I29-V5";
-  const ucZweig=useMemo(()=>{
-    var e=ucOp&&UC_EINGRIFFE[ucOp];
-    if(!e||!HDRG_ZWEIGE||!ucVar||!ucVar.kette)return null;
-    var codes=(ucVar.ops||[]).slice();
-    if(ucHdrg.schnitt===true&&ucVar.kette==="I29M")
-      window._HTABC(UC_SCHNITT_TAB).slice(0,1).forEach(function(c){ codes.push(c); });
-    if(ucHdrg.spongiosa===true) (e.kontextOps||[]).forEach(function(c){ if(codes.indexOf(c)<0) codes.push(c); });
-    return window._zweigeBewerten(ucVar.kette,{codes:codes, hd:null, nd:[],
-      alter:(parseInt(alter,10)||40), beidseits:side==="bds",
-      pccl:ucHdrg.pccl===true?3:0, tagesdifferenz:ucHdrg.vwd===true?3:1});
-  },[ucOp,alter,side,ucHdrg,ucVar]);
+  // Die Groessen des Pruefkastens gehen als "opt" in ucZweigFuer (Modulebene);
+  // die Rechnung selbst steht dort, weil der Brief sie ebenfalls nutzt.
+  const ucFallOpt=useMemo(()=>({alter:alter, beidseits:side==="bds", pccl:ucHdrg.pccl,
+    vwd:ucHdrg.vwd, schnitt:ucHdrg.schnitt, spongiosa:ucHdrg.spongiosa}),[alter,side,ucHdrg]);
+  const ucZweig=useMemo(()=>ucZweigFuer(ucOp,olekOSE,ucFallOpt),[ucOp,olekOSE,ucFallOpt]);
 
   // Abgeleitet: H-DRG-Ausschluss. 2027 entscheidet die Regelauswertung; die
   // Kriterien ohne Datenbezug (Fallzusammenlegung, Behinderung, Zusatzentgelt)
@@ -7626,43 +7953,9 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     return null;
   },[alter,side,ucHdrg,ucZweig]);
 
-  const ucErloesData=useMemo(()=>{
-    if(!ucOp||!UC_EINGRIFFE[ucOp])return null;
-    var e=UC_EINGRIFFE[ucOp];
-    // Single Source: Voll-DRG- und H-DRG-Erlöse aus window._DRG/_HDRG ableiten (keine Doppelpflege).
-    // Literale (e.basisE/e.hdrgE) dienen nur als Fallback, wenn der Code nicht im Block steht (z.B. Platzhalter "___").
-    // Format 2027: Zweig und Stufe kommen aus der Regelauswertung; e.hdrg und
-    // e.basis sind nur noch der Rueckfall fuer Daten ohne Kette.
-    var V=ucVar||{ops:e.ops,kette:e.kette,hdrg:e.hdrg,basis:e.basis,hinweis:""};
-    var hCode=(HDRG_ZWEIGE&&ucZweig)?ucZweig.hybrid:(V.hdrg!=="—"?V.hdrg:null);
-    var bCode=(HDRG_ZWEIGE&&ucZweig&&ucZweig.drg)?ucZweig.drg:V.basis;
-    // Fehlt der LBFW, steht "ausstehend" — die Literale von 2026 gelten dann
-    // nicht mehr (Umbauplan D4).
-    var _lit=function(v){ return window._LBFW()==null?"ausstehend":v; };
-    var _bE=(bCode&&window._E(bCode)!=null)?window._EF(bCode):_lit(e.basisE);
-    var _hE=(hCode&&window._H(hCode,"mit")!=null)?window._eurH(window._H(hCode,"mit")):_lit(e.hdrgE);
-    var _hEohne=(hCode&&window._H(hCode,"ohne")!=null)?window._eurH(window._H(hCode,"ohne")):_lit(e.hdrgE);
-    var hasHDRG=!!hCode&&!ucHdrgAusgeschlossen;
-    var parseEU=function(s){if(!s||s==="—")return 0;return Number(String(s).replace(/\./g,"").replace(",","."))||0;};
-    var fmt=function(n){return n.toLocaleString("de-DE");};
-    var basisNum=parseEU(_bE);
-    var abschlagPerDay=window._ABT(bCode);
-    var t1abschlag=abschlagPerDay!==null&&basisNum?fmt(basisNum-abschlagPerDay):null;
-    var t1abschlagPerDay=abschlagPerDay!==null?fmt(abschlagPerDay):null;
-    return {label:e.l,ops:V.ops,kontextOps:e.kontextOps||[],kontextHinweis:e.kontextHinweis||"",
-      kette:V.kette||null,zweig:ucZweig||null,merkblatt:e.merkblatt||null,
-      variantenHinweis:V.hinweis||"",
-      amb:hasHDRG?"H-DRG "+hCode+" "+_hEohne+" €"+(window._HK(hCode)?" ("+window._HK(hCode)+")":""):"KEINE H-DRG",
-      n1:hasHDRG?"Kurzlieger ≈ H-DRG":"Kurzlieger "+bCode+" ~"+_bE+" €",
-      n2:bCode+" "+_bE+" €",
-      n3:bCode+" "+_bE+" €",
-      empf:hasHDRG?"amb":"n2",hint:e.hint,kodier:e.kodier,
-      pct:e.pct,hdrg:hasHDRG?hCode:"—",hdrgE:hasHDRG?_hE:"—",hdrgEOhne:hasHDRG?_hEohne:"—",basis:bCode,basisE:_bE,
-      hasHDRG:hasHDRG,
-      t1abschlag:t1abschlag,
-      t1abschlagPerDay:t1abschlagPerDay,
-      ausgeschlossen:ucHdrgAusgeschlossen};
-  },[ucOp,ucHdrgAusgeschlossen,ucZweig,ucVar]);
+  const ucErloesData=useMemo(()=>ucErloesFuer(ucOp,olekOSE,
+    {alter:alter, beidseits:side==="bds", zweig:ucZweig, ausschluss:ucHdrgAusgeschlossen}),
+    [ucOp,olekOSE,alter,side,ucHdrgAusgeschlossen,ucZweig]);
 
   // UC-Bericht als Volltext für die Kopie
   const ucFullText=useMemo(()=>{
@@ -11918,7 +12211,10 @@ function selbsttestPruefen(D){
   Object.keys(DIAG).forEach(function(d){ (DIAG[d].opMethoden||[]).forEach(function(m){ if(!(m in OPS)) p1.push(d+" → "+m); }); });
   p.push({nr:"1", art:"Fehler", titel:"DIAG.opMethoden ohne Eintrag in OPS", treffer:eindeutig(p1)});
 
-  p.push({nr:"2", art:"Hinweis", titel:"OPS-Schlüssel ohne Eintrag in OP_STEUERUNG", treffer:Object.keys(OPS).filter(function(k){ return !(k in OS); }).sort()});
+  // Auftrag UC-A: UC-Eingriffe rechnen ueber UC_EINGRIFFE, nicht ueber
+  // OP_STEUERUNG — sie sind hier keine Luecke.
+  var UCE = OT.UC_EINGRIFFE || {};
+  p.push({nr:"2", art:"Hinweis", titel:"OPS-Schlüssel ohne Eintrag in OP_STEUERUNG", treffer:Object.keys(OPS).filter(function(k){ return !(k in OS) && !OPS[k].uc && !(k in UCE); }).sort()});
 
   var p3 = [];
   Object.keys(DIAG).forEach(function(d){ Object.keys(DIAG[d].opText||{}).forEach(function(k){ if(!(k in OPS)) p3.push(d+" → "+k); }); });
@@ -12101,6 +12397,39 @@ function selbsttestPruefen(D){
   p.push({nr:"20", art:"Fehler", titel:"Regeln "+ABRECHNUNGSJAHR+": H-DRG, Kette, opsStandard", treffer:p20});
   p.push({nr:"20a", art:"Hinweis", titel:"Regeln "+ABRECHNUNGSJAHR+": Tabellen der Ketten", treffer:p20a});
   p.push({nr:"21", art:"Fehler", titel:"Testfälle "+ABRECHNUNGSJAHR, treffer:p21});
+
+  // (22) Auftrag UC-A: Vollstaendigkeit der UC-Diagnosen und ihrer Verweise.
+  var p22 = [];
+  (function(){
+    var BU = (D.diagnosen || {}).BRIEF_UC || null;
+    var SONO_S = (D.sono || {}).STRUKTUREN || {};
+    var ucD = Object.keys(DIAG).filter(function(d){ return DIAG[d].fachrichtung === "uc"; });
+    ucD.forEach(function(d){
+      var dg = DIAG[d];
+      if (!dg.icd) p22.push(d+" → ohne icd");
+      if (!(dg.unfall||[]).length) p22.push(d+" → ohne unfall");
+      if ((dg.klassifikation||[]).length < 2) p22.push(d+" → klassifikation unter 2 Einträgen");
+      if (!(dg.entscheidung||[]).length) p22.push(d+" → ohne entscheidung");
+      if (!dg.konservativPfad) p22.push(d+" → ohne konservativPfad");
+      if (!(dg.befunde||[]).length) p22.push(d+" → ohne befunde");
+      (dg.klassifikation||[]).forEach(function(k){ if(!k.id||!k.label||!k.satz) p22.push(d+" → klassifikation unvollständig ("+(k.id||"ohne id")+")"); });
+      (dg.entscheidung||[]).forEach(function(k){ if(!k.id||!k.label||!k.satz) p22.push(d+" → entscheidung unvollständig ("+(k.id||"ohne id")+")"); });
+      (dg.opMethoden||[]).forEach(function(m){
+        if (!(m in UCE)) p22.push(d+" → "+m+" nicht in UC_EINGRIFFE");
+        if (!(m in OPS)) p22.push(d+" → "+m+" nicht in OPS");
+      });
+      if (!(dg.opMethoden||[]).length && !dg.ueberweisung) p22.push(d+" → ohne opMethoden und ohne ueberweisung");
+      (dg.sono||[]).forEach(function(id){ if(!(id in SONO_S)) p22.push(d+" → sono "+id+" nicht in SONO.STRUKTUREN"); });
+    });
+    if (ucD.length) {
+      if (!BU) p22.push("BRIEF_UC fehlt");
+      else ["anamnese","arbeitsunfall","therapieKonservativ","therapieOperativ","therapieUeberweisung",
+            "procedereKonservativ","procedereOperativ","procedereUeberweisung","au"].forEach(function(k){
+        if (!BU[k]) p22.push("BRIEF_UC."+k+" fehlt");
+      });
+    }
+  })();
+  p.push({nr:"22", art:"Fehler", titel:"UC-Diagnosen: Felder und Verweise", treffer:eindeutig(p22)});
 
   var p5 = [];
   Object.keys(T).forEach(function(k){ var v = T[k]; if (typeof v !== "string") return;
