@@ -3,7 +3,8 @@
   "Standard-Materialsatz (Auslieferung) — Zuordnung Eingriff → Implantat → Anzahl, OHNE Preise.",
   "Preise sind Nutzerdaten und liegen ausschliesslich im Supabase-Konto des jeweiligen Nutzers.",
   "Bezeichnungen sind bewusst markenfrei; Nutzer koennen sie in der App auf ihre Produkte umbenennen.",
-  "MAPPING_OPS verbindet die Abrechnungs-Keys (OP_STEUERUNG) mit den Materialsaetzen."
+  "MAPPING_OPS verbindet die Abrechnungs-Keys (OP_STEUERUNG) mit den Materialsaetzen.",
+  "Stufe B UC (20.12.2026): neun Katalogeinträge, zehn EINGRIFFE-Einträge der Sektion Unfallchirurgie, MAPPING_UC für die 21 UC-Schlüssel (Olekranon-Varianten als key|variante) und drei Toggles als toggle:<id> — getrennt von MAPPING_OPS, weil die App MAPPING_OPS gegen OP_STEUERUNG prüft (Daten-Warnung) und UC_EINGRIFFE dort nicht stehen; der Code (UC-C) liest MAPPING_UC. Stückzahlen nach den OP-Texten, vom Autor freigegeben 20.12.2026; Preise nur im Supabase-Konto."
  ],
  "KATALOG": {
   "tep_ax_schaft_basis": {
@@ -172,6 +173,42 @@
   },
   "nagel_humerus_prox": {
    "bezeichnung": "Humerusnagel proximal",
+   "kategorie": "Nägel"
+  },
+  "platte_radius_palmar_2_4": {
+   "bezeichnung": "Palmare Radiusplatte 2,4 mm",
+   "kategorie": "Platten"
+  },
+  "platte_radius_palmar_ws_2_4": {
+   "bezeichnung": "Palmare winkelstabile Radiusplatte 2,4 mm",
+   "kategorie": "Platten"
+  },
+  "platte_radius_dorsal_2_4": {
+   "bezeichnung": "Dorsale Radiusplatte 2,4 mm",
+   "kategorie": "Platten"
+  },
+  "platte_olekranon_ws": {
+   "bezeichnung": "Winkelstabile Olekranonplatte",
+   "kategorie": "Platten"
+  },
+  "cerclage_draht_1_25": {
+   "bezeichnung": "Cerclagedraht 1,25 mm",
+   "kategorie": "Kleinmaterial"
+  },
+  "platte_humerus_prox_ws": {
+   "bezeichnung": "Winkelstabile proximale Humerusplatte",
+   "kategorie": "Platten"
+  },
+  "schraube_ws_2_4": {
+   "bezeichnung": "Winkelstabile Schraube 2,4 mm",
+   "kategorie": "Schrauben"
+  },
+  "duokopf_set": {
+   "bezeichnung": "Duokopfprothese: Schaft, Kopf, Kopfschale, Zement",
+   "kategorie": "Endoprothese Hüfte"
+  },
+  "nagel_femur_prox_set": {
+   "bezeichnung": "Proximaler Femurnagel mit Klinge und Verriegelungsschraube",
    "kategorie": "Nägel"
   }
  },
@@ -912,6 +949,168 @@
      }
     ]
    }
+  },
+  "fibula_schr": {
+   "name": "Fibula-Osteosynthese (Zugschrauben)",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 2
+     }
+    ]
+   }
+  },
+  "radius_distal": {
+   "name": "Radius-distal-Osteosynthese",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Platte 2,4": [
+     {
+      "implantat_id": "platte_radius_palmar_2_4",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_ws_2_4",
+      "anzahl": 7
+     }
+    ],
+    "winkelstabil": [
+     {
+      "implantat_id": "platte_radius_palmar_ws_2_4",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_ws_2_4",
+      "anzahl": 7
+     }
+    ]
+   }
+  },
+  "olekranon": {
+   "name": "Olekranon-Osteosynthese",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Zuggurtung": [
+     {
+      "implantat_id": "k_draht",
+      "anzahl": 2
+     },
+     {
+      "implantat_id": "cerclage_draht_1_25",
+      "anzahl": 1
+     }
+    ],
+    "Schraube": [
+     {
+      "implantat_id": "schraube_kanuel_7_0",
+      "anzahl": 1
+     }
+    ],
+    "winkelstabil": [
+     {
+      "implantat_id": "platte_olekranon_ws",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_ws_3_5",
+      "anzahl": 6
+     }
+    ]
+   }
+  },
+  "radius_prox": {
+   "name": "Radiusköpfchen-Osteosynthese",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "schraube_hcs_2_0",
+      "anzahl": 2
+     }
+    ]
+   }
+  },
+  "humerus_prox_platte": {
+   "name": "Humerus-proximal-Osteosynthese",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "platte_humerus_prox_ws",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_ws_3_5",
+      "anzahl": 9
+     }
+    ]
+   }
+  },
+  "humerus_nagel": {
+   "name": "Humerusschaft-Marknagel",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "nagel_humerus_prox",
+      "anzahl": 1
+     }
+    ]
+   }
+  },
+  "duokopf": {
+   "name": "Duokopfprothese",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "duokopf_set",
+      "anzahl": 1
+     }
+    ]
+   }
+  },
+  "tfna": {
+   "name": "Proximaler Femurnagel",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "nagel_femur_prox_set",
+      "anzahl": 1
+     }
+    ]
+   }
+  },
+  "innenknoechel": {
+   "name": "Innenknöchelschraube (Toggle)",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "schraube_hcs_4_0",
+      "anzahl": 2
+     }
+    ]
+   }
+  },
+  "zusatzplatte_dorsal": {
+   "name": "Dorsale Zusatzplatte Radius (Toggle)",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Standard": [
+     {
+      "implantat_id": "platte_radius_dorsal_2_4",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_ws_2_7",
+      "anzahl": 4
+     }
+    ]
+   }
   }
  },
  "MAPPING_OPS": {
@@ -1069,6 +1268,116 @@
   ],
   "os_tib_ext": [
    "os_tib_ext",
+   "Standard"
+  ]
+ },
+ "MAPPING_UC": {
+  "fibula_einf_schr": [
+   "fibula_schr",
+   "Standard"
+  ],
+  "fibula_mehr_schr": [
+   "fibula_schr",
+   "Standard"
+  ],
+  "fibula_einf_pl": [
+   "fibula_einf",
+   "einfach"
+  ],
+  "fibula_mehr_pl": [
+   "fibula_einf",
+   "einfach"
+  ],
+  "fibula_einf_wsp": [
+   "fibula_mehr",
+   "mehrfragmentaer"
+  ],
+  "fibula_mehr_wsp": [
+   "fibula_mehr",
+   "mehrfragmentaer"
+  ],
+  "radius_einf_pl": [
+   "radius_distal",
+   "Platte 2,4"
+  ],
+  "radius_einf_wsp": [
+   "radius_distal",
+   "winkelstabil"
+  ],
+  "radius_mehr_wsp": [
+   "radius_distal",
+   "winkelstabil"
+  ],
+  "klav_einf_pl": [
+   "klav_einf_pl",
+   "Kortikalisschrauben"
+  ],
+  "klav_mehr_pl": [
+   "klav_einf_pl",
+   "Kortikalisschrauben"
+  ],
+  "klav_einf_wsp": [
+   "klav_einf_wsp",
+   "winkelstabil"
+  ],
+  "klav_mehr_wsp": [
+   "klav_einf_wsp",
+   "winkelstabil"
+  ],
+  "olekranon_einf": [
+   "olekranon",
+   "winkelstabil"
+  ],
+  "olekranon_mehr": [
+   "olekranon",
+   "winkelstabil"
+  ],
+  "olekranon_einf|zugg": [
+   "olekranon",
+   "Zuggurtung"
+  ],
+  "olekranon_einf|schr": [
+   "olekranon",
+   "Schraube"
+  ],
+  "olekranon_mehr|zugg": [
+   "olekranon",
+   "Zuggurtung"
+  ],
+  "radius_prox_einf_schr": [
+   "radius_prox",
+   "Standard"
+  ],
+  "radius_prox_mehr_schr": [
+   "radius_prox",
+   "Standard"
+  ],
+  "humerus_subcap_wsp": [
+   "humerus_prox_platte",
+   "Standard"
+  ],
+  "humerus_schaft_targon": [
+   "humerus_nagel",
+   "Standard"
+  ],
+  "duokopf": [
+   "duokopf",
+   "Standard"
+  ],
+  "tfna": [
+   "tfna",
+   "Standard"
+  ],
+  "toggle:syndesmose": [
+   "fibula_syndesmose",
+   "mit Syndesmose"
+  ],
+  "toggle:innenknoechel": [
+   "innenknoechel",
+   "Standard"
+  ],
+  "toggle:zusatzplatte_dorsal": [
+   "zusatzplatte_dorsal",
    "Standard"
   ]
  }
