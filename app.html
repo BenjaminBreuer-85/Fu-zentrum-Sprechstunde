@@ -9669,8 +9669,11 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         <div style={card}>
           {/* UC-D: Auswahlbaum - Region, Fraktur, Frakturform, Osteosynthese.
               Regionen und Matrix stehen in optexte.json (UC_AUSWAHL); die
-              Kombination loest ueber ucMatrixAufloesen auf ucOp auf. */}
-          {(((ucAuswahl()||{}).regionen)||[]).map(function(r){
+              Kombination loest ueber ucMatrixAufloesen auf ucOp auf.
+              UC-D1: Fehlt UC_AUSWAHL (alter Datenstand, Rueckfall 2026), zeigt
+              der Block die bisherige Chip-Ansicht, damit die Eingriffe nicht
+              unerreichbar werden. */}
+          {ucAuswahl() ? (((ucAuswahl()||{}).regionen)||[]).map(function(r){
             var A=ucAuswahl()||{}, FR=A.frakturen||{}, FO=A.formen||{};
             var fxListe=(r.frakturen||[]).filter(function(k){ return FR[k] && FR[k].konservativ!==true; });
             if(!fxListe.length) return null;
@@ -9762,7 +9765,89 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             })()}
               {inRegion&&ucToggleBlock(matrixKeys)}
             </OBSec>;
-          })}
+          }) : (Object.keys(UC_EINGRIFFE||{}).length>0 ? <>
+          <OBSec title="Distaler Radius" open={ucSec.rad} onToggle={()=>setUcSec(p=>({...p,rad:!p.rad}))} active={ucOp&&(ucOp.startsWith("radius_einf")||ucOp==="radius_mehr_wsp")} onReset={()=>{setUcOp("");}}>
+            <div style={row}>{["radius_einf_pl","radius_einf_wsp","radius_mehr_wsp"].map(function(k){return UC_EINGRIFFE[k]?<div key={k} style={chip(ucOp===k)} onClick={function(){setUcOp(ucOp===k?"":k);}}>{UC_EINGRIFFE[k].l}</div>:null;})}</div>
+            {/* Implantat-Anzeige bei winkelstabilen Radius-Eingriffen */}
+            {ucOp&&(ucOp==="radius_einf_wsp"||ucOp==="radius_mehr_wsp")&&(function(){
+              // Der Schluessel aptus_11l steht nicht (mehr) in preise.json —
+              // ohne diese Pruefung riss der Zugriff auf imp.l die ganze App ab.
+              var imp=UC_IMPL_RADIUS_DISTAL.aptus_11l;
+              return <div style={{marginTop:8,padding:"8px 10px",background:"rgba(0,0,0,.02)",border:"1px solid rgba(0,0,0,.08)",borderRadius:6}}>
+                <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:6}}>IMPLANTAT (Standard)</div>
+                <div style={{fontSize:10,color:"#718096",marginBottom:6,fontStyle:"italic"}}>InEK-DRG-Referenz für Radius distal folgt — DB-II-Vergleich aktiv, sobald Daten vorliegen.</div>
+                {imp&&<div style={{display:"flex",alignItems:"center",gap:8,padding:"5px 8px",borderRadius:4,background:"rgba(229,81,0,.06)",border:"1px solid rgba(229,81,0,.2)"}}>
+                  <div style={{flex:1,fontSize:10}}><strong>{imp.l}</strong> <span style={{color:"#718096"}}>· {imp.lieferant}</span></div>
+                  <div><PreisAnzeige preis={imp.preis}/></div>
+                </div>}
+                <div style={{fontSize:10,color:"#718096",marginTop:4,fontStyle:"italic"}}>1× TriLock 11-Loch + 6× TriLock 2.5×18 winkelstab. + 1× Kortikalis 2.5×18</div>
+              </div>;
+            })()}
+            {ucToggleBlock(["radius_einf_pl","radius_einf_wsp","radius_mehr_wsp"])}
+          </OBSec>
+          <OBSec title="OSG / Fibula distal" open={ucSec.fib} onToggle={()=>setUcSec(p=>({...p,fib:!p.fib}))} active={ucOp&&ucOp.startsWith("fibula")} onReset={()=>{setUcOp("");}}>
+            <div style={row}>{["fibula_einf_schr","fibula_einf_pl","fibula_einf_wsp","fibula_mehr_schr","fibula_mehr_pl","fibula_mehr_wsp"].map(function(k){return UC_EINGRIFFE[k]?<div key={k} style={chip(ucOp===k)} onClick={function(){setUcOp(ucOp===k?"":k);}}>{UC_EINGRIFFE[k].l}</div>:null;})}</div>
+            {ucToggleBlock(["fibula_einf_schr","fibula_einf_pl","fibula_einf_wsp","fibula_mehr_schr","fibula_mehr_pl","fibula_mehr_wsp"])}
+          </OBSec>
+          <OBSec title="Proximales Femur" open={ucSec.fem} onToggle={()=>setUcSec(p=>({...p,fem:!p.fem}))} active={ucOp&&(ucOp==="duokopf"||ucOp==="tfna")} onReset={()=>{setUcOp("");setDkShell("");setDkShaft("");setDkHead("");setTfnaAngle("130");setTfnaLength("235");setTfnaDiam("");setTfnaBlade("");setUcDuokopfImpl("mathys");}}>
+            <div style={row}>{["duokopf","tfna"].map(function(k){return UC_EINGRIFFE[k]?<div key={k} style={chip(ucOp===k)} onClick={function(){setUcOp(ucOp===k?"":k);}}>{UC_EINGRIFFE[k].l}</div>:null;})}</div>
+            {ucOp==="duokopf"&&(function(){
+              var keys=Object.keys(ENDO_DUOKOPF_IMPL);
+              return <div style={{marginTop:8,padding:"8px 10px",background:"rgba(0,0,0,.02)",border:"1px solid rgba(0,0,0,.08)",borderRadius:6}}>
+                <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:6}}>SCHAFTAUSWAHL (Klinik-Netto-Komplettpreise)</div>
+                <div style={{fontSize:10,color:"#718096",marginBottom:6,fontStyle:"italic"}}>Komplettpreis = Schaft + Bipolarkopf + Kopf + Knochenzement R+G. Aufschlüsselung in der Materialkostenübersicht.</div>
+                <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                  {keys.map(function(k){
+                    var imp=ENDO_DUOKOPF_IMPL[k];
+                    var sel=ucDuokopfImpl===k;
+                    return <div key={k} style={{display:"flex",alignItems:"center",gap:8,padding:"5px 8px",borderRadius:4,cursor:"pointer",background:sel?"rgba(229,81,0,.1)":"transparent",border:sel?"1px solid #E65100":"1px solid transparent"}} onClick={function(){setUcDuokopfImpl(k);}}>
+                      <div style={{width:14,height:14,borderRadius:7,border:"2px solid "+(sel?"#E65100":"#A0AEC0"),background:sel?"#E65100":"transparent",flexShrink:0}}></div>
+                      <div style={{flex:1,fontSize:10}}><strong>{imp.l}</strong> <span style={{color:"#718096"}}>· {imp.lieferant}</span></div>
+                      <div><PreisAnzeige preis={imp.preis}/></div>
+                    </div>;
+                  })}
+                </div>
+              </div>;
+            })()}
+          </OBSec>
+          <OBSec title="Ellenbogen" open={ucSec.ell} onToggle={()=>setUcSec(p=>({...p,ell:!p.ell}))} active={ucOp&&(ucOp.startsWith("olekranon")||ucOp.startsWith("radius_prox"))} onReset={()=>{setUcOp("");setOlekOSE("wsp");}}>
+            <div style={row}>{["olekranon_einf","olekranon_mehr","radius_prox_einf_schr","radius_prox_mehr_schr"].map(function(k){return UC_EINGRIFFE[k]?<div key={k} style={chip(ucOp===k)} onClick={function(){setUcOp(ucOp===k?"":k);if(k==="olekranon_mehr"&&olekOSE==="schr")setOlekOSE("wsp");}}>{UC_EINGRIFFE[k].l}</div>:null;})}</div>
+            {ucOp&&ucOp.startsWith("olekranon")&&<div style={{marginTop:8,padding:"6px 10px",background:"rgba(0,0,0,.02)",border:"1px solid rgba(0,0,0,.08)",borderRadius:6}}>
+              <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:4}}>OSTEOSYNTHESE-VERFAHREN</div>
+              <div style={row}>
+                <div style={chip(olekOSE==="wsp")} onClick={()=>setOlekOSE("wsp")}>Winkelstab. Platte</div>
+                <div style={chip(olekOSE==="zugg")} onClick={()=>setOlekOSE("zugg")}>Zuggurtung</div>
+                {ucOp==="olekranon_einf"&&<div style={chip(olekOSE==="schr")} onClick={()=>setOlekOSE("schr")}>Schraube</div>}
+              </div>
+            </div>}
+            {ucToggleBlock(["olekranon_einf","olekranon_mehr","radius_prox_einf_schr","radius_prox_mehr_schr"])}
+          </OBSec>
+          <OBSec title="Klavikula" open={ucSec.kla} onToggle={()=>setUcSec(p=>({...p,kla:!p.kla}))} active={ucOp&&ucOp.startsWith("klav")} onReset={()=>{setUcOp("");}}>
+            <div style={row}>{["klav_einf_pl","klav_einf_wsp","klav_mehr_pl","klav_mehr_wsp"].map(function(k){return UC_EINGRIFFE[k]?<div key={k} style={chip(ucOp===k)} onClick={function(){setUcOp(ucOp===k?"":k);}}>{UC_EINGRIFFE[k].l}</div>:null;})}</div>
+          </OBSec>
+          <OBSec title="Humerus" open={ucSec.hum} onToggle={()=>setUcSec(p=>({...p,hum:!p.hum}))} active={ucOp&&ucOp.startsWith("humerus")} onReset={()=>{setUcOp("");setHumerusImpl("");}}>
+            <div style={row}>{["humerus_subcap_wsp","humerus_schaft_targon"].map(function(k){return UC_EINGRIFFE[k]?<div key={k} style={chip(ucOp===k)} onClick={function(){setUcOp(ucOp===k?"":k);}}>{UC_EINGRIFFE[k].l}</div>:null;})}</div>
+            {/* Implantat-Auswahl-Dropdown bei aktivem Humerus-Eingriff */}
+            {ucOp&&ucOp.startsWith("humerus")&&(function(){
+              var keys=Object.keys(UC_IMPL_HUMERUS_PROX);
+              return <div style={{marginTop:8,padding:"8px 10px",background:"rgba(0,0,0,.02)",border:"1px solid rgba(0,0,0,.08)",borderRadius:6}}>
+                <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:6}}>IMPLANTAT-AUSWAHL (Klinik-Netto-Preise)</div>
+                <div style={{fontSize:10,color:"#718096",marginBottom:6,fontStyle:"italic"}}>InEK-DRG-Referenz für Humerus folgt — DB-II-Vergleich aktiv, sobald Daten vorliegen.</div>
+                <div style={{display:"flex",flexDirection:"column",gap:4}}>
+                  {keys.map(function(k){
+                    var imp=UC_IMPL_HUMERUS_PROX[k];
+                    var sel=humerusImpl===k;
+                    return <div key={k} style={{display:"flex",alignItems:"center",gap:8,padding:"5px 8px",borderRadius:4,cursor:"pointer",background:sel?"rgba(229,81,0,.1)":"transparent",border:sel?"1px solid #E65100":"1px solid transparent"}} onClick={function(){setHumerusImpl(humerusImpl===k?"":k);}}>
+                      <div style={{width:14,height:14,borderRadius:7,border:"2px solid "+(sel?"#E65100":"#A0AEC0"),background:sel?"#E65100":"transparent",flexShrink:0}}></div>
+                      <div style={{flex:1,fontSize:10}}><strong>{imp.l}</strong> <span style={{color:"#718096"}}>· {imp.lieferant}</span></div>
+                      <div><PreisAnzeige preis={imp.preis}/></div>
+                    </div>;
+                  })}
+                </div>
+              </div>;
+            })()}
+          </OBSec>
+          </> : null)}
           <OBSec title="Sehnen" open={ucSec.sehn} onToggle={()=>setUcSec(p=>({...p,sehn:!p.sehn}))} active={false} onReset={()=>{}}>
             <div style={{padding:"10px 12px",background:"rgba(0,0,0,.02)",border:"1px solid rgba(0,0,0,.08)",borderRadius:6,fontSize:11,color:"#4A5568",lineHeight:1.5}}>
               <strong>↩ Achillessehnennaht:</strong> bitte über die <strong>Fuß-Sektion</strong> ansteuern (dort als <code style={{background:"#fff",padding:"1px 4px",borderRadius:3}}>as_naht</code> verfügbar). <br/>
@@ -10047,9 +10132,23 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
 
         {!ucOp&&<div style={{...card,textAlign:"center",padding:30}}>
           <div style={{fontSize:12,color:"#718096"}}>Eingriff oben auswählen für Erlösübersicht und Kodierhinweise</div>
-          <div style={{marginTop:12,fontSize:10,color:"#718096",lineHeight:1.8}}>
-            Verfügbar: Klavikula · Radius distal · Radius proximal · Olekranon · Fibula distal · Ellenbogen komplex — jeweils einfach/Mehrfragment × Schraube/Platte/winkelstab. Platte
-          </div>
+          {/* UC-D1: Die Liste der verfuegbaren Frakturen kommt aus UC_AUSWAHL
+              (Reihenfolge der Regionen, ohne konservative Eintraege). Ohne
+              UC_AUSWAHL entfaellt die Zeile. */}
+          {(function(){
+            var A=ucAuswahl(); if(!A) return null;
+            var FR=A.frakturen||{}, namen=[];
+            (A.regionen||[]).forEach(function(r){
+              (r.frakturen||[]).forEach(function(k){
+                var f=FR[k];
+                if(f&&f.konservativ!==true&&f.label&&namen.indexOf(f.label)<0) namen.push(f.label);
+              });
+            });
+            if(!namen.length) return null;
+            return <div style={{marginTop:12,fontSize:10,color:"#718096",lineHeight:1.8}}>
+              {"Verfügbar: "+namen.join(" · ")}
+            </div>;
+          }())}
         </div>}
       </div>}
 
@@ -12972,10 +13071,19 @@ function selbsttestPruefen(D){
 
   // (22d) Auswahlbaum der UC-Eingriffe (Auftrag UC-D): Regionen, Frakturen,
   // Formen, Osteosynthesen und Matrix gegen DIAG und UC_EINGRIFFE.
-  var p22d = [];
+  var p22d = [], p22dNurHinweis = false;
   (function(){
     var A = OT.UC_AUSWAHL || null, UE = OT.UC_EINGRIFFE || {};
-    if (!A) return;
+    // UC-D1: Alter Datenstand ohne Auswahlbaum (Rueckfall 2026) ist kein
+    // Fehler, aber ein Hinweis - der OP-Bericht faellt dann auf die
+    // Chip-Ansicht zurueck.
+    if (!A) {
+      if (Object.keys(UE).length > 0) {
+        p22dNurHinweis = true;
+        p22d.push("Auswahlbaum nicht in den Daten (optexte.json ohne UC_AUSWAHL)");
+      }
+      return;
+    }
     var FR = A.frakturen || {}, FO = A.formen || {};
     var ucDiag = Object.keys(DIAG).filter(function(d){ return DIAG[d].fachrichtung === "uc"; });
     var imBaum = {}, erreichbar = {};
@@ -13013,7 +13121,7 @@ function selbsttestPruefen(D){
     ucDiag.forEach(function(d){ if (!imBaum[d]) p22d.push("DIAG." + d + " (uc) steht in keiner Region"); });
     Object.keys(UE).forEach(function(k){ if (!erreichbar[k]) p22d.push("UC_EINGRIFFE." + k + " ist über keine Matrix erreichbar"); });
   })();
-  p.push({nr:"22d", art:"Fehler", titel:"UC Auswahlbaum: Regionen, Frakturen, Matrix", treffer:eindeutig(p22d)});
+  p.push({nr:"22d", art:p22dNurHinweis?"Hinweis":"Fehler", titel:"UC Auswahlbaum: Regionen, Frakturen, Matrix", treffer:eindeutig(p22d)});
 
   var p5 = [];
   Object.keys(T).forEach(function(k){ var v = T[k]; if (typeof v !== "string") return;
