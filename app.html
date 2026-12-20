@@ -4242,15 +4242,20 @@ var _s = useState, _m = useMemo;
       }
 
       // Therapie-Empfehlung (entfällt bei nurDiagnostik)
+      // endoOpEmpfohlen: empfiehlt der Brief einen Eingriff? Nur dann stehen
+      // "Der Eingriff ist elektiv." und der Zweitmeinungsabsatz in der
+      // Aufklaerung (Auftrag Endo-B, Muster des Fussbriefs mit opEmpfohlen).
+      var endoOpEmpfohlen = false;
       if (!nurDiagnostik) {
         elines.push("");
         var therapie = "";
-        if (endoDiag === "coxarthrose") therapie = "Bei klinisch und radiologisch ausgeprägter Coxarthrose empfehlen wir die endoprothetische Versorgung mit primärer H-TEP.";
-        else if (endoDiag === "gonarthrose") therapie = "Bei klinisch und radiologisch ausgeprägter Gonarthrose empfehlen wir die endoprothetische Versorgung mit primärer K-TEP.";
-        else if (endoDiag === "knie_uni") therapie = "Aufgrund der isolierten " + endoUni + " betonten Arthrose des " + seitenAttrN + " Knies empfehlen wir die unikondyläre Schlittenprothese.";
+        if (endoDiag === "coxarthrose") { therapie = "Bei klinisch und radiologisch ausgeprägter Coxarthrose empfehlen wir die endoprothetische Versorgung mit primärer H-TEP."; endoOpEmpfohlen = true; }
+        else if (endoDiag === "gonarthrose") { therapie = "Bei klinisch und radiologisch ausgeprägter Gonarthrose empfehlen wir die endoprothetische Versorgung mit primärer K-TEP."; endoOpEmpfohlen = true; }
+        else if (endoDiag === "knie_uni") { therapie = "Aufgrund der isolierten " + endoUni + " betonten Arthrose des " + seitenAttrN + " Knies empfehlen wir die unikondyläre Schlittenprothese."; endoOpEmpfohlen = true; }
         else if ((endoDiag === "htep_schmerz" || endoDiag === "ktep_schmerz") && endoSep === "aseptisch") {
           var prothName = endoDiag === "htep_schmerz" ? "H-TEP" : "K-TEP";
           therapie = "Bei symptomatischer einliegender " + prothName + " ohne Hinweis auf Infektion empfehlen wir die aseptische Wechseloperation.";
+          endoOpEmpfohlen = true;
         }
         else if ((endoDiag === "htep_schmerz" || endoDiag === "ktep_schmerz") && endoSep === "septisch") {
           var prothName2 = endoDiag === "htep_schmerz" ? "H-TEP" : "K-TEP";
@@ -4259,7 +4264,7 @@ var _s = useState, _m = useMemo;
         }
         // Sind die Mindestvoraussetzungen nicht erfuellt, tritt an die Stelle
         // der Prothesen-Empfehlung der Satz aus den EKIT-Daten.
-        if (ekitGelenk && !ekitErg.erfuellt) therapie = ekitGelenk.ergebnis.nichtEmpfehlung;
+        if (ekitGelenk && !ekitErg.erfuellt) { therapie = ekitGelenk.ergebnis.nichtEmpfehlung; endoOpEmpfohlen = false; }
         elines.push(therapie);
       } else {
         elines.push("");
@@ -4296,9 +4301,14 @@ var _s = useState, _m = useMemo;
 
       // Aufklärung
       elines.push("");
-      elines.push(gender
-        ? dd + " wurde über Diagnose, Therapieoption, Risiken und Alternativen ausführlich aufgeklärt. Die Aufklärung erfolgte mündlich und schriftlich, " + (gender === "m" ? "der Patient" : "die Patientin") + " hat eine Bedenkzeit erhalten."
-        : "Es erfolgte die ausführliche Aufklärung über Diagnose, Therapieoption, Risiken und Alternativen. Die Aufklärung erfolgte mündlich und schriftlich, eine Bedenkzeit wurde eingeräumt.");
+      elines.push((gender
+        ? dd + " wurde über Diagnose, Therapieoption, Risiken und Alternativen ausführlich aufgeklärt."
+        : "Es erfolgte die ausführliche Aufklärung über Diagnose, Therapieoption, Risiken und Alternativen.")
+        + (endoOpEmpfohlen ? " Der Eingriff ist elektiv." : ""));
+      if (endoOpEmpfohlen) {
+        elines.push("");
+        elines.push("Gerne kann sich auch eine weitere Meinung eingeholt werden, beispielsweise in einem anderen zertifizierten EndoProthetikZentrum (Sie finden die Einrichtung in Ihrer Nähe auf www.endomap.de). Für den Hüft- und Kniegelenkersatz besteht zudem ein gesetzlicher Anspruch auf eine unabhängige ärztliche Zweitmeinung (§ 27b SGB V); die dafür zugelassenen Ärztinnen und Ärzte finden Sie auf www.116117.de/zweitmeinung.");
+      }
 
       return briefSauber(elines.join("\n"));
     }
