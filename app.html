@@ -111,6 +111,20 @@ typeof e)throw Error("bad rs block @ typeNumber:"+b+"/errorCorrectLevel:"+a);b=e
     .sb-preview { display: block !important; flex: 0 0 420px; position: sticky; top: 14px; align-self: flex-start; max-height: calc(100vh - 28px); overflow-y: auto; }
     .sb-mobile-preview { display: none !important; }
   }
+  /* Kopfbereich des Sprechstundenbriefs (Nachtrag C.7). Am Handy zwei Spalten:
+     Zeile 1 Geschlecht links und Alter rechts, Zeile 2 Seite, Zeile 3
+     Begleitung — beide ueber die volle Breite. Ab 640px steht alles in einer
+     Zeile. Die Reihenfolge im Markup ist die der Desktop-Zeile; am Handy
+     setzen die Regeln die Felder auf ihren Platz. */
+  .sb-kopf { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .sb-kopf-gesch { grid-area: 1 / 1; }
+  .sb-kopf-alter { grid-area: 1 / 2; }
+  .sb-kopf-seite { grid-area: 2 / 1 / 3 / -1; }
+  .sb-kopf-begl  { grid-area: 3 / 1 / 4 / -1; }
+  @media (min-width: 640px) {
+    .sb-kopf { grid-template-columns: auto auto auto 1fr; }
+    .sb-kopf-gesch, .sb-kopf-seite, .sb-kopf-alter, .sb-kopf-begl { grid-area: auto; }
+  }
   /* OP-Bericht layout */
   .ob-split { max-width: 1200px; margin: 0 auto; }
   .ob-form { max-width: 800px; margin: 0 auto; }
@@ -2796,6 +2810,15 @@ function HinweisListe({items}){
 var ENDO_AKTIV_SB=true;
 var ENDO_AKTIV_OB=false;
 
+// Nachtrag C.7: Eingabefelder des Kopfbereichs tragen die Masse der
+// Auswahlknoepfe (GB/gb), damit Beschriftungen und Felder auf einer Linie
+// stehen. Gilt im Sprechstundenbrief und im OP-Bericht.
+var KOPF_FELD = { height: 38, border: "2px solid rgba(0,0,0,.1)", borderRadius: 8,
+                  fontSize: 13, padding: "0 10px", margin: 3, boxSizing: "border-box",
+                  background: "rgba(255,255,255,.95)", color: "#1A2A3A" };
+var KOPF_FELD_ALTER = Object.assign({}, KOPF_FELD, { width: 84, textAlign: "center" });
+var KOPF_FELD_BREIT = Object.assign({}, KOPF_FELD, { width: "100%" });
+
 // Ausgegraute Fassung eines Auswahlknopfes: gedaempfte Farben, Mauszeiger
 // "nicht erlaubt". Der Knopf bleibt lesbar, nur eben nicht anklickbar.
 function stillgelegt(basis){
@@ -4467,22 +4490,25 @@ var _s = useState, _m = useMemo;
         <div className="sb-form">
       <div style={card}>
         <div style={h3s}>Patient & Diagnose</div>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 8 }}>
-          <div><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>GESCHLECHT</div><div style={row}><div style={GB(gender === "m")} onClick={function() { setGender("m"); }}>♂ Herr</div><div style={GB(gender === "w")} onClick={function() { setGender("w"); }}>♀ Frau</div></div></div>
-          <div><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>SEITE</div><div style={row}><div style={GB(seite === "links")} onClick={function() { setSeite(seite === "links" ? "" : "links"); }}>Links</div><div style={GB(seite === "rechts")} onClick={function() { setSeite(seite === "rechts" ? "" : "rechts"); }}>Rechts</div><div style={GB(seite === "bds")} onClick={function() { setSeite(seite === "bds" ? "" : "bds"); }}>Bds.</div></div></div>
-          <div><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>ALTER (JAHRE)</div><input type="number" min="0" max="120" value={alter} onChange={function(e) { setAlter(e.target.value); }} style={{ width: 76, padding: "7px 8px", fontSize: 12, border: "1px solid rgba(0,0,0,.15)", borderRadius: 4, boxSizing: "border-box" }}/></div>
-          {/* Nachtrag C.4: Begleitung steht neben dem Alter; am Handy bricht sie
-              ueber minWidth in die naechste Zeile. */}
-          {!kontrolleMode&&<div style={{ flex: 1, minWidth: 200 }}><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>BEGLEITUNG (optional)</div><input value={begleitung} onChange={function(e) { setBegleitung(e.target.value); }} placeholder="z.B. des Vaters, der Mutter..." style={{ width: "100%", boxSizing: "border-box" }}/></div>}
+        {/* Nachtrag C.7: Raster statt flex-wrap. Reihenfolge im Markup ist die
+            der Desktop-Zeile (Geschlecht · Seite · Alter · Begleitung); am
+            Handy setzt .sb-kopf Alter neben Geschlecht und stellt Seite und
+            Begleitung darunter. Im Kontrollmodus entfaellt Begleitung, das
+            Raster hat dann zwei Zeilen. */}
+        <div className="sb-kopf">
+          <div className="sb-kopf-gesch"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>GESCHLECHT</div><div style={row}><div style={GB(gender === "m")} onClick={function() { setGender("m"); }}>♂ Herr</div><div style={GB(gender === "w")} onClick={function() { setGender("w"); }}>♀ Frau</div></div></div>
+          <div className="sb-kopf-seite"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>SEITE</div><div style={row}><div style={GB(seite === "links")} onClick={function() { setSeite(seite === "links" ? "" : "links"); }}>Links</div><div style={GB(seite === "rechts")} onClick={function() { setSeite(seite === "rechts" ? "" : "rechts"); }}>Rechts</div><div style={GB(seite === "bds")} onClick={function() { setSeite(seite === "bds" ? "" : "bds"); }}>Bds.</div></div></div>
+          <div className="sb-kopf-alter"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>ALTER (JAHRE)</div><input type="number" min="0" max="120" value={alter} onChange={function(e) { setAlter(e.target.value); }} style={KOPF_FELD_ALTER}/></div>
+          {!kontrolleMode&&<div className="sb-kopf-begl"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>BEGLEITUNG (optional)</div><input value={begleitung} onChange={function(e) { setBegleitung(e.target.value); }} placeholder="z.B. des Vaters, der Mutter..." style={KOPF_FELD_BREIT}/></div>}
         </div>
         {/* PFAD-AUSWAHL: Fuß vs. Endo */}
         <div style={{ marginBottom: 8 }}>
           <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>FACHRICHTUNG</div>
           <div style={row}>
-            {/* Fachrichtung und Alternative Anlaesse sind EINE Auswahl und stehen
-                daher in einer Zeile: der Fuss-Chip ist nur aktiv, solange kein
-                Sonder-Flow laeuft, und fuehrt aus jedem von ihnen zurueck.
-                Diagnosen bleiben dabei stehen. */}
+            {/* Fachrichtung und Anlass sind EINE Auswahl und stehen seit
+                Nachtrag C.7 in zwei gleich gestalteten Zeilen: der Fuss-Chip
+                ist nur aktiv, solange kein Sonder-Flow laeuft, und fuehrt aus
+                jedem von ihnen zurueck. Diagnosen bleiben dabei stehen. */}
             <div style={GB(pfad === "fuss" && !meMode && !kontrolleMode && !znaMode)} onClick={function() {
               setPfad("fuss"); setEndoDiag(""); setEndoSep(""); setEndoUni("");
               setMeMode(false); setMeBriefRegion(""); setMeBriefImpl(""); setMeBriefZusatz("");
@@ -4492,9 +4518,14 @@ var _s = useState, _m = useMemo;
             {ENDO_AKTIV_SB
               ? <div style={GB(pfad === "endo")} onClick={function() { setPfad("endo"); setDiagnosen([]); setMeMode(false); setKontrolleMode(false); setKontrolleType(""); setZnaMode(false); setZnaZiel(""); setZnaSeite(""); setOpMethode([]); setLeidensdruck(false); setKonservBisher([]); }}>🦿 Endoprothetik</div>
               : <div style={stillgelegt(GB(false))} title="Endoprothetik ist noch nicht freigegeben." aria-disabled="true">🦿 Endoprothetik</div>}
-            <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:meMode?"2px solid #E65100":"1px dashed rgba(230,81,0,.4)",background:meMode?"rgba(230,81,0,.12)":"rgba(230,81,0,.02)",color:meMode?"#E65100":"#BF360C",fontWeight:600,userSelect:"none"}} onClick={function(){if(meMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setMeMode(true);setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
-            <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:kontrolleMode?"2px solid #00897B":"1px dashed rgba(0,107,111,.4)",background:kontrolleMode?"rgba(0,107,111,.12)":"rgba(0,107,111,.02)",color:kontrolleMode?"#006B6F":"#006B6F",fontWeight:600,userSelect:"none"}} onClick={function(){if(kontrolleMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setKontrolleMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
-            <div style={{display:"inline-block",padding:"6px 11px",borderRadius:6,fontSize:11,cursor:"pointer",border:znaMode?"2px solid #00695C":"1px dashed rgba(0,105,92,.4)",background:znaMode?"rgba(0,105,92,.12)":"rgba(0,105,92,.02)",color:"#00695C",fontWeight:600,userSelect:"none"}} onClick={function(){if(znaMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setZnaMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}>🚑 ZNA{znaMode?" (aktiv)":""}</div>
+          </div>
+          {/* Nachtrag C.7: Anlass als eigene Zeile, gleich gestaltet wie die
+              Fachrichtung. Die Klick-Logik ist unveraendert. */}
+          <div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3, marginTop: 8 }}>ANLASS</div>
+          <div style={row}>
+            <div style={GB(meMode)} onClick={function(){if(meMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setMeMode(true);setKontrolleMode(false);setKontrolleType("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🔩 Metallentfernung{meMode?" (aktiv)":""}</div>
+            <div style={GB(kontrolleMode)} onClick={function(){if(kontrolleMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setKontrolleMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setZnaMode(false);setZnaZiel("");setZnaSeite("");setDiagnosen([]);setOpMethode([]);}}>🩺 Verlaufskontrolle{kontrolleMode?" (aktiv)":""}</div>
+            <div style={GB(znaMode)} onClick={function(){if(znaMode)return;setPfad("fuss");setEndoDiag("");setEndoSep("");setEndoUni("");setZnaMode(true);setMeMode(false);setMeBriefRegion("");setMeBriefImpl("");setMeBriefZusatz("");setKontrolleMode(false);setKontrolleType("");setDiagnosen([]);setOpMethode([]);}}>🚑 ZNA{znaMode?" (aktiv)":""}</div>
           </div>
         </div>
         {(meMode || kontrolleMode || znaMode) && <div style={{marginBottom:6, display:"flex", gap:8, flexWrap:"wrap"}}>
@@ -8217,7 +8248,9 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
           <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>GESCHLECHT</div><div style={row}><div style={gb(gender==="m")} onClick={()=>setGender("m")}>♂ M</div><div style={gb(gender==="w")} onClick={()=>setGender("w")}>♀ W</div></div></div>
           <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>OP-SEITE</div><div style={row}><div style={gb(side==="links")} onClick={()=>setSide("links")}>← L</div><div style={gb(side==="rechts")} onClick={()=>setSide("rechts")}>R →</div><div style={gb(side==="bds")} onClick={()=>setSide("bds")}>Bds.</div></div></div>
-          <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>ALTER (JAHRE)</div><input type="number" min="0" max="120" value={alter} onChange={e=>setAlter(e.target.value)} style={{width:76,padding:"7px 8px",fontSize:12,border:"1px solid rgba(0,0,0,.15)",borderRadius:4,boxSizing:"border-box"}}/></div>
+          {/* Nachtrag C.7: dasselbe Feld wie im Sprechstundenbrief; das
+              Layout des OP-Kopfs bleibt. */}
+          <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>ALTER (JAHRE)</div><input type="number" min="0" max="120" value={alter} onChange={e=>setAlter(e.target.value)} style={KOPF_FELD_ALTER}/></div>
         </div>
       </div>
 
