@@ -2899,6 +2899,28 @@ function ucToggle(id){
 // und Osteosynthesen stehen in optexte.json (UC_AUSWAHL); der Code liest sie
 // nur. ucMatrixAufloesen macht aus (Fraktur, Form, Osteosynthese) den
 // UC_EINGRIFFE-Schluessel und - hinter dem "|" - die Variante.
+// UC-E: Rueckfall fuer die Hauptdiagnose der UC-Eintraege ohne Feld hd -
+// die Regeln nach Schluesselanfang, wie sie bis Stufe B im ICD-Block standen.
+var UC_HD_REGELN = [
+  { pre: ["klav"],                      code: "S42.0", desc: "Fraktur der Klavikula" },
+  { pre: ["olekranon"],                 code: "S52.0", desc: "Fraktur des Olekranon" },
+  { pre: ["radius_einf","radius_mehr"], code: "S52.5", desc: "Distale Radiusfraktur" },
+  { pre: ["radius_prox"],               code: "S52.1", desc: "Fraktur des Radiuskopfes" },
+  { pre: ["fibula"],                    code: "S82.6", desc: "Fraktur des Außenknöchels" },
+  { key: "tfna",                        code: "S72.1", desc: "Pertrochantäre Femurfraktur" },
+  { key: "duokopf",                     code: "S72.0", desc: "Schenkelhalsfraktur" },
+  { key: "humerus_subcap_wsp",          code: "S42.2", desc: "Fraktur des oberen Endes des Humerus" },
+  { key: "humerus_schaft_targon",       code: "S42.3", desc: "Fraktur des Humerusschaftes" }
+];
+function ucHdRegel(key){
+  var k = String(key || "");
+  for (var i = 0; i < UC_HD_REGELN.length; i++) {
+    var r = UC_HD_REGELN[i];
+    if (r.key && k === r.key) return r;
+    if (r.pre && r.pre.some(function(v){ return k.indexOf(v) === 0; })) return r;
+  }
+  return null;
+}
 function ucAuswahl(){
   return (((window._DATA || {}).optexte || {}).UC_AUSWAHL) || null;
 }
@@ -6448,6 +6470,26 @@ var BAUSTEIN_INDEX = [
     { key: "klav_wsp", titel: "Klavikula (Platte)" },
     { key: "klav_draht", titel: "Klavikula (elastischer Draht)" },
     { key: "fraktur_fibula_schr", titel: "Fibula distal (Zugschrauben)" },
+    { key: "ik_schr", titel: "Innenknöchel (Schrauben)" },
+    { key: "ik_zugg", titel: "Innenknöchel (Zuggurtung)" },
+    { key: "bimall_einf_pl", titel: "Bimalleolär einfach (Platte + Innenknöchelschrauben)" },
+    { key: "bimall_einf_wsp", titel: "Bimalleolär einfach (winkelstab. Platte + Innenknöchelschrauben)" },
+    { key: "bimall_einf_zugg", titel: "Bimalleolär einfach (Platte + Innenknöchel-Zuggurtung)" },
+    { key: "bimall_mehr_pl", titel: "Bimalleolär Mehrfragment (Platte + Innenknöchelschrauben)" },
+    { key: "bimall_mehr_wsp", titel: "Bimalleolär Mehrfragment (winkelstab. Platte + Innenknöchelschrauben)" },
+    { key: "bimall_mehr_zugg", titel: "Bimalleolär Mehrfragment (Platte + Innenknöchel-Zuggurtung)" },
+    { key: "trimall_einf_vpl", titel: "Trimalleolär einfach (hintere Kante Platte)" },
+    { key: "trimall_einf_vschr", titel: "Trimalleolär einfach (hintere Kante Schrauben)" },
+    { key: "trimall_mehr_vpl", titel: "Trimalleolär Mehrfragment (hintere Kante Platte)" },
+    { key: "trimall_mehr_vschr", titel: "Trimalleolär Mehrfragment (hintere Kante Schrauben)" },
+    { key: "mt5_schr_perk", titel: "Metatarsale 5 Basis (Schraube perkutan)" },
+    { key: "mt5_schr_offen", titel: "Metatarsale 5 Basis (Schraube offen)" },
+    { key: "mt5_zugg", titel: "Metatarsale 5 Basis (Zuggurtung)" },
+    { key: "pilon_fix", titel: "Pilon (Fixateur externe)" },
+    { key: "pilon_wsp", titel: "Pilon (winkelstab. Platte)" },
+    { key: "talus_schr", titel: "Talus (Schrauben)" },
+    { key: "calc_wsp", titel: "Calcaneus (winkelstab. Platte)" },
+    { key: "calc_schr_perk", titel: "Calcaneus (Schrauben perkutan)" },
   ] },
   { sektion: "Sonstiges", eintraege: [
     { key: "as_naht", titel: "Achillessehnennaht — Datentext, zurzeit nicht eingefügt" },
@@ -7767,15 +7809,8 @@ function OPBerichtApp(props){
       var ucHd=(ucEintrag(ucOp)||{}).hd;
       if(ucHd&&ucHd.code)codes.push({hd:true,code:ucHd.code+s,desc:ucHd.desc||""});
       if(!(ucHd&&ucHd.code)){
-      if(ucOp.startsWith("klav"))codes.push({hd:true,code:"S42.0"+s,desc:"Fraktur der Klavikula"});
-      if(ucOp.startsWith("olekranon"))codes.push({hd:true,code:"S52.0"+s,desc:"Fraktur des Olekranon"});
-      if(ucOp.startsWith("radius_einf")||ucOp.startsWith("radius_mehr"))codes.push({hd:true,code:"S52.5"+s,desc:"Distale Radiusfraktur"});
-      if(ucOp.startsWith("radius_prox"))codes.push({hd:true,code:"S52.1"+s,desc:"Fraktur des Radiuskopfes"});
-      if(ucOp==="tfna")codes.push({hd:true,code:"S72.1"+s,desc:"Pertrochantäre Femurfraktur"});
-      if(ucOp==="duokopf")codes.push({hd:true,code:"S72.0"+s,desc:"Schenkelhalsfraktur"});
-      if(ucOp.startsWith("fibula"))codes.push({hd:true,code:"S82.6"+s,desc:"Fraktur des Außenknöchels"});
-      if(ucOp==="humerus_subcap_wsp")codes.push({hd:true,code:"S42.2"+s,desc:"Fraktur des oberen Endes des Humerus"});
-      if(ucOp==="humerus_schaft_targon")codes.push({hd:true,code:"S42.3"+s,desc:"Fraktur des Humerusschaftes"});
+        var ucHdR=ucHdRegel(ucOp);
+        if(ucHdR)codes.push({hd:true,code:ucHdR.code+s,desc:ucHdR.desc});
       }
       // UC-C: Zusatz-Toggles tragen ihre Diagnosen bei — hd ersetzt die
       // Hauptdiagnose des Eintrags, nd kommt als Nebendiagnose dazu.
@@ -8305,6 +8340,13 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       var oseDetail = olekOSE === "zugg" ? T.olek_ose_zg : olekOSE === "schr" ? T.olek_ose_schr : T.olek_ose_wsp;
       t = t.replace(/§OSE_DETAIL§/g, oseDetail);
     }
+    // UC-E: Zusaetze koennen Stellen aus dem OP-Text nehmen, die ihr eigener
+    // Absatz ersetzt (Feld ersetzt). Das geschieht vor dem Anhaengen.
+    ucToggleIds.forEach(function(id){
+      ((UC_TOGGLES[id]||{}).ersetzt||[]).forEach(function(weg){
+        if(weg&&t.indexOf(weg)>=0) t=t.replace(weg,"");
+      });
+    });
     // Absaetze der aktiven Toggles in Listenreihenfolge hinter den OP-Text.
     ucToggleIds.forEach(function(id){
       var tg=UC_TOGGLES[id];
@@ -13030,7 +13072,7 @@ function selbsttestPruefen(D){
   p.push({nr:"22a", art:"Hinweis", titel:"UC-Diagnosen: Satzschablonen ohne Platzhalter", treffer:eindeutig(p22a)});
 
   // (22b/22c) Auftrag UC-C: Gliederung, Nachbehandlung, Toggles und Material.
-  var p22b = [], p22c = [], p22bNurHinweis = false;
+  var p22b = [], p22c = [], p22bHinweise = [], p22bNurHinweis = false;
   (function(){
     var UE = OT.UC_EINGRIFFE || {}, G = OT.UC_GLIEDERUNG || null, TG = OT.UC_TOGGLES || {};
     var ZUE = (D.zuordnung || {}).EINGRIFFE || {}, MUC = (D.zuordnung || {}).MAPPING_UC || {};
@@ -13049,6 +13091,9 @@ function selbsttestPruefen(D){
         if (!(G.verband || {})[e.region]) p22b.push(k + " → Verband der Region " + e.region + " fehlt");
       }
       if (!e.nachbehandlung) p22b.push(k + " ohne nachbehandlung");
+      // UC-E: Jeder Eintrag braucht eine Hauptdiagnose - entweder aus dem Feld
+      // hd oder aus einer der Regeln nach Schluesselanfang im Code.
+      if (!((e.hd || {}).code) && !ucHdRegel(k)) p22b.push(k + " ohne Hauptdiagnose (kein hd, keine Regel nach Schluesselanfang)");
       if (!Array.isArray(e.toggles)) p22b.push(k + " ohne toggles-Liste");
       else e.toggles.forEach(function(id){ if (!TG[id]) p22b.push(k + " → Toggle " + id + " steht nicht in UC_TOGGLES"); });
     });
@@ -13062,6 +13107,15 @@ function selbsttestPruefen(D){
       if (!Array.isArray(t.ops)) p22b.push("Toggle " + id + " ohne ops-Array");
       (t.ops || []).forEach(function(c){ if (!(c in HD)) p22c.push(c + " (UC_TOGGLES." + id + ")"); });
       if (t.material && !MUC["toggle:" + id]) p22b.push("Toggle " + id + " → MAPPING_UC[\"toggle:" + id + "\"] fehlt");
+      // UC-E: Fuehrt ein Eintrag den Zusatz, kommt aber keine der Zeichenketten
+      // aus ersetzt in seinem Text vor, wirkt das Feld dort nicht - ein Hinweis.
+      if (Array.isArray(t.ersetzt) && t.ersetzt.length) {
+        Object.keys(UE).filter(function(k){ return (UE[k].toggles || []).indexOf(id) >= 0; }).forEach(function(k){
+          var txt = String((OT.T || {})[(OT.UC_TEXT_MAP || {})[k]] || "");
+          var trifft = t.ersetzt.some(function(weg){ return weg && txt.indexOf(weg) >= 0; });
+          if (!trifft) p22bHinweise.push("Zusatz " + id + ": keine Zeichenkette aus ersetzt im Text von " + k);
+        });
+      }
     });
     Object.keys(AUF.eingriffe || {}).forEach(function(k){
       if ((AUF.eingriffe[k] || {}).unfall === true && !UE[k])
@@ -13075,7 +13129,10 @@ function selbsttestPruefen(D){
         p22c.push("MAPPING_UC-Schlüssel ohne UC_EINGRIFFE-Eintrag: " + k);
     });
   })();
-  p.push({nr:"22b", art:p22bNurHinweis?"Hinweis":"Fehler", titel:"UC Stufe B: Gliederung, Nachbehandlung, Toggles, Material", treffer:eindeutig(p22b)});
+  // UC-E: Stehen nur Hinweise an (etwa ein wirkungsloses ersetzt), meldet die
+  // Pruefung sie als Hinweis; echte Luecken bleiben Fehler.
+  var p22bAlle = p22b.concat(p22bHinweise);
+  p.push({nr:"22b", art:(p22bNurHinweis||(p22b.length===0&&p22bHinweise.length>0))?"Hinweis":"Fehler", titel:"UC Stufe B: Gliederung, Nachbehandlung, Toggles, Material", treffer:eindeutig(p22bAlle)});
   p.push({nr:"22c", art:"Hinweis", titel:"UC Stufe B: Kodes ohne Katalogzeile", treffer:eindeutig(p22c)});
 
   // (22d) Auswahlbaum der UC-Eingriffe (Auftrag UC-D): Regionen, Frakturen,
