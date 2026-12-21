@@ -5,7 +5,8 @@
   "Bezeichnungen sind bewusst markenfrei; Nutzer koennen sie in der App auf ihre Produkte umbenennen.",
   "MAPPING_OPS verbindet die Abrechnungs-Keys (OP_STEUERUNG) mit den Materialsaetzen.",
   "Stufe B UC (20.12.2026): neun Katalogeinträge, zehn EINGRIFFE-Einträge der Sektion Unfallchirurgie, MAPPING_UC für die 21 UC-Schlüssel (Olekranon-Varianten als key|variante) und drei Toggles als toggle:<id> — getrennt von MAPPING_OPS, weil die App MAPPING_OPS gegen OP_STEUERUNG prüft (Daten-Warnung) und UC_EINGRIFFE dort nicht stehen; der Code (UC-C) liest MAPPING_UC. Stückzahlen nach den OP-Texten, vom Autor freigegeben 20.12.2026; Preise nur im Supabase-Konto.",
-  "UC-D (20.12.2026): Katalog nagel_elastic_titan, Eingriff klav_draht, MAPPING_UC klav_einf_draht/klav_mehr_draht."
+  "UC-D (20.12.2026): Katalog nagel_elastic_titan, Eingriff klav_draht, MAPPING_UC klav_einf_draht/klav_mehr_draht.",
+  "Stufe C (21.12.2026): Katalog schraube_jones_4_5, fixateur_osg_set, platte_tibia_distal_ws, platte_calcaneus_sinus_tarsi_ws (ohne Preise); sieben Eingriffe; MAPPING_UC für 20 Schlüssel."
  ],
  "KATALOG": {
   "tep_ax_schaft_basis": {
@@ -215,6 +216,22 @@
   "nagel_elastic_titan": {
    "bezeichnung": "Elastischer Titannagel (Klavikula)",
    "kategorie": "Nägel"
+  },
+  "schraube_jones_4_5": {
+   "bezeichnung": "Solide Schraube 4,5 mm mit kurzem Gewinde (Metatarsale 5)",
+   "kategorie": "Schrauben"
+  },
+  "fixateur_osg_set": {
+   "bezeichnung": "Fixateur externe, gelenkübergreifend (Sprunggelenk), Set",
+   "kategorie": "Fixateur"
+  },
+  "platte_tibia_distal_ws": {
+   "bezeichnung": "Winkelstabile distale Tibiaplatte, anatomisch vorgeformt",
+   "kategorie": "Platten"
+  },
+  "platte_calcaneus_sinus_tarsi_ws": {
+   "bezeichnung": "Winkelstabile Calcaneusplatte (Sinus tarsi)",
+   "kategorie": "Platten"
   }
  },
  "EINGRIFFE": {
@@ -1128,6 +1145,210 @@
      }
     ]
    }
+  },
+  "innenknoechel_fx": {
+   "name": "Innenknöchel-Osteosynthese",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Schrauben": [
+     {
+      "implantat_id": "schraube_hcs_4_0",
+      "anzahl": 2
+     }
+    ],
+    "Zuggurtung": [
+     {
+      "implantat_id": "k_draht",
+      "anzahl": 2
+     },
+     {
+      "implantat_id": "cerclage_draht_1_25",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 1
+     }
+    ]
+   }
+  },
+  "bimalleolaer": {
+   "name": "Bimalleoläre Sprunggelenkfraktur",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Platte + Schrauben": [
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 6
+     },
+     {
+      "implantat_id": "platte_drittelrohr_6l",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_hcs_4_0",
+      "anzahl": 2
+     }
+    ],
+    "winkelstabil + Schrauben": [
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 1,
+      "hinweis": "Stückpreis rechnerisch aus einem Paketpreis abgeleitet — bitte prüfen"
+     },
+     {
+      "implantat_id": "platte_drittelrohr_6l",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_ws_3_5",
+      "anzahl": 6,
+      "hinweis": "Stückpreis rechnerisch aus einem Paketpreis abgeleitet — bitte prüfen"
+     },
+     {
+      "implantat_id": "schraube_hcs_4_0",
+      "anzahl": 2
+     }
+    ],
+    "Platte + Zuggurtung": [
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 7
+     },
+     {
+      "implantat_id": "platte_drittelrohr_6l",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "k_draht",
+      "anzahl": 2
+     },
+     {
+      "implantat_id": "cerclage_draht_1_25",
+      "anzahl": 1
+     }
+    ]
+   }
+  },
+  "trimalleolaer": {
+   "name": "Trimalleoläre Sprunggelenkfraktur",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "hintere Kante Platte": [
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 10
+     },
+     {
+      "implantat_id": "platte_drittelrohr_6l",
+      "anzahl": 2
+     },
+     {
+      "implantat_id": "schraube_hcs_4_0",
+      "anzahl": 2
+     }
+    ],
+    "hintere Kante Schrauben": [
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 6
+     },
+     {
+      "implantat_id": "platte_drittelrohr_6l",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_hcs_4_0",
+      "anzahl": 4
+     }
+    ]
+   }
+  },
+  "mt5_basis": {
+   "name": "Metatarsale-5-Basis",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Schraube": [
+     {
+      "implantat_id": "schraube_jones_4_5",
+      "anzahl": 1
+     }
+    ],
+    "Zuggurtung": [
+     {
+      "implantat_id": "k_draht",
+      "anzahl": 2
+     },
+     {
+      "implantat_id": "cerclage_draht_1_25",
+      "anzahl": 1
+     }
+    ]
+   }
+  },
+  "pilon": {
+   "name": "Pilon-tibiale-Fraktur",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Fixateur externe": [
+     {
+      "implantat_id": "fixateur_osg_set",
+      "anzahl": 1
+     }
+    ],
+    "winkelstabile Platte": [
+     {
+      "implantat_id": "platte_tibia_distal_ws",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_ws_3_5",
+      "anzahl": 10
+     }
+    ]
+   }
+  },
+  "talus": {
+   "name": "Talus-Osteosynthese",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "Schrauben": [
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 2
+     }
+    ]
+   }
+  },
+  "calcaneus": {
+   "name": "Calcaneus-Osteosynthese",
+   "sektion": "Unfallchirurgie",
+   "varianten": {
+    "winkelstabile Platte": [
+     {
+      "implantat_id": "platte_calcaneus_sinus_tarsi_ws",
+      "anzahl": 1
+     },
+     {
+      "implantat_id": "schraube_ws_3_5",
+      "anzahl": 6
+     },
+     {
+      "implantat_id": "schraube_kort_3_5",
+      "anzahl": 2
+     },
+     {
+      "implantat_id": "schraube_kanuel_7_0",
+      "anzahl": 2
+     }
+    ],
+    "Schrauben perkutan": [
+     {
+      "implantat_id": "schraube_kanuel_7_0",
+      "anzahl": 2
+     }
+    ]
+   }
   }
  },
  "MAPPING_OPS": {
@@ -1404,6 +1625,86 @@
   "klav_mehr_draht": [
    "klav_draht",
    "Standard"
+  ],
+  "innenkn_schr": [
+   "innenknoechel_fx",
+   "Schrauben"
+  ],
+  "innenkn_zugg": [
+   "innenknoechel_fx",
+   "Zuggurtung"
+  ],
+  "bimall_einf_pl": [
+   "bimalleolaer",
+   "Platte + Schrauben"
+  ],
+  "bimall_mehr_pl": [
+   "bimalleolaer",
+   "Platte + Schrauben"
+  ],
+  "bimall_einf_wsp": [
+   "bimalleolaer",
+   "winkelstabil + Schrauben"
+  ],
+  "bimall_mehr_wsp": [
+   "bimalleolaer",
+   "winkelstabil + Schrauben"
+  ],
+  "bimall_einf_zugg": [
+   "bimalleolaer",
+   "Platte + Zuggurtung"
+  ],
+  "bimall_mehr_zugg": [
+   "bimalleolaer",
+   "Platte + Zuggurtung"
+  ],
+  "trimall_einf_vpl": [
+   "trimalleolaer",
+   "hintere Kante Platte"
+  ],
+  "trimall_mehr_vpl": [
+   "trimalleolaer",
+   "hintere Kante Platte"
+  ],
+  "trimall_einf_vschr": [
+   "trimalleolaer",
+   "hintere Kante Schrauben"
+  ],
+  "trimall_mehr_vschr": [
+   "trimalleolaer",
+   "hintere Kante Schrauben"
+  ],
+  "mt5_schr_perk": [
+   "mt5_basis",
+   "Schraube"
+  ],
+  "mt5_schr_offen": [
+   "mt5_basis",
+   "Schraube"
+  ],
+  "mt5_zugg": [
+   "mt5_basis",
+   "Zuggurtung"
+  ],
+  "pilon_fix": [
+   "pilon",
+   "Fixateur externe"
+  ],
+  "pilon_wsp": [
+   "pilon",
+   "winkelstabile Platte"
+  ],
+  "talus_schr": [
+   "talus",
+   "Schrauben"
+  ],
+  "calc_wsp": [
+   "calcaneus",
+   "winkelstabile Platte"
+  ],
+  "calc_schr_perk": [
+   "calcaneus",
+   "Schrauben perkutan"
   ]
  }
 }

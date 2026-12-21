@@ -7761,6 +7761,12 @@ function OPBerichtApp(props){
     });
     // UC
     if(ucOp){
+      // UC-E: Die Hauptdiagnose steht als Feld hd am Eintrag in optexte.json.
+      // Die Regeln nach Schluesselanfang bleiben als Rueckfall fuer Eintraege
+      // ohne das Feld.
+      var ucHd=(ucEintrag(ucOp)||{}).hd;
+      if(ucHd&&ucHd.code)codes.push({hd:true,code:ucHd.code+s,desc:ucHd.desc||""});
+      if(!(ucHd&&ucHd.code)){
       if(ucOp.startsWith("klav"))codes.push({hd:true,code:"S42.0"+s,desc:"Fraktur der Klavikula"});
       if(ucOp.startsWith("olekranon"))codes.push({hd:true,code:"S52.0"+s,desc:"Fraktur des Olekranon"});
       if(ucOp.startsWith("radius_einf")||ucOp.startsWith("radius_mehr"))codes.push({hd:true,code:"S52.5"+s,desc:"Distale Radiusfraktur"});
@@ -7770,6 +7776,7 @@ function OPBerichtApp(props){
       if(ucOp.startsWith("fibula"))codes.push({hd:true,code:"S82.6"+s,desc:"Fraktur des Außenknöchels"});
       if(ucOp==="humerus_subcap_wsp")codes.push({hd:true,code:"S42.2"+s,desc:"Fraktur des oberen Endes des Humerus"});
       if(ucOp==="humerus_schaft_targon")codes.push({hd:true,code:"S42.3"+s,desc:"Fraktur des Humerusschaftes"});
+      }
       // UC-C: Zusatz-Toggles tragen ihre Diagnosen bei — hd ersetzt die
       // Hauptdiagnose des Eintrags, nd kommt als Nebendiagnose dazu.
       ((ucEintrag(ucOp)||{}).toggles||[]).forEach(function(id){
