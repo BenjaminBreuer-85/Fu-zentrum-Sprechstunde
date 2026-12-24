@@ -4707,6 +4707,9 @@ var _s = useState, _m = useMemo;
       var diag = DIAG[d];
       if (diag && diag.konservativ) diag.konservativ.forEach(function(k) { if (konservOptionen.indexOf(k) < 0) konservOptionen.push(k); });
     });
+    // Auftrag Fuss-Zweitmeinung 2: Der Hinweis auf eine weitere Meinung steht
+    // einmal hier, damit er im OP- und im Konservativ-Zweig gleich lautet.
+    var clarmapSatz = "Gerne kann sich auch eine weitere Meinung eingeholt werden (beispielsweise in einem anderen zertifizierten Fußzentrum, Sie finden die Einrichtung in Ihrer Nähe auf www.clarmap.de).";
     var ab = istUcBrief ? "" : ("\n\n" + (gender
       ? dd + " wurde über die konservativen Optionen und den möglichen Eingriff aufgeklärt."
       : "Es erfolgte die Aufklärung über die konservativen Optionen und den möglichen Eingriff."));
@@ -4809,12 +4812,16 @@ var _s = useState, _m = useMemo;
       // nach Paragraf 27b SGB V (G-BA-Liste: Amputation beim diabetischen
       // Fusssyndrom).
       var dfZweitmeinung = ops.some(function(o) { return o === "df_debridement" || o === "df_amputation"; });
-      ab += "\n\nGerne kann sich auch eine weitere Meinung eingeholt werden (beispielsweise in einem anderen zertifizierten Fußzentrum, Sie finden die Einrichtung in Ihrer Nähe auf www.clarmap.de)."
+      ab += "\n\n" + clarmapSatz
           + (dfZweitmeinung
               ? " Für eine Amputation beim diabetischen Fußsyndrom besteht zudem ein gesetzlicher Anspruch auf eine unabhängige ärztliche Zweitmeinung (§ 27b SGB V); die dafür zugelassenen Ärztinnen und Ärzte finden Sie auf www.116117.de/zweitmeinung."
               : " Der Eingriff ist elektiv.");
     } else {
       ab += "\n\nNach gründlicher Abwägung raten wir zu konservativer weiterer Therapie.";
+      // Auftrag Fuss-Zweitmeinung 2: Der Hinweis auf eine weitere Meinung steht
+      // auch bei konservativer Empfehlung - ohne Elektiv-Satz und ohne den Satz
+      // zu Paragraf 27b.
+      ab += "\n\n" + clarmapSatz;
     }
     // Online-Information: ein einleitender Satz, darunter die beiden Code-Felder.
     // Um welche Diagnose und welchen Eingriff es geht, steht bereits weiter oben
