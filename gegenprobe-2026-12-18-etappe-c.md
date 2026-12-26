@@ -310,3 +310,13 @@ Zu den Befunden der Vollzugsmeldung: (1) (21) = 0 bestätigt, der Vorbefund lag 
 Zur Rückmeldung der Code-Sitzung: Die Einträge `fraktur_fibula_einfach` und `fraktur_fibula_mehrfragment` in `opsteuerung.json` liest der Code nicht mehr; sie bleiben vorerst stehen (Selbsttest (7a), (9), (20) prüft sie mit). Die vollständigen Matrizen sind hiermit nachgeholt.
 
 **Live (26.12.2026, 08:54 UTC):** app.html SHA-256 1e442fd3…, 999.874 Bytes = b94ccc9 (Repo-HEAD = origin/main). Der OP-Bericht-Generator öffnet live ohne Fehler, die Zeile „Frakturen“ steht, kein Chip „Weber B“. Bucket nicht neu geprüft (keine Datenänderung). Am Handy prüfen: OP-Bericht → Fuß / Sprunggelenk → ③ „Frakturen“: Verweis und Knopf „Zur Sektion UC“; OP-Bericht → UC → Innenknöchel → Schrauben → Kopieren und in eine Notiz einfügen: Der Text endet ohne „ERLÖSÜBERSICHT“.
+
+## 31. Auftrag UC-G, Commit 45714f9 (Gegenprobe 26.12.2026)
+
+**Code.** Diff b94ccc9 → 45714f9: nur `app.html`, 5/12 Zeilen (Block „Nachbehandlung:“ im UC-Bericht entfällt, Selbsttest-Zeile „ohne nachbehandlung“ entfällt, Kommentar angepasst). app.html md5 04bdccf2, 999.747 Bytes, SHA-256 ef15fb44…. Keine Datenänderung. Prüfstand `c4571` (Daten wie live).
+
+**Ergebnis 2027.** UC-OP-Berichte: alle 46 Kombinationen des Auswahlbaums sind zeichengleich mit b94ccc9 bis auf den entfallenen Schluss ab „Nachbehandlung:“; ICD, Karte, Kodes, Verband-Chips unverändert; in keinem Bericht steht noch „Nachbehandlung:“. Zusatz-Fälle (14 und 6): nur der Nachbehandlungsblock entfällt, der Zusatzabsatz der Stellschraube im OP-Text bleibt, ihr Nachbehandlungssatz ist weg; mit „Entlassgespräch amb.“ folgt der Absatz zum Entlassgespräch direkt auf den Verband-Absatz. (Abweichungen der Sonde im Feld `mat` sind Treffer auf das Wort „Material“ im früheren Nachbehandlungstext; die zwei Abweichungen bei Pilon stammen aus der Datenänderung 5-787.9n vom 22.12.) Zwischenablage UC (Innenknöchel, Schrauben): 1.809 Zeichen, endet mit „… Entlagerung.“; Fuß unverändert. Fuß-OP-Berichte 28 von 28 zeichengleich. Selbsttest zeilengleich, (22b) = 0. Nicht neu gelaufen: Briefe, Erlöskarten, 2026-Rückfall (vom Diff nicht berührt).
+
+Zur Rückmeldung der Code-Sitzung: Das Feld `nachbehandlung` (43 Eingriffe, Zusatz `syndesmose`) in `optexte.json` liest der Code nicht mehr; die Texte bleiben vorerst als unbenutzte Daten stehen. Die vollständige 46er-Matrix ist hiermit nachgeholt.
+
+**Offen:** Push von 45714f9, danach Live-Gegenprobe. Am Handy prüfen (nach dem Push): OP-Bericht → UC → Innenknöchel → Schrauben: Der Bericht endet mit „… die Rekapillarisierung ist regelrecht, Entlagerung.“, ohne Abschnitt „Nachbehandlung:“.
