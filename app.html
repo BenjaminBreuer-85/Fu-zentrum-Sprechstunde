@@ -7937,16 +7937,8 @@ function OPBerichtApp(props){
     if(coalLCOT)o.push("5-781.4t","5-784.7t");  // LCOT Calcaneus
 
     if(rfOp.includes("supramal_ot")){if(supramalTyp==="wedge"||supramalTyp==="dome")o.push("5-781.0n","5-93b.e");if(supramalTyp==="closed")o.push("5-781.1n","5-93b.e");if(supramalFibula){if(supramalTyp==="closed")o.push("5-781.1r");else o.push("5-781.0r");}}
-    fxOp.forEach(op=>{if(op==="fibula_einf")o.push("5-793.3r","5-793.kr");if(op==="fibula_mehr")o.push("5-794.2r","5-794.kr");});if(fxSyndes&&fxOp.length>0){
-      // UC-C Punkt 4: der Kode der Stellschraube steht im Modifikator
-      // "syndesmose" der Fraktursektion (Daten), nicht mehr im Code.
-      fxOp.forEach(function(op){
-        var key=op==="fibula_einf"?"fraktur_fibula_einfach":op==="fibula_mehr"?"fraktur_fibula_mehrfragment":"";
-        var mo=(((OP_STEUERUNG[key]||{}).modifikatoren)||[]).filter(function(m){return m.id==="syndesmose";})[0];
-        ((mo||{}).ops||[]).forEach(function(c){ if(o.indexOf(c)<0) o.push(c); });
-      });
-    }
-    
+    // Auftrag OB-Fuss-A: Die Kodes der Aussenknoechelfraktur stehen in der
+    // Sektion UC; im Fuss-Pfad gibt es dafuer keine Chips mehr.
 
     // Erlös-Priorisierung: höchstwertiger Eingriff bestimmt DRG
     const _isVF=hasVF;
@@ -7985,7 +7977,6 @@ function OPBerichtApp(props){
     if(coalTyp)_candidates.push({p:"coalitio",cm:0.743});
     if(rfOp.includes("haglund_mini"))_candidates.push({p:"haglund_mini",cm:0.576});
     if(rfOp.includes("haglund"))_candidates.push({p:"haglund",cm:0.95});
-    if(hasFX)_candidates.push({p:"fx",cm:fxSyndes?1.278:0.995});
     if(hasME)_candidates.push({p:"me",cm:0});
     // Höchsten CM finden
     _candidates.sort(function(a,b){return b.cm-a.cm;});
@@ -8010,7 +8001,7 @@ function OPBerichtApp(props){
       rfOp:rfOp, peronealTyp:peronealTyp, luxRinne:luxRinne, luxNaht:luxNaht,
       mdoCotton:mdoCotton, coalTyp:coalTyp, coalFascie:coalFascie, coalLCOT:coalLCOT, coalU12:coalU12,
       tmtGelenke:tmtGelenkzahl(mfTmt), mfCotton:mfCotton,
-      fxOp:fxOp, fxSyndes:fxSyndes, hasME:hasME, dfOp:dfOp, dfAmp:dfAmp
+      hasME:hasME, dfOp:dfOp, dfAmp:dfAmp
     };
     var obListe = obEintraege(obZustand);
     if(!obListe.length) return [o,null];
@@ -8146,7 +8137,7 @@ function OPBerichtApp(props){
       empf:obAus.hybrid?"amb":(obAnz.empf==="amb"?"amb":"n2"),
       hinweise:obEff.hinweise||obAnz.hinweise||null,
       auswertung:obAus, sperre:obAus.sperre||null}];
-    return [o,null];},[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,coalU12,alter,fxOp,fxSyndes,luxRinne,luxNaht,hasAny,hasTEP,hasOSG,hasRF,hasMF,hasME,hasUM,hasFX,hasDF,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,hasVF,hasASnaht,hasRFarthrodese,hasCalcOT,hasLapidusCompanion,hasDMMOover2,gz,zc,dmmo,weil,morton,allOPS,osgOp,rfOp,mfCotton,mfCottonKnochen,mfTmt,tepType,mitAkin,mitSubcap,hoffTill,brostromIB,askOsteo,coalTyp,coalFascie,coalLCOT,nanoSeite,mdoTyp,fdlTransfer,mdoCotton,t2Length,t2Width,arthroNagelBecken,arthroBds,osTibMDO,lage,supramalTyp,supramalFibula,supramalBrostrom,peronealTyp,dwyerSteindler,dwyerElevMT1,dwyerJones,dwyerPeroneal,amicIKO,amicZyste,askVorher,osgArtSchraube,osgArtPlatte,osgArtSpongiosa,meRegion,meImpl,meZusatz,icdCodes,side]);
+    return [o,null];},[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,coalU12,alter,luxRinne,luxNaht,hasAny,hasTEP,hasOSG,hasRF,hasMF,hasME,hasUM,hasDF,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,hasVF,hasASnaht,hasRFarthrodese,hasCalcOT,hasLapidusCompanion,hasDMMOover2,gz,zc,dmmo,weil,morton,allOPS,osgOp,rfOp,mfCotton,mfCottonKnochen,mfTmt,tepType,mitAkin,mitSubcap,hoffTill,brostromIB,askOsteo,coalTyp,coalFascie,coalLCOT,nanoSeite,mdoTyp,fdlTransfer,mdoCotton,t2Length,t2Width,arthroNagelBecken,arthroBds,osTibMDO,lage,supramalTyp,supramalFibula,supramalBrostrom,peronealTyp,dwyerSteindler,dwyerElevMT1,dwyerJones,dwyerPeroneal,amicIKO,amicZyste,askVorher,osgArtSchraube,osgArtPlatte,osgArtSpongiosa,meRegion,meImpl,meZusatz,icdCodes,side]);
 
   // ICD-Codes als Textblock
   const icdText=useMemo(()=>{
@@ -8754,19 +8745,8 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     }
 
     // umOp entfernt (supramal jetzt in rfOp)
-    fxOp.forEach(op=>{
-      if(op==="fibula_einf"){
-        var fxText=T.fraktur_fibula_einf.replace(/§FRAKTURART§/g,"").replace(/§REPOSITION§/g,"Reposition der Fraktur").replace(/§PLATTENART§/g,"winkelstabilen Platte").replace(/§SCHRAUBENART§/g,", teilweise mit winkelstabilen Schrauben");
-        if(fxSyndes)fxText=fxText.replace("Hakenzugtest: Die Syndesmose ist stabil, medial clear space regelrecht, Blutstillung.","Hakenzugtest: Die Syndesmose ist instabil, medial clear space pathologisch. Darstellung der gerissenen vorderen Syndesmose und Reposition von eingeschlagenen Syndesmosenanteilen. Reposition der Syndesmose und Retention mit Klemme, genaue Prüfung auf korrekte Einstellung und Rotation. Vorbohren für die Stellschraube ca. 30° von plantar geneigt zur Horizontalen unter BV Kontrolle, dann Einbringen einer tricorticalen Stellschraube, diese wird sanft angezogen. Naht der Syndesmose. Nun korrekte Einstellung der Syndesmose, korrekte Schraubenlage in 2 Ebenen. Blutstillung.");
-        p.push("\n\nZuwendung zur Frakturversorgung der distalen Fibula.\n"+fxText);
-      }
-      else if(op==="fibula_mehr"){
-        var fxMText=T.fraktur_fibula_einf.replace(/§FRAKTURART§/g,"mehrfragmentären ").replace(/§REPOSITION§/g,"sorgfältige Reposition der Fragmente bzw. der Fraktur").replace(/§PLATTENART§/g,"winkelstabilen Platte").replace(/§SCHRAUBENART§/g,", teilweise mit winkelstabilen Schrauben");
-        if(fxSyndes)fxMText=fxMText.replace("Hakenzugtest: Die Syndesmose ist stabil, medial clear space regelrecht, Blutstillung.","Hakenzugtest: Die Syndesmose ist instabil, medial clear space pathologisch. Darstellung der gerissenen vorderen Syndesmose und Reposition von eingeschlagenen Syndesmosenanteilen. Reposition der Syndesmose und Retention mit Klemme, genaue Prüfung auf korrekte Einstellung und Rotation. Vorbohren für die Stellschraube ca. 30° von plantar geneigt zur Horizontalen unter BV Kontrolle, dann Einbringen einer tricorticalen Stellschraube, diese wird sanft angezogen. Naht der Syndesmose. Nun korrekte Einstellung der Syndesmose, korrekte Schraubenlage in 2 Ebenen. Blutstillung.");
-        p.push("\n\nZuwendung zur Frakturversorgung der distalen Fibula (Mehrfragment).\n"+fxMText);
-      }
-      else p.push(`\n\n[Fraktur: ${op} – Text wird ergänzt]`);
-    });
+    // Auftrag OB-Fuss-A: Der Frakturtext der distalen Fibula steht nur noch im
+    // UC-Pfad (T.fraktur_fibula_einf ueber UC_TEXT_MAP).
     // Diabetischer Fuß: Die vier Zusaetze beschreiben den zeitlichen Ablauf am
     // Ende des Eingriffs und stehen deshalb VOR dem letzten Absatz. Der
     // VAC-Zusatz ERSETZT ihn, sonst staenden zwei sich widersprechende
@@ -8811,7 +8791,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     // Der Debridement-Text schliesst die Wunde bewusst nicht; der allgemeine
     // Verbandabsatz mit schichtweisem Verschluss und Hautnaht widerspraeche
     // dem. Er entfaellt daher, wenn nur der diabetische Fuß gewaehlt ist.
-    if(!((dfOp||dfAmp)&&!hasVF&&!hasOSG&&!hasTEP&&!hasRF&&!hasMF&&!hasME&&!hasUM&&!hasFX&&coalTyp===""))
+    if(!((dfOp||dfAmp)&&!hasVF&&!hasOSG&&!hasTEP&&!hasRF&&!hasMF&&!hasME&&!hasUM&&coalTyp===""))
       p.push("\n\n"+buildVerband(hasVF,bs,r));
     if(entlassGespr)p.push("\n\nPostoperativ erfolgt ein ausführliches Entlassgespräch über den Eingriff und die Nachbehandlung. Aufklärung über Zeichen von Infekt, Thrombose oder andere postoperative Komplikationen mit Verhaltensmaßgaben. Kontrolltermine werden besprochen und abgestimmt. Häusliche Versorgung und Betreuung am OP-Tag ist anamnestisch gewährleistet. Recap der Zehen ist intakt, Belastungsvorgaben können umgesetzt werden, Verband ist trocken.");
     // Chip-gebundene Textbausteine ({ZUSATZ:…}).
@@ -8824,7 +8804,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   // Die folgenden Unter-Schalter fehlten hier: der Berichtstext wurde erst
   // neu gebaut, wenn zufaellig ein anderer Wert mitkippte. FDL-Transfer und
   // Cotton liessen sich so anklicken, ohne dass der Text erschien.
-  },[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,fxOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,brostromIB,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,fxSyndes,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
+  },[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,brostromIB,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
 
   const canExport=gender&&side&&hasAny;
   // Wie viele eigene Fassungen stehen im fertigen Bericht? Der Bericht selbst
@@ -8901,7 +8881,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     setIbTalarStem(""); setRfOp([]); setMfCotton(false);
     setMfCottonKnochen(""); setMfTmt([]); setMeOp([]);
     setMeRegion(""); setMeImpl(""); setMeZusatz("");
-    setUmOp([]); setFxSyndes(false); setOsTibMDO(false);
+    setUmOp([]); setOsTibMDO(false);
     setSupramalTyp(""); setLage("ruecken"); setSupramalFibula(false);
     setSupramalStabi(false); setSupramalBrostrom(false); setPeronealTyp("");
     setPeronealLongus(false); setLuxNaht(false); setLuxRinne(false);
@@ -8909,7 +8889,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     setDwyerJones(false); setDwyerPeroneal(false); setDkShell("");
     setDkShaft(""); setDkHead(""); setTfnaAngle("130");
     setTfnaLength("235"); setTfnaDiam(""); setTfnaBlade("");
-    setFxOp([]); setUcOp(""); setUcMe(false);
+    setUcOp(""); setUcMe(false);
     setUcMeRegion(""); setUcMeImpl(""); setUcMeZusatz("");
     setUcDuokopfImpl("duokopf_zem"); setUcHdrg({}); setOlekOSE("wsp");
     setUcToggles({}); setUcRuhig("keine");
@@ -9279,17 +9259,12 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         </div>
       </OBSec>
 
-      {/* FRAKTUREN - Fibula → UC-Modul */}
-      <OBSec title="Frakturen (Fuß)" open={sec.fx} anzahl={fxOp.length} onToggle={()=>togSec("fx")} active={hasFX} onReset={()=>{setFxOp([]);setFxSyndes(false);}}>
-        <div style={row}>
-          {[["fibula_einf","Weber B einfach (WSP)"],["fibula_mehr","Weber B/C Mehrfragment"]].map(([k,l])=>
-            <div key={k} style={chip(fxOp.includes(k))} onClick={()=>togArr(fxOp,setFxOp,k)}>{l}</div>
-          )}
+      {/* FRAKTUREN - Auftrag OB-Fuss-A: nur noch ein Verweis auf die Sektion UC */}
+      <OBSec title="Frakturen" open={sec.fx} anzahl={0} onToggle={()=>togSec("fx")} active={false}>
+        <div style={{fontSize:11,color:"#718096",lineHeight:1.5}}>Frakturen des Sprunggelenks und des Fußes stehen in der Sektion UC unter „Sprunggelenk und Fuß“.</div>
+        <div style={{marginTop:6}}>
+          <div style={{display:"inline-block",cursor:"pointer",padding:"5px 12px",borderRadius:6,background:"#006B6F",color:"#fff",fontSize:10,fontWeight:600}} onClick={()=>setSektion("uc")}>Zur Sektion UC</div>
         </div>
-        {fxOp.length>0&&<div style={{marginTop:4}}>
-          <div style={tog(fxSyndes)} onClick={()=>setFxSyndes(!fxSyndes)}>+ Syndesmose</div>
-          <div style={{fontSize:10,color:"#718096",marginTop:2}}>{fxSyndes?"Syndesmose instabil → Stellschraube":"Syndesmose stabil (Standard)"}</div>
-        </div>}
       </OBSec>
 
       {/* ME */}
