@@ -6137,6 +6137,12 @@ var _s = useState, _m = useMemo;
         </Sec></div>}
 
         <Sec title={(pfad === "endo" ? "⑤" : "⑥") + " Abschluss & Empfehlung"} open={sec.abschluss} onToggle={function() { togSec("abschluss"); }}>
+          {/* Auftrag UC-H: Im UC-Pfad wirkt keiner der vier Schalter auf den
+              Brief (die Empfehlung ergibt sich dort aus den Kriterien und dem
+              gewaehlten Verfahren) - deshalb bleibt der ganze Block dort
+              unsichtbar, ohne Ersatztext. Die Zustaende selbst bleiben
+              bestehen. */}
+          {pfad !== "uc" && <>
           <div style={cat}>Empfehlung</div>
           <div style={row}>
             <div style={{ padding: "6px 11px", borderRadius: 6, fontSize: 11, cursor: "pointer", border: opEmpfohlen && !nurDiagnostik ? "1px solid #00897B" : "1px solid rgba(0,0,0,.1)", background: opEmpfohlen && !nurDiagnostik ? "rgba(46,204,113,.15)" : "rgba(255,255,255,1)", color: opEmpfohlen && !nurDiagnostik ? "#00897B" : "#718096", display: "inline-block", margin: 2, userSelect: "none" }} onClick={function() { setOpEmpfohlen(true); setNurDiagnostik(false); }}>✓ OP empfohlen</div>
@@ -6153,6 +6159,7 @@ var _s = useState, _m = useMemo;
             ℹ Bei diesem Modus wird im Brief <strong>nur die ausgewählte Diagnostik</strong> empfohlen, ohne OP- oder konservativen Therapievorschlag. Schlusssatz: <em>„Nach erfolgter Diagnostik erfolgt eine erneute Vorstellung in unserer Sprechstunde zur Therapie-Festlegung."</em>
           </div>}
           {!nurDiagnostik && <div style={{ marginTop: 8, fontSize: 10, color: "#718096" }}>Konservative Optionen werden automatisch aus dem Krankheitsbild übernommen.</div>}
+          </>}
           {/* WEITERE DIAGNOSTIK */}
           <div style={{ marginTop: 12, padding: 10, borderRadius: 6, background: "rgba(0,107,111,.03)", border: "1px solid rgba(0,107,111,.15)" }}>
             <div style={cat}>Weitere Diagnostik (optional)</div>
