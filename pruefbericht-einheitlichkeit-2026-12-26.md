@@ -267,6 +267,9 @@ Punkte 1 bis 4 brauchen Aufträge an die Code-Sitzung; Punkt 5 ist überwiegend 
 | Punkt | Befund | Entscheidung | Auftrag |
 |---|---|---|---|
 | 1 | A1 Erlösübersicht in der UC-Kopie | 26.12.2026: Kopieren gibt nur den Bericht aus | `auftrag-uc-f.md` |
-| 2 | A2 doppelte Außenknöchelfraktur | 26.12.2026: Gruppe „Frakturen (Fuß)“ im Fuß-Pfad entfällt, Verweis auf die Sektion UC | `auftrag-ob-fuss-a.md` |
+| 1 | A1 Erlösübersicht in der UC-Kopie | umgesetzt und live (dfe1092), Gegenprobe Abschnitt 30 | |
+| 2 | A2 doppelte Außenknöchelfraktur | 26.12.2026: Gruppe „Frakturen (Fuß)“ im Fuß-Pfad entfällt, Verweis auf die Sektion UC; umgesetzt und live (b94ccc9), Gegenprobe Abschnitt 30 | `auftrag-ob-fuss-a.md` |
+| 3 | A3 Lagerung und Abschluss im Fuß-Bericht | 26.12.2026: zurückgestellt | |
+| 4 | A4 Nachbehandlung | 26.12.2026: im OP-Bericht steht keine Nachbehandlung; sie wird an anderer Stelle festgelegt. Der Abschnitt entfällt im UC-Bericht | `auftrag-uc-g.md` |
 
 Nachtrag zu A2 (26.12.2026): Die zwei Kodes je Chip im Fuß-Pfad sind Alternativen (Platte oder winkelstabile Platte), werden aber zusammen angezeigt (`app.html` Z. 7959). Der Fuß-Pfad zeigt bei der Mehrfragmentfraktur immer I13N; die UC zeigt für die winkelstabile Platte I13M. Im Fuß-Eintrag der einfachen Fraktur nennt die Karte I13O, der Hinweistext I13N.
