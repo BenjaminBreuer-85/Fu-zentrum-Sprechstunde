@@ -4108,6 +4108,10 @@ var _s = useState, _m = useMemo;
     : "";
 
   var fullText = _m(function() {
+    // Auftrag Fuss-Zweitmeinung 2 / Fuss-ME-Brief: Der Hinweis auf eine weitere
+    // Meinung steht einmal hier, damit der Fussbrief (OP- und Konservativ-Zweig)
+    // und der Brief zur Metallentfernung denselben Wortlaut lesen.
+    var clarmapSatz = "Gerne kann sich auch eine weitere Meinung eingeholt werden (beispielsweise in einem anderen zertifizierten Fußzentrum, Sie finden die Einrichtung in Ihrer Nähe auf www.clarmap.de).";
     // Verlaufsdokumentation: interner Karteieintrag, keine Anrede und keine
     // Grussformel — deshalb VOR der Geschlechtsabfrage.
     if (kontrolleMode) return kv2Volltext;
@@ -4139,25 +4143,39 @@ var _s = useState, _m = useMemo;
     // ME-MODUS: eigener Brief-Flow
     if (meMode) {
       if (!meBriefRegion || !meBriefImpl) return "";
-      const REGION_LBL={metatarsale:"Metatarsale",tarsale:"Tarsale",calcaneus:"Kalkaneus",tibia:"distalen Tibia",fibula:"distalen Fibula"};
-      const IMPL_LBL={schraube:"Schraube(n)",platte:"winkelstabiler Platte"};
+      // Auftrag Fuss-ME-Brief Punkt b: drei Formen je Region - Genitiv nach
+      // "Versorgung", Dativ nach "ueber" und die Ortsangabe nach
+      // "Osteosynthese"/"Metallentfernung". Ein fester Artikel im Satz passt
+      // nicht zu allen Regionen.
+      const REGION_FORM={
+        metatarsale:{gen:"des Metatarsale", ueber:"dem Metatarsale", ort:"am Metatarsale"},
+        tarsale:{gen:"der Fußwurzel", ueber:"der Fußwurzel", ort:"an der Fußwurzel"},
+        calcaneus:{gen:"des Calcaneus", ueber:"dem Calcaneus", ort:"am Calcaneus"},
+        tibia:{gen:"der distalen Tibia", ueber:"der distalen Tibia", ort:"an der distalen Tibia"},
+        fibula:{gen:"der distalen Fibula", ueber:"der distalen Fibula", ort:"an der distalen Fibula"}
+      };
+      const IMPL_LBL={schraube:"Schraube(n)",platte:"winkelstabile Platte"};
       const dd = gender === "m" ? "Der Patient" : gender === "w" ? "Die Patientin" : "Der/Die Patient(in)";
       const dem = gender === "m" ? "dem Patienten" : gender === "w" ? "der Patientin" : "dem/der Patient(in)";
       const sich = "sich";
-      const seitenAdj = seite === "rechts" ? "rechts" : seite === "links" ? "links" : seite === "bds" ? "beidseitig" : "";
-      const region = REGION_LBL[meBriefRegion];
+      // Punkt c: "Beidseits besteht ..." statt des frueheren
+      // "Beidseitigseitig"; rechts und links bleiben "Rechtsseitig"/"Linksseitig".
+      const seitenSatz = seite === "rechts" ? "Rechtsseitig besteht"
+                       : seite === "links" ? "Linksseitig besteht"
+                       : seite === "bds" ? "Beidseits besteht" : "Es besteht";
+      const region = REGION_FORM[meBriefRegion] || {gen:"", ueber:"", ort:""};
       const impl = IMPL_LBL[meBriefImpl];
       const zusatzEintrag = meBriefZusatz && meBriefZusatz !== "none" && ME_REGIONEN[meBriefRegion] ? ME_REGIONEN[meBriefRegion].zusatz.find(function(z){return z.code===meBriefZusatz;}) : null;
 
       var lines = [];
-      lines.push("Diagnosen: Störendes Implantat, Zustand nach Osteosynthese " + region + (seite ? " " + seite : ""));
+      lines.push("Diagnosen: Störendes Implantat, Zustand nach Osteosynthese " + region.ort + (seite ? " " + seite : ""));
       lines.push("");
-      lines.push("Elektive operative Option: Metallentfernung " + region + (seite ? " " + seite : "") + (zusatzEintrag ? ", " + zusatzEintrag.name : ""));
+      lines.push("Elektive operative Option: Metallentfernung " + region.ort + (seite ? " " + seite : "") + (zusatzEintrag ? ", " + zusatzEintrag.name : ""));
       lines.push("");
       lines.push(gender
         ? dd + " stellte sich" + (begleitung ? " in Begleitung von " + begleitung : "") + " in unserer Sprechstunde vor."
         : "Die Vorstellung in unserer Sprechstunde erfolgte" + (begleitung ? " in Begleitung von " + begleitung : "") + ".");
-      lines.push((seitenAdj ? seitenAdj.charAt(0).toUpperCase() + seitenAdj.slice(1) + "seitig besteht" : "Es besteht") + " ein Zustand nach " + (meBriefOS || "osteosynthetischer Versorgung der " + region) + " vor " + (meBriefDauer || "___") + " " + meBriefDauerEinheit + ".");
+      lines.push(seitenSatz + " ein Zustand nach " + (meBriefOS || "osteosynthetischer Versorgung " + region.gen) + " vor " + (meBriefDauer || "___") + " " + meBriefDauerEinheit + ".");
       lines.push("");
       var meBeschw = meBriefBeschwerden || "lokale Beschwerden über dem Implantat, Weichteilirritation und implantatassoziierte Symptome";
       lines.push(gender
@@ -4165,16 +4183,23 @@ var _s = useState, _m = useMemo;
         : "Aktuell wird über " + meBeschw + " berichtet.");
       lines.push("");
       lines.push("Klinische Untersuchung:");
-      lines.push(meBriefBefund || "Reizlose Narbe über der " + region + ". Druckschmerz über dem Implantat. Keine Zeichen einer Infektion. Periphere Durchblutung, Motorik und Sensibilität intakt.");
+      lines.push(meBriefBefund || "Reizlose Narbe über " + region.ueber + ". Druckschmerz über dem Implantat. Keine Zeichen einer Infektion. Periphere Durchblutung, Motorik und Sensibilität intakt.");
       lines.push("");
-      lines.push("Bildgebung: Komplette knöcherne Konsolidierung, keine Hinweise auf Infekt oder Implantatlockerung.");
+      // Punkt d: Ueberschrift und Befund in zwei Zeilen wie bei der klinischen
+      // Untersuchung.
+      lines.push("Bildgebung:");
+      lines.push("Komplette knöcherne Konsolidierung, keine Hinweise auf Infekt oder Implantatlockerung.");
       lines.push("");
       lines.push((gender ? dd + " wurde über die konservativen Optionen (Belassen des Materials) und den möglichen Eingriff aufgeklärt." : "Es erfolgte die Aufklärung über die konservativen Optionen (Belassen des Materials) und den möglichen Eingriff.")
-        + " Operativ kann die Metallentfernung (" + impl + ") an der " + region + (zusatzEintrag ? " sowie " + zusatzEintrag.name.toLowerCase() : "") + " vorgenommen werden.");
+        + " Operativ kann die Metallentfernung (" + impl + ") " + region.ort + (zusatzEintrag ? " sowie " + zusatzEintrag.name.toLowerCase() : "") + " vorgenommen werden.");
       lines.push("");
-      lines.push("Es bestehen bei operativem Vorgehen gewisse Risiken (unter anderem: Infektion, Nervenverletzung, Gefäßverletzung, Weichteilirritation über der Narbe, Implantatunvollständigkeit bei gebrochenen Schrauben, Rezidiv der Beschwerden).");
+      lines.push("Es bestehen bei operativem Vorgehen gewisse Risiken (unter anderem: Infektion, Nerven-/Gefäßverletzung, Weichteilirritation über der Narbe, Implantatunvollständigkeit bei gebrochenen Schrauben, Rezidiv der Beschwerden).");
       lines.push("");
-      lines.push("Nach gründlicher Abwägung bieten wir den oben genannten Eingriff an. Der Eingriff ist elektiv.");
+      // Punkt a: Schluss wie im Fussbrief - Angebot, dann der Hinweis auf eine
+      // weitere Meinung mit dem Elektiv-Satz.
+      lines.push("Nach gründlicher Abwägung bieten wir den oben genannten Eingriff an.");
+      lines.push("");
+      lines.push(clarmapSatz + " Der Eingriff ist elektiv.");
       return briefSauber(lines.join("\n"));
     }
 
@@ -4702,9 +4727,6 @@ var _s = useState, _m = useMemo;
       var diag = DIAG[d];
       if (diag && diag.konservativ) diag.konservativ.forEach(function(k) { if (konservOptionen.indexOf(k) < 0) konservOptionen.push(k); });
     });
-    // Auftrag Fuss-Zweitmeinung 2: Der Hinweis auf eine weitere Meinung steht
-    // einmal hier, damit er im OP- und im Konservativ-Zweig gleich lautet.
-    var clarmapSatz = "Gerne kann sich auch eine weitere Meinung eingeholt werden (beispielsweise in einem anderen zertifizierten Fußzentrum, Sie finden die Einrichtung in Ihrer Nähe auf www.clarmap.de).";
     var ab = istUcBrief ? "" : ("\n\n" + (gender
       ? dd + " wurde über die konservativen Optionen und den möglichen Eingriff aufgeklärt."
       : "Es erfolgte die Aufklärung über die konservativen Optionen und den möglichen Eingriff."));
