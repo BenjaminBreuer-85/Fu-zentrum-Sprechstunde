@@ -8304,8 +8304,8 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
 
   // UC-Bericht als Volltext für die Kopie. Aufbau nach Auftrag UC-C:
   // Indikation, "Verlauf:" mit Lagerung der Region, OP-Text mit den Absaetzen
-  // der aktiven Toggles, Verband der Region, "Nachbehandlung:" und das
-  // Entlassgespraech. Jeder Block kommt aus UC_GLIEDERUNG; fehlt ein Feld,
+  // der aktiven Toggles, Verband der Region und das Entlassgespraech (Auftrag
+  // UC-G: ohne Nachbehandlung). Jeder Block kommt aus UC_GLIEDERUNG; fehlt ein Feld,
   // bleibt der Block weg (nie "undefined" im Text).
   const ucFullText=useMemo(()=>{
     if(!ucOp||!UC_TEXT_MAP||!UC_TEXT_MAP[ucOp])return "";
@@ -8373,15 +8373,9 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       var ruhigT=(ucRuhig in chips)?chips[ucRuhig]:"";
       out+="\n\n"+String(ver.text).replace(/\{BLUTSPERRE_OEFFNEN\}/g,bsOffen).replace(/\{RUHIG\}/g,ruhigT);
     }
-    // Nachbehandlung samt Toggle-Saetzen
-    if(e.nachbehandlung){
-      var nb=String(e.nachbehandlung);
-      ucToggleIds.forEach(function(id){
-        var tg=UC_TOGGLES[id];
-        if(tg&&tg.nachbehandlung) nb+=" "+tg.nachbehandlung;
-      });
-      out+="\n\nNachbehandlung:\n"+nb;
-    }
+    // Auftrag UC-G: Der Bericht nennt keine Nachbehandlung mehr - sie wird an
+    // anderer Stelle festgelegt. Die Felder nachbehandlung in den Daten bleiben
+    // vorerst stehen und werden hier nicht mehr gelesen.
     // Entlassgespraech je Koerperregion
     if(entlassGespr&&G.entlassgespraech){
       var eg=(reg==="osg"||reg==="huefte_dk"||reg==="huefte_nagel")?G.entlassgespraech.bein:G.entlassgespraech.arm;
@@ -13030,7 +13024,6 @@ function selbsttestPruefen(D){
         if (!(G.lagerung || {})[e.region]) p22b.push(k + " → Lagerung der Region " + e.region + " fehlt");
         if (!(G.verband || {})[e.region]) p22b.push(k + " → Verband der Region " + e.region + " fehlt");
       }
-      if (!e.nachbehandlung) p22b.push(k + " ohne nachbehandlung");
       // UC-E: Jeder Eintrag braucht eine Hauptdiagnose - entweder aus dem Feld
       // hd oder aus einer der Regeln nach Schluesselanfang im Code.
       if (!((e.hd || {}).code) && !ucHdRegel(k)) p22b.push(k + " ohne Hauptdiagnose (kein hd, keine Regel nach Schluesselanfang)");
