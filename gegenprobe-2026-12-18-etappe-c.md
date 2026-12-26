@@ -320,3 +320,22 @@ Zur Rückmeldung der Code-Sitzung: Die Einträge `fraktur_fibula_einfach` und `f
 Zur Rückmeldung der Code-Sitzung: Das Feld `nachbehandlung` (43 Eingriffe, Zusatz `syndesmose`) in `optexte.json` liest der Code nicht mehr; die Texte bleiben vorerst als unbenutzte Daten stehen. Die vollständige 46er-Matrix ist hiermit nachgeholt.
 
 **Offen:** Push von 45714f9, danach Live-Gegenprobe. Am Handy prüfen (nach dem Push): OP-Bericht → UC → Innenknöchel → Schrauben: Der Bericht endet mit „… die Rekapillarisierung ist regelrecht, Entlagerung.“, ohne Abschnitt „Nachbehandlung:“.
+
+## 32. Auftrag Fuß-ME-Brief, Commit 2c26ce8 (Gegenprobe 26.12.2026); Live-Stand UC-G
+
+**Code.** Diff 45714f9 → 2c26ce8: nur `app.html`, 37/15 Zeilen. Geändert ist der Brief zur Metallentfernung (Z. 4142–4202); dazu steht der Satz zur weiteren Meinung (`clarmapSatz`) jetzt einmal weiter oben (Z. 4114, vorher Z. 4707), damit Fußbrief und Brief zur Metallentfernung denselben Wortlaut lesen. app.html md5 4e9715e9, 1.000.921 Bytes, SHA-256 8730691d…. Keine Datenänderung. Prüfstand `c2c26` (Daten wie live), 2026-Rückfall `c2c26_26`.
+
+**Ergebnis 2027.** Brief zur Metallentfernung, 26 Fälle (Herr/rechts und Frau/links je fünf Regionen mal zwei Implantat-Typen, Herr/beidseits fünf Regionen, ohne Geschlecht und Seite ein Fall): Der Fall Herr, rechts, Metatarsale, Schraube ist zeichengleich mit dem Erwartungsbrief aus dem Auftrag (1.414 Zeichen). In allen 26 Fällen stehen die Region in den drei freigegebenen Formen (zum Beispiel „Osteosynthese an der distalen Tibia“, „Versorgung der distalen Tibia“, „Narbe über der distalen Tibia“), „(winkelstabile Platte)“, „Bildgebung:“ als eigene Zeile, „Nerven-/Gefäßverletzung“, der Satz zur weiteren Meinung mit „Der Eingriff ist elektiv.“ und bei beidseits „Beidseits besteht“; keine der früheren Formen („der Metatarsale“, „winkelstabiler Platte“, „seitigseitig“) kommt mehr vor. Keine Seitenfehler.
+
+Unverändert gegenüber dem Vorstand: Fuß-Briefe 111 von 111, UC-Briefe 55 von 55, Endo-Briefe 13 von 13, Verlaufskontrolle und ZNA (26 Zustände, Vergleich mit 45714f9), Fuß-OP-Berichte 28 von 28, UC-OP-Berichte 46 von 46, Selbsttest zeilengleich.
+
+**2026-Rückfall.** Die 26 Briefe zur Metallentfernung sind zeichengleich mit 2027; Selbsttest zeilengleich mit dem Stand 2aa3ecb.
+
+**Live.** `fuss-track.de/app.html` (26.12.2026, 17:30 UTC): 1.000.921 Bytes, SHA-256 8730691d…, byte-gleich mit dem geprüften Stand; Last-Modified 17:26:33 GMT. Repo: HEAD = origin/main = 1eb2c23 (nur Doku über 2c26ce8). Damit ist auch UC-G (45714f9, Abschnitt 31) live: Der ausgelieferte Stand enthält ihn, und die 46 UC-OP-Berichte dieses Stands sind zeichengleich mit dem in Abschnitt 31 geprüften.
+
+**Befunde der Code-Sitzung (nicht geändert, Entscheidung offen).** (1) Mit Zusatzeingriff setzt der Satz den Namen kleingeschrieben ein: „Operativ kann die Metallentfernung (Schraube(n)) an der distalen Tibia sowie resektion eines ganglions fuß vorgenommen werden.“ (Z. 4194, `.toLowerCase()`); auf dem Prüfstand bestätigt. (2) Bei beidseits enden die beiden Kopfzeilen mit „bds“ („Zustand nach Osteosynthese am Calcaneus bds“); die übrigen Briefe schreiben „beidseits“ (Z. 3402, 4076, 4223, 4317, 4657, 6048).
+
+**Neuer Nebenbefund (Bestand, nicht aus diesem Commit): Erlöskarte der Metallentfernung.** Die Karte im Brief (Z. 5412) und im OP-Bericht (Z. 7356 ff.) nennt mit Zusatzeingriff fest „H-DRG I20O“ mit dem Betrag von I20O (2027: 685,80 €). Der Wert kommt aus dem Rückfall im Code (`DRG_RUECKFALL.meZusatz`, Z. 1758); das Datenfeld `OP_STEUERUNG.metallentfernung.zusatzHdrg` ist in `opsteuerung.json` nicht belegt. I20O ist 2027 die Hybrid-DRG 2 des I20E-Zweigs. Nach dem Regelwerk 2027 (`regelwerk-hybrid-2027-fuss.md`, Z. 59 und 93) und der Auswertung aller 26 Kombinationen aus `ME_REGIONEN` mit `zweige_eval` richtet sich die Stufe nach dem Zusatzeingriff: I20R (696,17 €) in 20 Kombinationen, I20Q (1.241,18 €) bei Calcaneus mit 5-782.at (2), I20S (441,80 €) bei Tibia oder Fibula mit 5-859.2a (4). Der 2026-Stand (I20O 1.007 €) ist nicht betroffen. Noch nicht geprüft: ob die Auswertung im App-Code für diese Kombinationen dasselbe liefert. Eigener Entscheidungspunkt.
+
+Am Handy prüfen: Sprechstundenbrief → Herr, Rechts, 🔩 Metallentfernung → Tibia distal → Schraube. Der Brief beginnt mit „Diagnosen: Störendes Implantat, Zustand nach Osteosynthese an der distalen Tibia rechts“ und endet mit „… auf www.clarmap.de). Der Eingriff ist elektiv.“
+
