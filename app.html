@@ -8491,9 +8491,16 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   const fullText=useMemo(()=>{
     if(!gender||!side||!hasAny)return "";
     const p=[];
-    p.push(buildPraeop(gender,side,risk,riskTxt,fprae,praeType));
+    // Auftrag OB-Fuss-B: Beidseitige Eingriffe gibt es nur am Vorfuss. Nur dann
+    // steht der OP-Text je Seite vollstaendig; die Liste der uebrigen Bereiche
+    // ist dieselbe wie unten beim Verbandabsatz.
+    const bdsVF=side==="bds"&&hasVF&&!hasOSG&&!hasTEP&&!hasRF&&!hasMF&&!hasME&&!hasUM&&!dfOp&&!dfAmp&&coalTyp==="";
+    p.push(buildPraeop(gender,side,risk,riskTxt,fprae,praeType,bdsVF));
     p.push("\n\nVerlauf:\n");
     p.push(buildLagerung(side,bs,ss,ana,lage));
+    // Ab hier stehen die Texte der gewaehlten Eingriffe; im Geltungsfall werden
+    // sie unten herausgeloest und je Seite eingesetzt.
+    const iOpStart=p.length;
     if(gz==="chevron"){p.push("\n\n"+T.chevron);if(mitAkin)p.push("\n\n"+T.akin);p.push("\n\n"+T.rebalancing);}
     if(gz==="lapidus"){p.push("\n\n"+T.lapidus);if(mitSubcap)p.push("\n\n"+T.subcapitale);if(mitAkin)p.push("\n\n"+T.akin_lapidus);p.push("\n\n"+T.rebalancing);}
     if(gz==="mtp1art"){if(hoffTill){p.push("\n\n"+T.hoffmann_tillmann);}else{p.push("\n\n"+T.mtp1_arthrodese);if(mitAkin)p.push("\n\n"+T.akin);}}
@@ -8814,7 +8821,15 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     // Der Debridement-Text schliesst die Wunde bewusst nicht; der allgemeine
     // Verbandabsatz mit schichtweisem Verschluss und Hautnaht widerspraeche
     // dem. Er entfaellt daher, wenn nur der diabetische Fuß gewaehlt ist.
-    if(!((dfOp||dfAmp)&&!hasVF&&!hasOSG&&!hasTEP&&!hasRF&&!hasMF&&!hasME&&!hasUM&&coalTyp===""))
+    // Auftrag OB-Fuss-B: Im Geltungsfall treten an die Stelle des einen
+    // Verbandabsatzes die beiden Seitenbloecke und das Entlagern danach; der
+    // gemeinsame Vorspann steht in der beidseitigen Form.
+    if(bdsVF){
+      const opTexte=p.splice(iOpStart).join("");
+      p[2]=buildLagerungBds(bs,ss,ana,lage);
+      p.push(buildBdsBloecke(opTexte,hasVF,bs,r));
+    }
+    else if(!((dfOp||dfAmp)&&!hasVF&&!hasOSG&&!hasTEP&&!hasRF&&!hasMF&&!hasME&&!hasUM&&coalTyp===""))
       p.push("\n\n"+buildVerband(hasVF,bs,r));
     if(entlassGespr)p.push("\n\nPostoperativ erfolgt ein ausführliches Entlassgespräch über den Eingriff und die Nachbehandlung. Aufklärung über Zeichen von Infekt, Thrombose oder andere postoperative Komplikationen mit Verhaltensmaßgaben. Kontrolltermine werden besprochen und abgestimmt. Häusliche Versorgung und Betreuung am OP-Tag ist anamnestisch gewährleistet. Recap der Zehen ist intakt, Belastungsvorgaben können umgesetzt werden, Verband ist trocken.");
     // Chip-gebundene Textbausteine ({ZUSATZ:…}).
@@ -10485,14 +10500,39 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
 // ============================================================
 // TEXT BUILDERS
 // ============================================================
-function buildPraeop(g,side,risk,riskTxt,frei,typ){const dd=g==="m"?"Der Patient":"Die Patientin",dd2=g==="m"?"der Patient":"die Patientin",sa=side==="links"?"linken":"rechten",amFuss=side==="bds"?"an beiden Füßen":"am "+sa+" Fuß",amOsg=side==="bds"?"an beiden oberen Sprunggelenken":"am "+sa+" oberen Sprunggelenk";let t="";if(typ==="me")t=`${dd} stellte sich bei uns vor zur geplanten Metallentfernung ${amFuss}. Über die operativen Alternativen und die Möglichkeit des Belassens des Materials wurde ${dd2} informiert. Es bestehen operative Risiken, diese wurden thematisiert.`;else if(typ==="tep")t=`${dd} stellte sich bei uns vor mit Beschwerden ${amFuss}. Nach ausführlicher Abwägung wurde die Implantation einer Sprunggelenksprothese ${amOsg} vereinbart. Die Indikation, die nicht-operativen und operativen Alternativen sowie die Details mit Komplikationen und Nachbehandlung wurden erneut erläutert. ${dd} wünscht keine weiteren konservativen Maßnahmen. Operative Risiken wurden thematisiert.`;else t=`${dd} stellte sich bei uns vor mit Beschwerden ${amFuss}. Nach ausführlicher Abwägung wurde der operative Eingriff vereinbart. ${dd} wünscht keine Durchführung weiterer konservativer Maßnahmen. Über die operativen und nicht-operativen Alternativen wurde ${dd2} informiert. Es bestehen operative Risiken, diese wurden thematisiert.`;if(risk){t+=`\nEs erfolgte eine spezifische Aufklärung, dass ${dd2} einer Risikogruppe angehört`;if(riskTxt.trim())t+=` (${riskTxt.trim()})`;t+=` und ein erhöhtes Risiko für jegliche intra- oder postoperative Komplikation besteht.`;}if(frei.trim())t+=`\n${frei.trim()}`;return t;}
+function buildPraeop(g,side,risk,riskTxt,frei,typ,bdsVF){const dd=g==="m"?"Der Patient":"Die Patientin",dd2=g==="m"?"der Patient":"die Patientin",sa=side==="links"?"linken":"rechten",amFuss=side==="bds"?"an beiden Füßen":"am "+sa+" Fuß",amOsg=side==="bds"?"an beiden oberen Sprunggelenken":"am "+sa+" oberen Sprunggelenk";let t="";if(typ==="me")t=`${dd} stellte sich bei uns vor zur geplanten Metallentfernung ${amFuss}. Über die operativen Alternativen und die Möglichkeit des Belassens des Materials wurde ${dd2} informiert. Es bestehen operative Risiken, diese wurden thematisiert.`;else if(typ==="tep")t=`${dd} stellte sich bei uns vor mit Beschwerden ${amFuss}. Nach ausführlicher Abwägung wurde die Implantation einer Sprunggelenksprothese ${amOsg} vereinbart. Die Indikation, die nicht-operativen und operativen Alternativen sowie die Details mit Komplikationen und Nachbehandlung wurden erneut erläutert. ${dd} wünscht keine weiteren konservativen Maßnahmen. Operative Risiken wurden thematisiert.`;else t=`${dd} stellte sich bei uns vor mit Beschwerden ${amFuss}. Nach ausführlicher Abwägung wurde der ${bdsVF?"beidseitige ":""}operative Eingriff vereinbart. ${dd} wünscht keine Durchführung weiterer konservativer Maßnahmen. Über die operativen und nicht-operativen Alternativen wurde ${dd2} informiert. Es bestehen operative Risiken, diese wurden thematisiert.`;if(risk){t+=`\nEs erfolgte eine spezifische Aufklärung, dass ${dd2} einer Risikogruppe angehört`;if(riskTxt.trim())t+=` (${riskTxt.trim()})`;t+=` und ein erhöhtes Risiko für jegliche intra- oder postoperative Komplikation besteht.`;}if(frei.trim())t+=`\n${frei.trim()}`;return t;}
 // UC-C: derselbe Zusatz (Risikogruppe, Freitext) fuer den UC-Bericht. Der
 // Wortlaut ist aus buildPraeop uebernommen, damit beide Berichte ihn teilen.
 function praeopZusatz(g,risk,riskTxt,frei){const dd2=g==="m"?"der Patient":g==="w"?"die Patientin":"der/die Patient(in)";let t="";if(risk){t+=`\nEs erfolgte eine spezifische Aufklärung, dass ${dd2} einer Risikogruppe angehört`;if(String(riskTxt||"").trim())t+=` (${String(riskTxt).trim()})`;t+=` und ein erhöhtes Risiko für jegliche intra- oder postoperative Komplikation besteht.`;}if(String(frei||"").trim())t+=`\n${String(frei).trim()}`;return t;}
 
 function buildLagerung(side,bs,ss,ana,lage){const sa=side==="links"?"linken":"rechten";let p=[];if(ss)p.push("Single-Shot-Antibiose entsprechend Hausstandard durch die Anästhesie");p.push("Lagerung in "+(lage==="bauch"?"Bauchlage":"Rückenlage")+", Polsterung aller druckgefährdeten Stellen, insbesondere aller Stellen an denen Nerven durch Kompression geschädigt werden könnten");p.push("Precleaning des gesamten OP-Gebietes");if(bs)p.push("Anlage der Oberschenkelblutsperre unter Nutzung eines Polsterstrumpfes und wasserdichter Versiegelung nach distal, so dass keine Flüssigkeit unter die Sperre oder in das Polster laufen kann");p.push("Abwaschen und Abdecken entsprechend den aktuellen Hygienestandards, Abkleben der Zehen und der Teile des Vorfußes, die nicht zum OP-Gebiet gehören mit Inzisionsfolie");p.push("Durchführen Team-Time-Out");if(bs)p.push("Aufblasen der Blutsperre auf 300 mmHg");let t=p.join(", ")+".";if(ana==="lokal")t+="\nSterile Applikation Lokalanästhesie.";t+="\n\nNarkoseuntersuchung des betroffenen und der angrenzenden Gelenke unter spezifischer Beachtung der Bandstabilität und der Achsverhältnisse.\nEinzeichnen der relevanten Anatomie des OP-Gebietes, insbesondere Verlauf von Nerven, Gefäßen, Sehnen und knöcherner Marker.";return t;}
 
-function buildVerband(hasVorfuss,bs,ruhig){let p=["Spülung aller Zugänge","Abschlussdesinfektion","schichtweiser Verschluss","Atraumatische Hautnaht","Steri-Strips"];if(hasVorfuss)p.push("Tape-Verband","Anlegen eines sterilen redressierenden Verbandes");p.push("circulärer Watte-Kompressionsverband");if(hasVorfuss)p.push("Tape-Zügelungsverband in Redressionstellung");if(bs)p.push("Öffnung der Blutsperre, die Recapillarisierung ist an allen Zehen regelrecht");if(ruhig==="orthese")p.push("Anlage Omnimed-Schiene");else if(ruhig==="gips")p.push("Anlage Gipsschiene");else if(ruhig==="cast")p.push("Anlage circulärer gepolsterter Cast");p.push("Entlagerung");return p.join(", ")+".";}
+// Auftrag OB-Fuss-B: die Glieder des Verbandabsatzes ohne "Entlagerung" -
+// der beidseitige Bericht braucht sie je Seite, das Entlagern danach einmal.
+function buildVerbandGlieder(hasVorfuss,bs,ruhig){let p=["Spülung aller Zugänge","Abschlussdesinfektion","schichtweiser Verschluss","Atraumatische Hautnaht","Steri-Strips"];if(hasVorfuss)p.push("Tape-Verband","Anlegen eines sterilen redressierenden Verbandes");p.push("circulärer Watte-Kompressionsverband");if(hasVorfuss)p.push("Tape-Zügelungsverband in Redressionstellung");if(bs)p.push("Öffnung der Blutsperre, die Recapillarisierung ist an allen Zehen regelrecht");if(ruhig==="orthese")p.push("Anlage Omnimed-Schiene");else if(ruhig==="gips")p.push("Anlage Gipsschiene");else if(ruhig==="cast")p.push("Anlage circulärer gepolsterter Cast");return p;}
+
+function buildVerband(hasVorfuss,bs,ruhig){return buildVerbandGlieder(hasVorfuss,bs,ruhig).concat(["Entlagerung"]).join(", ")+".";}
+
+// Auftrag OB-Fuss-B: gemeinsamer Vorspann eines beidseitigen
+// Vorfusseingriffes. Aufbau und Reihenfolge wie buildLagerung, nur in der
+// beidseitigen Form; das Aufblasen der Blutsperre steht hier nicht, es
+// eröffnet je Seite den eigenen Block.
+function buildLagerungBds(bs,ss,ana,lage){let p=[];if(ss)p.push("Single-Shot-Antibiose entsprechend Hausstandard durch die Anästhesie");p.push("Lagerung in "+(lage==="bauch"?"Bauchlage":"Rückenlage")+", Polsterung aller druckgefährdeten Stellen, insbesondere aller Stellen an denen Nerven durch Kompression geschädigt werden könnten");p.push("Precleaning des gesamten OP-Gebietes beidseits");if(bs)p.push("Anlage der Oberschenkelblutsperren beidseits unter Nutzung je eines Polsterstrumpfes und wasserdichter Versiegelung nach distal, so dass keine Flüssigkeit unter die Sperren oder in die Polster laufen kann");p.push("Abwaschen und Abdecken beider Füße entsprechend den aktuellen Hygienestandards, Abkleben der Zehen und der Teile des Vorfußes, die nicht zum OP-Gebiet gehören mit Inzisionsfolie");p.push("Durchführen Team-Time-Out");let t=p.join(", ")+".";if(ana==="lokal")t+="\nSterile Applikation Lokalanästhesie beidseits.";t+="\n\nNarkoseuntersuchung der betroffenen und der angrenzenden Gelenke beidseits unter spezifischer Beachtung der Bandstabilität und der Achsverhältnisse.\nEinzeichnen der relevanten Anatomie der OP-Gebiete, insbesondere Verlauf von Nerven, Gefäßen, Sehnen und knöcherner Marker.";return t;}
+
+// Auftrag OB-Fuss-B: Rechts- und Links-Block eines beidseitigen
+// Vorfusseingriffes. Beide Blöcke sind bis auf das Seitenwort zeichengleich;
+// "Entlagerung." steht danach genau einmal. opTexte ist der fertige Text
+// aller gewählten Eingriffe, so wie er heute einmal im Bericht steht.
+function buildBdsBloecke(opTexte,hasVorfuss,bs,ruhig){
+  var verband="\n\n"+buildVerbandGlieder(hasVorfuss,bs,ruhig).join(", ")+".";
+  var out="";
+  [["Rechts:","rechts"],["Links:","links"]].forEach(function(s){
+    out+="\n\n"+s[0];
+    if(bs)out+="\nAufblasen der Blutsperre "+s[1]+" auf 300 mmHg.";
+    out+=opTexte+verband;
+  });
+  return out+"\n\nEntlagerung.";
+}
 
 
 // ============================================================
@@ -13150,6 +13190,33 @@ function selbsttestPruefen(D){
     Object.keys(UE).forEach(function(k){ if (!erreichbar[k]) p22d.push("UC_EINGRIFFE." + k + " ist über keine Matrix erreichbar"); });
   })();
   p.push({nr:"22d", art:p22dNurHinweis?"Hinweis":"Fehler", titel:"UC Auswahlbaum: Regionen, Frakturen, Matrix", treffer:eindeutig(p22d)});
+
+  // (23) Auftrag OB-Fuss-B: Beidseitiger Vorfussbericht. Geprueft wird das
+  // Bauteil, das fullText im Geltungsfall einsetzt (buildBdsBloecke) - mit den
+  // Bausteinen des Chevron-Falles: "Rechts:", "Links:" und "Entlagerung."
+  // stehen je genau einmal, und beide Seitenbloecke sind bis auf das Seitenwort
+  // zeichengleich.
+  var p23 = [];
+  (function(){
+    var ch = txt(T.chevron), rb = txt(T.rebalancing);
+    if (typeof ch !== "string" || typeof rb !== "string") { p23.push("Bausteine chevron/rebalancing fehlen"); return; }
+    var opTexte = "\n\n" + ch + "\n\n" + rb;
+    [true, false].forEach(function(bs){
+      var wie = bs ? "mit Blutsperre" : "ohne Blutsperre";
+      var t = buildBdsBloecke(opTexte, true, bs, "keine");
+      ["Rechts:", "Links:", "Entlagerung."].forEach(function(n){
+        var z = t.split(n).length - 1;
+        if (z !== 1) p23.push(wie + ": \u201e" + n + "\u201c steht " + z + "\u00d7 statt einmal");
+      });
+      var teile = t.split("\n\nLinks:");
+      if (teile.length !== 2) { p23.push(wie + ": kein Paar aus Rechts- und Links-Block"); return; }
+      var ohneSeite = function(x){ return x.replace(/rechts/g, "\u00a7").replace(/links/g, "\u00a7"); };
+      var re = ohneSeite(teile[0].slice("\n\nRechts:".length));
+      var li = ohneSeite(teile[1].slice(0, teile[1].length - "\n\nEntlagerung.".length));
+      if (re !== li) p23.push(wie + ": Rechts- und Links-Block sind nicht zeichengleich");
+    });
+  })();
+  p.push({nr:"23", art:"Fehler", titel:"Beidseitiger Vorfu\u00dfbericht: Rechts, Links, Entlagerung", treffer:eindeutig(p23)});
 
   var p5 = [];
   Object.keys(T).forEach(function(k){ var v = T[k]; if (typeof v !== "string") return;
