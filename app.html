@@ -2531,8 +2531,7 @@ var ZEHEN_OT_CODE = {1:"5-788.57", 2:"5-788.58", 3:"5-788.59", 4:"5-788.5a", 5:"
 // [{key, mods, codes}]; codes sind Kodes, die erst die Anzahl-Chips ergeben.
 // ============================================================
 // Anzeigename fuer Schluessel, die in OPS (Methodenkatalog) nicht vorkommen.
-var OB_LABEL = { fraktur_fibula_einfach: "Weber B einfach", metallentfernung: "Metallentfernung",
-                 fraktur_fibula_mehrfragment: "Weber B/C Mehrfragment" };
+var OB_LABEL = { metallentfernung: "Metallentfernung" };
 var OB_SCHLUESSEL = {
   chevron: [], chevron_akin: [], scarf: [], youngswick: [], cheilektomie: [], exostose: [],
   lapidus: [], mtp1_arthrodese: [], morton_neurom: [],
@@ -2549,7 +2548,6 @@ var OB_SCHLUESSEL = {
   peroneal_naht: [], peroneal_rek: [], peroneal_lux: ["nur_naht", "ohne_naht"],
   coalition_tc: ["ohne_lappen", "lcot", "lcot_u12"], coalition_cn: ["ohne_lappen", "lcot", "lcot_u12"],
   arthrodese_tmt1: [], arthrodese_tmt: [], arthrodese_tmt13: ["vier_fuenf"],
-  fraktur_fibula_einfach: ["syndesmose"], fraktur_fibula_mehrfragment: ["syndesmose"],
   metallentfernung: [], df_debridement: [], df_amputation: []
 };
 function obEintraege(z){
@@ -2624,11 +2622,8 @@ function obEintraege(z){
     else add("arthrodese_tmt13", z.tmtGelenke >= 4 ? ["vier_fuenf"] : []);
   }
   if (z.mfCotton) add("cotton");
-  // --- Frakturen
-  (z.fxOp || []).forEach(function(op){
-    if (op === "fibula_einf") add("fraktur_fibula_einfach", z.fxSyndes ? ["syndesmose"] : []);
-    if (op === "fibula_mehr") add("fraktur_fibula_mehrfragment", z.fxSyndes ? ["syndesmose"] : []);
-  });
+  // Auftrag OB-Fuss-A: Die Frakturen des Sprunggelenks stehen nur noch in der
+  // Sektion UC; der Fuss-Pfad kennt dafuer keine Chips mehr.
   // --- Uebrige
   if (z.hasME) add("metallentfernung");
   if (z.dfOp) add("df_debridement");
@@ -6448,7 +6443,7 @@ var BAUSTEIN_INDEX = [
     { key: "df_amputation_tibia", titel: "Amputation proximale Tibia" },
   ] },
   { sektion: "Frakturen", eintraege: [
-    { key: "fraktur_fibula_einf", titel: "Weber B einfach (WSP) · Weber B/C Mehrfragment" },
+    { key: "fraktur_fibula_einf", titel: "Fibula distal (Platte, winkelstabile Platte)" },
   ] },
   { sektion: "Metallentfernung", eintraege: [
     { key: "me_standard", titel: "Metallentfernung (Standard)" },
@@ -7502,7 +7497,6 @@ function OPBerichtApp(props){
   const [meZusatz,setMeZusatz]=useState(""); // OPS-Code oder "none" oder ""
   // Weitere
   const [umOp,setUmOp]=useState([]);
-  const [fxSyndes,setFxSyndes]=useState(false);
   const [osTibMDO,setOsTibMDO]=useState(false);
   const [supramalTyp,setSupramalTyp]=useState("");
   const [lage,setLage]=useState("ruecken");
@@ -7525,7 +7519,6 @@ function OPBerichtApp(props){
   const [tfnaLength,setTfnaLength]=useState("235");
   const [tfnaDiam,setTfnaDiam]=useState("");
   const [tfnaBlade,setTfnaBlade]=useState("");
-  const [fxOp,setFxOp]=useState([]);
   // UC (Unfallchirurgie/Trauma)
   const [ucOp,setUcOp]=useState("");
   const [ucMe,setUcMe]=useState(false);
@@ -7593,7 +7586,6 @@ function OPBerichtApp(props){
   // im Unfallchirurgie-Zweig, der sein Flag beim Waehlen der Region setzt.
   const hasME=meOp.length>0||(!!meRegion&&!!meImpl);
   const hasUM=umOp.length>0;
-  const hasFX=fxOp.length>0;
   const hasASnaht=rfOp.includes("as_naht");
   const hasRFarthrodese=rfOp.includes("subtalar")||rfOp.includes("tn_arthrodese")||rfOp.includes("double_arthrodese")||rfOp.includes("triple_arthrodese")||rfOp.includes("lambrinudi");
   const hasCalcOT=rfOp.includes("calc_ot_verl");
@@ -7647,7 +7639,7 @@ function OPBerichtApp(props){
   const hasLapidusCompanion=gz==="lapidus"&&(dmmo.length>0||weil.length>0||Object.values(zc).some(a=>a.length>0));
   const hasDMMOover2=mtStrahlen.length>2;
   const hasDF=dfOp||dfAmp;
-  const hasAny=hasVF||hasOSG||hasTEP||hasRF||hasMF||hasME||hasUM||hasFX||hasDF||coalTyp!=="";
+  const hasAny=hasVF||hasOSG||hasTEP||hasRF||hasMF||hasME||hasUM||hasDF||coalTyp!=="";
   const needsRuhig=gz==="mtp1art"||gz==="lapidus";
 
 
@@ -7728,14 +7720,8 @@ function OPBerichtApp(props){
     // MITTELFUSS
     if(mfCotton&&mfCottonKnochen==="allogen")PZ("allogen","allogen (Spenderknochen)");
     if(mfTmt.length>0){var tmtGelenke=tmtGelenkzahl(mfTmt);if(tmtGelenke>0)PZ("arthrodese_tmt","Standard",tmtGelenke);}
-    // FRAKTUREN
-    fxOp.forEach(op=>{
-      if(op==="fibula_einf")PZ("fibula_einf","einfach");
-      if(op==="fibula_mehr")PZ("fibula_mehr","mehrfragmentaer");
-    });
-    if(fxSyndes)PZ("fibula_syndesmose","mit Syndesmose");
     return items;
-  },[gz,mitSubcap,zc,dmmo,weil,osgOp,brostromIB,osgArtPlatte,tepType,tepStabi,tepTalCut,rfOp,peronealTyp,coalLCOT,mfCotton,mfCottonKnochen,mfTmt,fxOp,fxSyndes,supramalTyp,supramalBrostrom,fdlTransfer,mdoCotton]);
+  },[gz,mitSubcap,zc,dmmo,weil,osgOp,brostromIB,osgArtPlatte,tepType,tepStabi,tepTalCut,rfOp,peronealTyp,coalLCOT,mfCotton,mfCottonKnochen,mfTmt,supramalTyp,supramalBrostrom,fdlTransfer,mdoCotton]);
 
     // ============================================================
   // ICD-10 CODES – automatisch pro Eingriff
@@ -7803,11 +7789,6 @@ function OPBerichtApp(props){
     if(mfCotton)codes.push({hd:codes.length===0,code:"M21.4"+s,desc:"Plattfuß (Pes planus)"});
     if(mfTmt.length>0)codes.push({hd:codes.length===0,code:"M19.87"+s,desc:"Sonstige Arthrose Tarsometatarsalgelenk"});
     // ME (keine automatische ICD-Zuordnung bei generischer ME → manuelle Anpassung)
-    // FRAKTUREN
-    fxOp.forEach(op=>{
-      if(op==="fibula_einf"||op==="fibula_mehr"){codes.push({hd:codes.length===0,code:"S82.6"+s,desc:"Fraktur des Außenknöchels"});
-        if(fxSyndes)codes.push({hd:false,code:"S93.43"+s,desc:"Verletzung der Syndesmose"});}
-    });
     // UC
     if(ucOp){
       // UC-E: Die Hauptdiagnose steht als Feld hd am Eintrag in optexte.json.
@@ -7834,7 +7815,7 @@ function OPBerichtApp(props){
       });
     }
     return codes;
-  },[gz,mitAkin,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepStabi,rfOp,peronealTyp,supramalTyp,coalTyp,mfCotton,mfTmt,meOp,fxOp,fxSyndes,ucOp,ucToggles,side,dfOp,dfAmp,dfOsteo,dfKnochen]);
+  },[gz,mitAkin,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepStabi,rfOp,peronealTyp,supramalTyp,coalTyp,mfCotton,mfTmt,meOp,ucOp,ucToggles,side,dfOp,dfAmp,dfOsteo,dfKnochen]);
 
     // Collected OPS codes
   const [allOPS,erloesData]=useMemo(()=>{
