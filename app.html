@@ -8419,33 +8419,10 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   },[ucOp,side,gender,risk,riskTxt,fprae,ss,bs,ana,ucRuhig,entlassGespr,ucToggleIds,icdCodes,
      tfnaAngle,tfnaLength,tfnaDiam,tfnaBlade,dkShell,dkShaft,dkHead,olekOSE]);
 
-  const ucErloesText=useMemo(()=>{
-    if(!ucErloesData)return "";
-    var d=ucErloesData;
-    // Nachtrag C.5: dieselben Konstellationen wie die Karte, ohne
-    // Empfehlungswort.
-    if(HDRG_ZWEIGE){
-      // Auftrag UC-B: Eintraege ohne Hybrid-DRG und ohne Kette (Duokopf, TFNA,
-      // Humerus subcapital, Humerusschaft) kennen keine Konstellationen — fuer
-      // sie nur die stationaere Zuordnung. Ist die Hybrid dagegen durch den
-      // Check ausgeschlossen, bleibt der Satz mit dem Grund stehen.
-      if(!d.hasHDRG&&!d.kette)
-        return "\n\nERLÖSÜBERSICHT – "+d.label
-          +"\nKeine Hybrid-DRG. Stationär: DRG "+d.basis+" "+d.basisE+eurSuffix(d.basisE)
-          +" ab 2 Belegungstagen, 1 Belegungstag gekürzt."
-          +"\n"+d.hint;
-      var bt=((HDRG_ZWEIGE.allgemein)||{}).belegungstageMax; if(bt==null)bt=2;
-      var ko=(d.kontextOps||[]).join(", ");
-      return "\n\nERLÖSÜBERSICHT – "+d.label
-        +"\nmit Kontextprozedur"+(ko?" ("+ko+")":"")+": DRG "+d.basis+" "+d.basisE+eurSuffix(d.basisE)
-        +" ab 2 Belegungstagen, 1 Belegungstag gekürzt"
-        +"\nohne: H-DRG "+d.hdrg+" "+d.hdrgEOhne+eurSuffix(d.hdrgEOhne)+" ohne / "
-        +d.hdrgE+eurSuffix(d.hdrgE)+" mit Übernachtung bis "+bt+" Nächte, volle DRG "
-        +d.basis+" "+d.basisE+eurSuffix(d.basisE)+" ab "+(bt+1)+" Nächten"
-        +"\n"+d.hint;
-    }
-    return "\n\nERLÖSÜBERSICHT – "+d.label+"\nH-DRG: "+d.hdrg+" "+d.hdrgE+eurSuffix(d.hdrgE)+"\nVolle DRG: "+d.basis+" "+d.basisE+eurSuffix(d.basisE)+"\n"+d.hint;
-  },[ucErloesData]);
+  // Auftrag UC-F: Der Kopierknopf gibt nur den Bericht aus - in Brief- und
+  // Berichtstexten stehen keine Erloesaussagen. Der frueher hier angehaengte
+  // Block "ERLOESUEBERSICHT" ist damit entfallen; die Fallsteuerungskarte
+  // (ucErloesData) zeigt die Zahlen weiterhin in der Oberflaeche.
 
   // UC Materialkosten (Preise folgen — noch nicht verifiziert)
   const ucMaterialKosten=useMemo(()=>{
@@ -10183,7 +10160,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           <div style={{fontSize:12,fontWeight:700,color:"#2D3748",marginBottom:6}}>📝 OP-Bericht</div>
           <div style={{background:"transparent",border:"none",borderRadius:0,padding:"14px 0",fontFamily:"'Trebuchet MS',sans-serif",fontSize:"10pt",color:"#2D3748",lineHeight:1.7,whiteSpace:"pre-wrap"}}>{ucFullText}</div>
           <div style={{display:"flex",gap:6,marginTop:8}}>
-            <div style={{cursor:"pointer",padding:"5px 12px",borderRadius:6,background:"#006B6F",color:"#fff",fontSize:10,fontWeight:600}} onClick={()=>{obFallbackCopy(ucFullText+ucErloesText)}}>📋 Kopieren</div>
+            <div style={{cursor:"pointer",padding:"5px 12px",borderRadius:6,background:"#006B6F",color:"#fff",fontSize:10,fontWeight:600}} onClick={()=>{obFallbackCopy(ucFullText)}}>📋 Kopieren</div>
           </div>
         </div>}
         {ucOp&&!UC_TEXT_MAP[ucOp]&&<div style={{marginTop:12,fontSize:10,color:"#718096",fontStyle:"italic"}}>OP-Text für diesen Eingriff noch nicht hinterlegt.</div>}
