@@ -339,3 +339,17 @@ Unverändert gegenüber dem Vorstand: Fuß-Briefe 111 von 111, UC-Briefe 55 von 
 
 Am Handy prüfen: Sprechstundenbrief → Herr, Rechts, 🔩 Metallentfernung → Tibia distal → Schraube. Der Brief beginnt mit „Diagnosen: Störendes Implantat, Zustand nach Osteosynthese an der distalen Tibia rechts“ und endet mit „… auf www.clarmap.de). Der Eingriff ist elektiv.“
 
+## 33. Auftrag UC-H, Commit 424e2ea (Gegenprobe 26.12.2026)
+
+**Code.** Diff 2c26ce8 → 424e2ea: nur `app.html`, 7 Zeilen dazu (Z. 6140–6145 und 6162): Der Block „Empfehlung“ im Abschnitt „Abschluss & Empfehlung“ steht in `{pfad !== "uc" && <>…</>}`. app.html md5 65bd700b, 1.001.298 Bytes, SHA-256 ae501d4d…. Keine Datenänderung. Prüfstand `c424e` (Daten wie live), 2026-Rückfall `c424e_26`. Eine Vollzugsmeldung der Code-Sitzung lag bei der Prüfung nicht vor; die im Auftrag erbetenen Angaben (wo die Zustände im UC-Pfad noch gelesen werden, Verhalten beim Pfadwechsel) stehen aus.
+
+**Ergebnis 2027.** UC, Innenknöchelfraktur: Der Abschnitt „⑥ Abschluss & Empfehlung“ enthält nur noch den Kasten „Weitere Diagnostik (optional)“ mit seinen sechs Chips. Es fehlen wie beauftragt: die Überschrift „Empfehlung“, die vier Schalter, die Zeile „OP: …“, der Hinweis zu den konservativen Optionen und der Hinweiskasten zu „Nur weitere Diagnostik“. Der Chip „Pedobarographie / Fußdruckmessung“ erscheint weiter im UC-Brief. Fuß: Block vorhanden, die Schalter wirken wie zuvor (fünf Stichproben Hallux valgus und diabetischer Fuß mit „OP empfohlen“, „Konservativ empfohlen“, „Nur weitere Diagnostik“). Endo: Block vorhanden und unverändert (vier Schalter; „Nur weitere Diagnostik“ ändert den Brief, die drei anderen nicht).
+
+Unverändert gegenüber 2c26ce8: UC-Briefe 55 von 55, Fuß-Briefe 111 von 111, Endo-Briefe 13 von 13, Briefe zur Metallentfernung 26 von 26, Verlaufskontrolle und ZNA (26 Zustände), Fuß-OP-Berichte 28 von 28, UC-OP-Berichte 46 von 46, Selbsttest zeilengleich. Keine Seitenfehler.
+
+**2026-Rückfall.** Selbsttest zeilengleich. UC-Pfad mit den Diagnosen des Standes 2026 (Distale Radiusfraktur): Abschnitt ⑥ ohne die Schalter, Kasten „Weitere Diagnostik“ vorhanden.
+
+**Live.** `fuss-track.de/app.html` (26.12.2026, 20:45 UTC): 1.001.298 Bytes, SHA-256 ae501d4d…, byte-gleich mit dem geprüften Stand; Last-Modified 20:38:09 GMT. Repo: HEAD = origin/main = 763b796 (nur Doku über 424e2ea).
+
+Am Handy prüfen: Sprechstundenbrief → Unfallchirurgie → Herr, Rechts → eine Fraktur wählen → Abschnitt „⑥ Abschluss & Empfehlung“ öffnen. Dort steht nur noch „Weitere Diagnostik (optional)“.
+
