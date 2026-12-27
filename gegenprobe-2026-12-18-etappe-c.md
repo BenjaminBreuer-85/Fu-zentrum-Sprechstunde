@@ -373,3 +373,21 @@ Am Handy prüfen: Sprechstundenbrief → Unfallchirurgie → Herr, Rechts → ei
 
 Am Handy prüfen: OP-Bericht → Fuß / Sprunggelenk → M, Bds. → Vorfuß → Chevron. Im Bericht stehen „Rechts:“ und „Links:“ je mit vollem OP-Text, am Ende „Entlagerung.“
 
+## 35. Auftrag Fuß-ME-Karte, Commit a9ca5d5 (Gegenprobe 27.12.2026); Live-Stand OB-Fuß-B
+
+**Code.** Diff d342a32 → a9ca5d5 („Update app.html“, Commit des Autors): nur `app.html`, 49/16 Zeilen. Neu sind `meZusatzDrg` und `meKarteDrg` (Z. 1770–1793): Im Format 2027 rechnet die Karte der Metallentfernung über `hdrgAuswertung` mit den Kodes [ME-Kode, Zusatzkode], Kette aus `OP_STEUERUNG.metallentfernung.kette`, sonst Rückfall „I20“ im Code. Geändert sind die Kartenstellen im Brief (Z. 5398–5456) und im OP-Bericht (Z. 7366–7432). app.html md5 a0612902, 1.008.275 Bytes, SHA-256 851cd5f0…. Keine Datenänderung. Prüfstand `ca9ca`, 2026-Rückfall `ca9ca_26`. Eine Vollzugsmeldung der Code-Sitzung lag nicht vor.
+
+**Ergebnis 2027.** Alle 26 Kombinationen aus Region, Implantat-Typ und Zusatzeingriff, je im Brief und im OP-Bericht, dazu 13 Kombinationen je Modul mit „Bds.“ (78 Karten): Hybrid-DRG und Betrag ohne Übernachtung stimmen in jeder Karte mit der Erwartung des Auftrags überein (20-mal I20R 696,17 €, 2-mal I20Q 1.241,18 €, 4-mal I20S 441,80 €). Brief und OP-Bericht zeigen für dieselbe Kombination dasselbe. Beidseits mit 5-788.00 und 5-788.06: „nur EBM“ mit dem bestehenden Beidseits-Text; die übrigen bleiben Hybrid mit dem Hinweis „vor Abrechnung im Webgrouper prüfen“. In keiner Karte der Metallentfernung stehen noch „I20O“, „685,80“, „EMPFEHLUNG“, „EMPFOHLEN“ oder „führt ambulant nach“. Überschrift in beiden Modulen „Zusatzeingriff (optional)“. Ohne Zusatzeingriff: Brief „Hybrid-DRG je nach Zusatzeingriff“, OP-Bericht „Mit einem Zusatzeingriff aus der Liste oben ist bei medizinischer Indikation eine Hybrid-DRG möglich.“ Kodezeile im OP-Bericht „(führt nach I20S)“ und entsprechend.
+
+Unverändert gegenüber e99b832: Fuß-Briefe 111, UC-Briefe 55, Endo-Briefe 13, Briefe zur Metallentfernung 26, Verlaufskontrolle und ZNA (26 Zustände), Erlöskarten des Fußbriefs 111, Fuß-OP-Berichte 28, Vorfuß beidseits 35, UC-OP-Berichte 46; Selbsttest zeilengleich. Keine Seitenfehler.
+
+**2026-Rückfall.** Karten zeigen weiter I20O mit dem Betrag 2026 (1.007 €), kein I20R/Q/S; die Wörter „EMPFEHLUNG“ und „EMPFOHLEN“ fehlen auch hier; Überschrift „Zusatzeingriff (optional)“. Im OP-Bericht steht ohne Zusatzeingriff weiter „⚠ Mit Positivlisten-Zusatzcode wäre H-DRG I20O möglich.“ (im Auftrag für 2026 zugelassen). Selbsttest zeilengleich.
+
+**Kleiner Befund (Bestand).** Bei „Bds.“ mit 5-788.00 zeigt der OP-Bericht „nur EBM“, darunter aber weiter den Hinweis „Der Zusatzeingriff 5-788.00 führt nur dann in die Hybrid-DRG, wenn er durchgeführt und im OP-Bericht beschrieben ist.“ In diesem Fall gibt es keine Hybrid-DRG.
+
+**Live.** `fuss-track.de/app.html` (27.12.2026, 07:33 UTC): 1.008.275 Bytes, SHA-256 851cd5f0…, byte-gleich mit dem geprüften Stand; Last-Modified 07:19:36 GMT. Repo: HEAD = origin/main = a9ca5d5. Der Stand enthält e99b832; damit ist auch OB-Fuß-B (Abschnitt 34) live.
+
+**Offen.** `auftrag-fuss-me-brief-2.md` („beidseits“ in den Kopfzeilen, Wortlaut der Zusatzeingriffe) ist in diesem Stand nicht umgesetzt: Die 26 Briefe zur Metallentfernung sind zeichengleich mit dem Vorstand.
+
+Am Handy prüfen: Sprechstundenbrief → Herr, Rechts, 🔩 Metallentfernung → Tibia distal → Schraube → Zusatzeingriff 5-859.2a. Die Karte zeigt „Ambulant mit Zusatzeingriff 5-859.2a“ und „H-DRG I20S · 441,80 €“.
+
