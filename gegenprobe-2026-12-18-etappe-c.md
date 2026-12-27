@@ -353,3 +353,23 @@ Unverändert gegenüber 2c26ce8: UC-Briefe 55 von 55, Fuß-Briefe 111 von 111, E
 
 Am Handy prüfen: Sprechstundenbrief → Unfallchirurgie → Herr, Rechts → eine Fraktur wählen → Abschnitt „⑥ Abschluss & Empfehlung“ öffnen. Dort steht nur noch „Weitere Diagnostik (optional)“.
 
+**Nachtrag zu Abschnitt 33 (27.12.2026): Vollzugsmeldung der Code-Sitzung zu UC-H.** Die Zustände `opEmpfohlen`, `nurDiagnostik` und `therapieversuch` werden im UC-Pfad außer im Brieftext nur in `opWeg` gelesen (Z. 3267: Patientenartikel, Aufklärungsvarianten, Online-Code); das läuft dort ins Leere, weil UC-Eingriffe keinen Patientenartikel haben. Ein im Fuß-Pfad gesetzter Zustand bleibt beim Wechsel nach UC stehen, der UC-Brief ist trotzdem derselbe. Befund der Code-Sitzung, nicht geändert: Der Block hängt an `pfad === "uc"`, der Brieftext an `istUcBrief` (Z. 4534); beide decken sich, solange im UC-Pfad nur UC-Diagnosen wählbar sind. Angebot: Bedingung auf `istUcBrief` umstellen oder Selbsttest-Prüfung ergänzen. Entscheidung offen.
+
+## 34. Auftrag OB-Fuß-B, Commit e99b832 (Gegenprobe 27.12.2026)
+
+**Code.** Diff 424e2ea → e99b832: nur `app.html`, 71/4 Zeilen (Aufbau von `fullText` im Geltungsfall, `buildLagerung` und `buildVerband` mit Beidseits-Form, neue Selbsttest-Zeile (23)). app.html md5 9510f66b, 1.006.209 Bytes, SHA-256 8709ac12…. Keine Datenänderung. Prüfstand `ce99b`, Vergleichsstand `c424e`, 2026-Rückfall `ce99b_26` gegen `c424e_26`.
+
+**Prüfweg.** Aus dem Berichtstext des Vorstands bei „Bds.“ baut `erw_bds.py` nach den Regeln des Auftrags den erwarteten neuen Text; verglichen wird zeichengenau. Der Erwartungstext im Auftrag ist mit diesem Skript gegengeprüft.
+
+**Ergebnis 2027, Geltungsfall („Bds.“, nur Vorfuß).** 33 von 33 Berichten sind zeichengleich mit der Erwartung: Chevron in elf Varianten (Standard, ohne Blutsperre, ohne Single-Shot, LA, Bauchlage, Omnimed, Gipsschiene, circ. Cast, Entlassgespräch, Omnimed mit Entlassgespräch ohne Blutsperre, Risiko) und je mit und ohne Blutsperre Lapidus, MTP-I-Arthrodese, Cheilektomie, Exostose, Scarf, Chevron mit DMMO MT 2, Chevron mit Weil MT 2, Weil MT 2 und MT 3, PIP-Arthrodese D2, Morton II/III, Morton II/III und III/IV. In jedem Bericht stehen „Rechts:“, „Links:“ und „Entlagerung.“ genau einmal; beide Seitenblöcke sind bis auf das Seitenwort zeichengleich. Beispiel Chevron: 3.167 → 5.134 Zeichen. ICD, Kodes und Fallsteuerungskarte sind in den geprüften Fällen unverändert (5 von 5). Zwischenablage (Chevron beidseits): 5.134 Zeichen, gleich dem Vorschautext, endet mit „… regelrecht.“, Leerzeile, „Entlagerung.“; ohne Erlösübersicht.
+
+**Außerhalb des Geltungsfalls unverändert.** „Bds.“ mit Arthrodese OSG, Calcaneoplastie, Peronealsehnen, diabetischem Fuß, Metallentfernung und gemischt (Chevron mit Calcaneoplastie): zeichengleich, ohne „Rechts:“/„Links:“. Seite rechts: dieselben 33 Vorfuß-Fälle und die 28 Fälle der Fuß-Matrix zeichengleich. UC-OP-Berichte 46 von 46, Fuß-Briefe 111, UC-Briefe 55, Endo-Briefe 13, Briefe zur Metallentfernung 26, Verlaufskontrolle und ZNA (26 Zustände) zeichengleich. Selbsttest: einzige neue Zeile „(23) Beidseitiger Vorfußbericht: Rechts, Links, Entlagerung“ mit 0. Keine Seitenfehler.
+
+**2026-Rückfall.** Geltungsfall 33 von 33 gleich der Erwartung, Seite rechts 33 von 33 zeichengleich, Selbsttest wie 2027 nur mit der neuen Zeile (23) = 0.
+
+**Rückmeldung der Code-Sitzung.** Platzhalter (`{ZUSATZ:…}`, `{IMPL:…}`, `{IMR}`) werden in beiden Blöcken gleich aufgelöst; die Zeile „n eigene Bausteine in diesem Bericht“ zählt unverändert; `fullText` lesen nur die beiden Vorschauflächen, der Kopierknopf und diese Zählung. Befund, nicht geändert: Die Auswahl gibt es einmal, nicht je Seite; rechts Chevron und links Lapidus lässt sich nicht abbilden (vom Autor am 26.12. so hingenommen: abweichende Seite wird von Hand geändert).
+
+**Live: offen.** Repo: HEAD = origin/main = d342a32 (nur Doku über e99b832), der Commit ist also gepusht. Den ausgelieferten Stand konnte ich nicht prüfen, weil Chrome und der Mac bei der Prüfung nicht erreichbar waren. Erwartet: 1.006.209 Bytes, SHA-256 8709ac12….
+
+Am Handy prüfen: OP-Bericht → Fuß / Sprunggelenk → M, Bds. → Vorfuß → Chevron. Im Bericht stehen „Rechts:“ und „Links:“ je mit vollem OP-Text, am Ende „Entlagerung.“
+
