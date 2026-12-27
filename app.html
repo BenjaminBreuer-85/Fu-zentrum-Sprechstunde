@@ -1763,8 +1763,33 @@ var DRG_RUECKFALL = {
   dfBurgess: "F27A", dfBurgessPccl: "F13B", dfBurgessZweizeitig: "F13A"
 };
 // Hybrid-DRG, in die ein Zusatzeingriff die Metallentfernung ambulant fuehrt.
+// Format 2026: fester Wert aus den Daten beziehungsweise dem Rueckfall.
 function meZusatzHdrg(){
   return ((OP_STEUERUNG.metallentfernung||{}).zusatzHdrg) || DRG_RUECKFALL.meZusatz;
+}
+// Auftrag Fuss-ME-Karte: Im Format 2027 rechnet die Karte der Metallentfernung
+// mit derselben Regelauswertung wie die uebrigen Fuss-Eingriffe. Der
+// Zusatzeingriff bestimmt die Stufe, die Metallentfernung allein fuehrt in
+// keine Hybrid-DRG. Die Kette steht in OP_STEUERUNG.metallentfernung.kette;
+// fehlt sie, gilt der Rueckfall hier im Code.
+var ME_KETTE_RUECKFALL = "I20";
+function meZusatzDrg(meCode, zusatzCode, alterJahre, beidseits){
+  if (!HDRG_ZWEIGE) return meZusatzHdrg();
+  if (!meCode || !zusatzCode || zusatzCode === "none") return null;
+  var erg = hdrgAuswertung({
+    kette: ((OP_STEUERUNG.metallentfernung||{}).kette) || ME_KETTE_RUECKFALL,
+    codes: [meCode, zusatzCode], hdrg: null, drg: null, ambulant: true,
+    partner: true, alter: null,
+    alterJahre: (alterJahre == null) ? 40 : alterJahre,
+    beidseits: !!beidseits, hd: null, nd: [], pccl: 0, tagesdifferenz: 1,
+    kodesVollstaendig: true });
+  return erg.hdrg || null;
+}
+// Dieselbe Rechnung aus den Feldern der Oberflaeche - Brief und OP-Bericht
+// lesen sie beide, damit dieselbe Kombination dieselbe Hybrid-DRG zeigt.
+function meKarteDrg(region, impl, zusatz, alterTxt, seiteWert){
+  var c = (region && impl && ME_REGIONEN[region]) ? ME_REGIONEN[region].codes[impl] : null;
+  return meZusatzDrg(c, zusatz, parseInt(alterTxt,10)||40, seiteWert === "bds");
 }
 // Betrag einer Hybrid-DRG als fertiger Text. Fehlt er, steht "ausstehend".
 function hdrgBetrag(code, weg){
@@ -5370,7 +5395,7 @@ var _s = useState, _m = useMemo;
             </div>
           </div>}
           {meBriefRegion&&meBriefImpl&&<div style={{marginBottom:8}}>
-            <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>{"ZUSATZEINGRIFF (optional, führt ambulant nach "+meZusatzHdrg()+")"}</div>
+            <div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>ZUSATZEINGRIFF (optional)</div>
             <div style={{display:"flex",flexDirection:"column",gap:3}}>
               <div style={C(meBriefZusatz==="none")} onClick={function(){setMeBriefZusatz("none");}}>— kein Zusatzeingriff —</div>
               {ME_REGIONEN[meBriefRegion].zusatz.map(function(z){return <div key={z.code} style={{...C(meBriefZusatz===z.code),textAlign:"left"}} onClick={function(){setMeBriefZusatz(z.code);}}><span style={{fontFamily:"monospace",fontWeight:600}}>{z.code}</span> — {z.name}</div>;})}
@@ -5397,7 +5422,11 @@ var _s = useState, _m = useMemo;
           </div>}
           {meBriefRegion&&meBriefImpl&&meBriefZusatz&&<div style={{marginTop:10,padding:10,border:"1px solid rgba(0,107,111,.2)",borderRadius:6,background:"#fff"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#006B6F",marginBottom:6}}>Fallsteuerung – Metallentfernung {ME_REGIONEN[meBriefRegion]?ME_REGIONEN[meBriefRegion].label:""}</div>
-            {(meBriefZusatz!=="none"&&beidseitsSperre(seite,true,[meBriefZusatz])==="sperre")
+            {/* Auftrag Fuss-ME-Karte: Ohne Hybrid-DRG aus der Regelauswertung
+                (zum Beispiel beidseits) gilt derselbe Zweig wie bei der
+                Beidseits-Sperre: nur EBM. */}
+            {(meBriefZusatz!=="none"&&(beidseitsSperre(seite,true,[meBriefZusatz])==="sperre"
+                                      ||!meKarteDrg(meBriefRegion,meBriefImpl,meBriefZusatz,alter,seite)))
               ?<div style={{padding:"8px 10px",borderRadius:6,border:"1px solid rgba(0,0,0,.1)",background:"rgba(160,160,160,.05)"}}>
                 <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:3}}>AMBULANT · nur EBM</div>
                 <div style={{fontSize:13,fontWeight:700,color:"#718096"}}>nur EBM</div>
@@ -5408,8 +5437,8 @@ var _s = useState, _m = useMemo;
               :meBriefZusatz!=="none"
               ?<div style={{display:"grid",gridTemplateColumns:"1fr",gap:4}}>
                 <div style={{padding:"7px 10px",borderRadius:5,border:"2px solid #00897B",background:"rgba(0,137,123,.08)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                  <div><span style={{fontSize:10,fontWeight:700,color:"#00897B"}}>⭐ EMPFEHLUNG</span> <span style={{fontSize:10,color:"#2D3748"}}>· Ambulant mit Zusatzeingriff <span style={{fontFamily:"monospace",fontWeight:600}}>{meBriefZusatz}</span></span></div>
-                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{"H-DRG "+meZusatzHdrg()+" · "+hdrgBetrag(meZusatzHdrg(),"ohne")}</div>
+                  <div><span style={{fontSize:10,color:"#2D3748"}}>Ambulant mit Zusatzeingriff <span style={{fontFamily:"monospace",fontWeight:600}}>{meBriefZusatz}</span></span></div>
+                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{(function(){var d=meKarteDrg(meBriefRegion,meBriefImpl,meBriefZusatz,alter,seite);return "H-DRG "+d+" · "+hdrgBetrag(d,"ohne");})()}</div>
                 </div>
                 <div style={{padding:"7px 10px",borderRadius:5,border:"1px solid rgba(160,160,160,.4)",background:"rgba(160,160,160,.05)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                   <div><span style={{fontSize:10,fontWeight:700,color:"#718096"}}>Alternative</span> <span style={{fontSize:10,color:"#718096"}}>· isolierte ME ohne Zusatzeingriff</span></div>
@@ -5424,7 +5453,7 @@ var _s = useState, _m = useMemo;
                 </div>
                 <div style={{padding:"7px 10px",borderRadius:5,border:"1px dashed #00897B",background:"rgba(0,137,123,.04)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                   <div><span style={{fontSize:10,fontWeight:700,color:"#00897B"}}>möglich bei medizinischer Indikation:</span> <span style={{fontSize:10,color:"#2D3748"}}>· Zusatzeingriff aus der Positivliste oben</span></div>
-                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{"H-DRG "+meZusatzHdrg()+" · "+hdrgBetrag(meZusatzHdrg(),"ohne")}</div>
+                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{HDRG_ZWEIGE?"Hybrid-DRG je nach Zusatzeingriff":("H-DRG "+meZusatzHdrg()+" · "+hdrgBetrag(meZusatzHdrg(),"ohne"))}</div>
                 </div>
               </div>
             }
@@ -7334,12 +7363,15 @@ function MaterialkostenBlock({items, drg, label}){
 // ME-PICKER: wiederverwendbare ME-Auswahl mit Region/Implantat/Zusatz
 // verwendet von Fuß-OP-Bericht UND UC-OP-Bericht
 // ============================================================
-function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
+function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite,alter}){
   const reg=region?ME_REGIONEN[region]:null;
   const meCode=(reg&&impl)?reg.codes[impl]:null;
   const zusatzAktiv=zusatz&&zusatz!=="none";
   const bdsME=zusatzAktiv?beidseitsSperre(seite,true,[zusatz]):"";
   const zusatzEintrag=(reg&&zusatzAktiv)?reg.zusatz.find(function(z){return z.code===zusatz;}):null;
+  // Auftrag Fuss-ME-Karte: Hybrid-DRG aus der Regelauswertung (Format 2027),
+  // derselbe Helfer wie in der Karte des Sprechstundenbriefes.
+  const meDrg=meKarteDrg(region,impl,zusatz,alter,seite);
   const btn=function(active){return{cursor:"pointer",padding:"6px 10px",borderRadius:6,border:active?"2px solid #00897B":"1px solid rgba(0,0,0,.12)",background:active?"rgba(0,137,123,.08)":"#fff",color:active?"#00897B":"#4A5568",fontSize:10,fontWeight:active?700:500,transition:"all .15s"};};
   return <div>
     {/* Region */}
@@ -7360,7 +7392,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
     </div>}
     {/* Zusatz */}
     {region&&impl&&<div style={{marginBottom:10}}>
-      <div style={{fontSize:10,fontWeight:700,color:"#2D3748",marginBottom:4}}>{"Zusatzeingriff (führt ambulant nach "+meZusatzHdrg()+")"}</div>
+      <div style={{fontSize:10,fontWeight:700,color:"#2D3748",marginBottom:4}}>Zusatzeingriff (optional)</div>
       <div style={{display:"flex",flexDirection:"column",gap:3}}>
         <div style={{...btn(zusatz==="none"),padding:"6px 10px",textAlign:"left"}} onClick={function(){setZusatz("none");}}>
           <span style={{fontWeight:600}}>— kein Zusatzeingriff —</span>
@@ -7376,9 +7408,9 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
       <div style={{background:"#006B6F",padding:"6px 10px"}}><span style={{fontSize:10,fontWeight:700,color:"#fff"}}>Fallsteuerung</span></div>
       <div style={{padding:"8px 10px",background:"rgba(0,107,111,.04)"}}>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:zusatzAktiv?8:0}}>
-          {zusatzAktiv&&bdsME!=="sperre"?<div style={{padding:8,borderRadius:6,border:"2px solid #00897B",background:"rgba(0,137,123,.08)"}}>
-            <div style={{fontSize:10,fontWeight:700,color:"#00897B",marginBottom:2}}>AMBULANT ✓ EMPFOHLEN</div>
-            <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{meZusatzHdrg()+" "+hdrgBetrag(meZusatzHdrg(),"ohne")}</div>
+          {zusatzAktiv&&bdsME!=="sperre"&&meDrg?<div style={{padding:8,borderRadius:6,border:"2px solid #00897B",background:"rgba(0,137,123,.08)"}}>
+            <div style={{fontSize:10,fontWeight:700,color:"#00897B",marginBottom:2}}>AMBULANT · Hybrid-DRG</div>
+            <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{meDrg+" "+hdrgBetrag(meDrg,"ohne")}</div>
             {bdsME==="bleibt"&&<div style={{fontSize:10,color:"#E65100",marginTop:4}}>Beidseits: Hybrid bleibt nach Definitionshandbuch möglich (Kode nicht in {beidseitsTab("metallentfernung")}), vor Abrechnung im Webgrouper prüfen</div>}
           </div>:zusatzAktiv?<div style={{padding:8,borderRadius:6,border:"1px solid rgba(0,0,0,.1)",background:"rgba(160,160,160,.05)"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:2}}>AMBULANT · nur EBM</div>
@@ -7387,7 +7419,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
           </div>:<div style={{padding:8,borderRadius:6,border:"1px solid rgba(0,0,0,.1)",background:"rgba(160,160,160,.05)"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:2}}>AMBULANT · nur EBM</div>
             <div style={{fontSize:11,fontWeight:700,color:"#718096"}}>keine H-DRG</div>
-            <div style={{fontSize:10,color:"#C62828",marginTop:4}}>{"⚠ Mit Positivlisten-Zusatzcode wäre H-DRG "+meZusatzHdrg()+" möglich."}</div>
+            <div style={{fontSize:10,color:"#C62828",marginTop:4}}>{HDRG_ZWEIGE?"Mit einem Zusatzeingriff aus der Liste oben ist bei medizinischer Indikation eine Hybrid-DRG möglich.":("⚠ Mit Positivlisten-Zusatzcode wäre H-DRG "+meZusatzHdrg()+" möglich.")}</div>
           </div>}
           <div style={{padding:8,borderRadius:6,border:"1px solid rgba(0,0,0,.1)"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:2}}>STATIONÄR</div>
@@ -7397,7 +7429,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite}){
         {zusatzAktiv&&<div style={{padding:"6px 8px",background:"rgba(21,101,192,.06)",border:"1px solid rgba(21,101,192,.25)",borderRadius:5,fontSize:10,color:"#2D3748",lineHeight:1.5}}>
           <div style={{fontWeight:700,color:"#1565C0",marginBottom:4}}>Zu kodierende OPS-Codes</div>
           <div><span style={{fontFamily:"monospace",fontWeight:600}}>{meCode}</span> — {OPS_LABELS[meCode]}</div>
-          <div><span style={{fontFamily:"monospace",fontWeight:600,color:"#2E7D32"}}>{zusatzEintrag.code}</span> — {zusatzEintrag.name} {bdsME!=="sperre"&&<span style={{color:"#2E7D32",fontWeight:600}}>{"(führt nach "+meZusatzHdrg()+")"}</span>}</div>
+          <div><span style={{fontFamily:"monospace",fontWeight:600,color:"#2E7D32"}}>{zusatzEintrag.code}</span> — {zusatzEintrag.name} {bdsME!=="sperre"&&meDrg&&<span style={{color:"#2E7D32",fontWeight:600}}>{"(führt nach "+meDrg+")"}</span>}</div>
         </div>}
       </div>
     </div>}
@@ -7951,8 +7983,9 @@ function OPBerichtApp(props){
     if(mdoCotton)o.push("5-781.4u",mdoCotton==="allogen"?"5-784.7u":"5-784.0u");
     // Metallentfernung: Region und Material sind eindeutig gewaehlt, der Code
     // laesst sich also ableiten — der MEPicker zeigt ihn ohnehin schon an.
-    // Zusammen mit dem Zusatzcode ist genau das der H-DRG-Hebel (I20O); ihn von
-    // Hand nachtragen zu muessen war die fehleranfaelligste Stelle des Ablaufs.
+    // Zusammen mit dem Zusatzcode ist genau das der H-DRG-Hebel (welche Stufe,
+    // rechnet die Regelauswertung); ihn von Hand nachtragen zu muessen war die
+    // fehleranfaelligste Stelle des Ablaufs.
     if(meRegion&&meImpl&&ME_REGIONEN[meRegion]&&ME_REGIONEN[meRegion].codes[meImpl])
       o.push(ME_REGIONEN[meRegion].codes[meImpl]);
     if(meZusatz&&meZusatz!=="none")o.push(meZusatz);
@@ -9380,7 +9413,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       </OBSec>
 
       <OBSec title="Metallentfernung" open={sec.me} onToggle={()=>togSec("me")} active={!!meRegion} onReset={()=>{setMeRegion("");setMeImpl("");setMeZusatz("");setMeOp([]);}}>
-        <MEPicker region={meRegion} setRegion={setMeRegion} impl={meImpl} setImpl={setMeImpl} zusatz={meZusatz} setZusatz={setMeZusatz} seite={side}/>
+        <MEPicker region={meRegion} setRegion={setMeRegion} impl={meImpl} setImpl={setMeImpl} zusatz={meZusatz} setZusatz={setMeZusatz} seite={side} alter={alter}/>
         {meRegion&&meImpl&&meZusatz&&meZusatz!=="none"&&<div style={{marginTop:8,padding:"8px 10px",border:"2px solid #E65100",borderRadius:6,background:"rgba(230,81,0,.06)"}}>
           <div style={{fontSize:10,fontWeight:700,color:"#E65100",marginBottom:3}}>⚠ Zusatzeingriff im OP-Bericht zwingend dokumentieren</div>
           <div style={{fontSize:10,color:"#2D3748",lineHeight:1.5}}>
@@ -9884,7 +9917,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             </div>
           </OBSec>
           <OBSec title="Metallentfernung" open={ucSec.me} onToggle={()=>setUcSec(p=>({...p,me:!p.me}))} active={!!ucMeRegion} onReset={()=>{setUcMeRegion("");setUcMeImpl("");setUcMeZusatz("");setUcMe(false);}}>
-            <MEPicker region={ucMeRegion} setRegion={(r)=>{setUcMeRegion(r);setUcMe(!!r);if(r){setUcOp("");setUcFx("");setUcForm("");setUcOse("");}}} impl={ucMeImpl} setImpl={setUcMeImpl} zusatz={ucMeZusatz} setZusatz={setUcMeZusatz} seite={side}/>
+            <MEPicker region={ucMeRegion} setRegion={(r)=>{setUcMeRegion(r);setUcMe(!!r);if(r){setUcOp("");setUcFx("");setUcForm("");setUcOse("");}}} impl={ucMeImpl} setImpl={setUcMeImpl} zusatz={ucMeZusatz} setZusatz={setUcMeZusatz} seite={side} alter={alter}/>
             {ucMeRegion&&ucMeImpl&&ucMeZusatz&&ucMeZusatz!=="none"&&<div style={{marginTop:8,padding:"8px 10px",border:"2px solid #E65100",borderRadius:6,background:"rgba(230,81,0,.06)"}}>
               <div style={{fontSize:10,fontWeight:700,color:"#E65100",marginBottom:3}}>⚠ Zusatzeingriff im OP-Bericht zwingend dokumentieren</div>
               <div style={{fontSize:10,color:"#2D3748",lineHeight:1.5}}>
