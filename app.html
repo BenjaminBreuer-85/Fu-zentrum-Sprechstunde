@@ -3792,7 +3792,10 @@ var _s = useState, _m = useMemo;
         var sel = ucKrit[d] || [];
         return <div key={"krit_" + d} style={{ marginBottom: 8 }}>
           <div style={{ fontSize: 10, fontWeight: 700, color: "#5C6660", marginBottom: 4 }}>
-            Entscheidungskriterien{ucDiagnosen.length > 1 ? " – " + DIAG[d].label : ""}
+            {/* Auftrag UC-I: Bei Diagnosen mit regel "operativ" sagen die Chips,
+                warum die Operation derzeit nicht erfolgt - die Ueberschrift dazu
+                steht in den Daten. */}
+            {(DIAG[d].regel === "operativ" && BRIEF_UC && BRIEF_UC.regelUeberschrift) ? BRIEF_UC.regelUeberschrift : "Entscheidungskriterien"}{ucDiagnosen.length > 1 ? " – " + DIAG[d].label : ""}
           </div>
           <div style={row}>{liste.map(function(k) {
             return <div key={k.id} style={CB(sel.indexOf(k.id) >= 0)} onClick={function() { togUcKrit(d, k.id); }}>{k.label}</div>;
@@ -4778,6 +4781,31 @@ var _s = useState, _m = useMemo;
       var bisOp    = dg.bisOp || BRIEF_UC.bisOpStandard || "";
       // Bei zwei Diagnosen sagt der Vorspann, welche gemeint ist.
       var vorspann = (diagnosen.length > 1 && dg.label) ? (dg.label + ": ") : "";
+      // Auftrag UC-I: Bei Diagnosen mit regel "operativ" (Hueftfrakturen) ist die
+      // Operation der Regelfall. Ohne Auswahl empfiehlt der Brief die Operation;
+      // die Chips benennen, warum sie derzeit nicht erfolgt, und tragen dazu
+      // ganze Saetze und ein eigenes Procedere. Alle Texte stehen in den Daten.
+      if (dg.regel === "operativ") {
+        var gewaehlt = (dg.entscheidung || []).filter(function(k) { return sel.indexOf(k.id) >= 0; });
+        ab += "\n\n" + vorspann + ((methode && OPS[methode])
+          ? String(BRIEF_UC.regelOperativ).replace("{REGEL}", dg.satzRegel || "")
+                                          .replace("{EINGRIFF}", OPS[methode].b)
+          : String(BRIEF_UC.regelOperativOhne).replace("{REGEL}", dg.satzRegel || ""));
+        if (gewaehlt.length > 0) {
+          // Mit Chip: dessen Saetze in der Reihenfolge der Daten, Procedere des ersten.
+          ab += " " + gewaehlt.map(function(k) { return k.satz; }).join(" ");
+          ucProcedere.push(gewaehlt[0].procedere);
+        } else {
+          ab += " " + BRIEF_UC.regelAufklaerung;
+          if (methode && OPS[methode]) {
+            var regelRisiken = [];
+            String(OPS[methode].r || "").split(", ").forEach(function(r) { if (r && regelRisiken.indexOf(r) < 0) regelRisiken.push(r); });
+            if (regelRisiken.length > 0) ab += " Es bestehen bei operativem Vorgehen gewisse Risiken (unter anderem: " + regelRisiken.join(", ") + ").";
+          }
+          ucProcedere.push(String(BRIEF_UC.procedereOperativ).replace("{BIS_OP}", bisOp));
+        }
+        return;
+      }
       if (!krit) {
         ab += "\n\n" + vorspann + String(BRIEF_UC.therapieKonservativ).replace("{STABIL}", stabil)
                                                                       .replace("{PFAD}", dg.konservativPfad || "__");
@@ -13073,10 +13101,14 @@ function selbsttestPruefen(D){
       if (!(dg.unfall||[]).length) p22.push(d+" → ohne unfall");
       if ((dg.klassifikation||[]).length < 2) p22.push(d+" → klassifikation unter 2 Einträgen");
       if (!(dg.entscheidung||[]).length) p22.push(d+" → ohne entscheidung");
-      if (!dg.konservativPfad) p22.push(d+" → ohne konservativPfad");
+      // Auftrag UC-I: Diagnosen mit regel "operativ" kennen keinen konservativen
+      // Pfad - sie empfehlen immer die Operation und brauchen dafuer satzRegel.
+      if (!dg.konservativPfad && dg.regel !== "operativ") p22.push(d+" → ohne konservativPfad");
+      if (dg.regel === "operativ" && !dg.satzRegel) p22.push(d+" → regel operativ ohne satzRegel");
       if (!(dg.befunde||[]).length) p22.push(d+" → ohne befunde");
       (dg.klassifikation||[]).forEach(function(k){ if(!k.id||!k.label||!k.satz) p22.push(d+" → klassifikation unvollständig ("+(k.id||"ohne id")+")"); });
       (dg.entscheidung||[]).forEach(function(k){ if(!k.id||!k.label||!k.satz) p22.push(d+" → entscheidung unvollständig ("+(k.id||"ohne id")+")"); });
+      if (dg.regel === "operativ") (dg.entscheidung||[]).forEach(function(k){ if(!k.procedere) p22.push(d+" → entscheidung ohne procedere ("+(k.id||"ohne id")+")"); });
       (dg.opMethoden||[]).forEach(function(m){
         if (!(m in UCE)) p22.push(d+" → "+m+" nicht in UC_EINGRIFFE");
         if (!(m in OPS)) p22.push(d+" → "+m+" nicht in OPS");
@@ -13097,6 +13129,16 @@ function selbsttestPruefen(D){
          ["therapieUeberweisung","{UEBERWEISUNG}"],["procedereOperativ","{BIS_OP}"]].forEach(function(x){
           if (BU[x[0]] && String(BU[x[0]]).indexOf(x[1]) < 0) p22.push("BRIEF_UC."+x[0]+" ohne "+x[1]);
         });
+        // Auftrag UC-I: Die Schablonen des Regelfalls werden nur verlangt, wenn
+        // eine Diagnose sie braucht (Datenstand mit regel "operativ").
+        if (ucD.some(function(d){ return DIAG[d].regel === "operativ"; })) {
+          ["regelOperativ","regelOperativOhne","regelAufklaerung","regelUeberschrift"].forEach(function(k){
+            if (!BU[k]) p22.push("BRIEF_UC."+k+" fehlt");
+          });
+          [["regelOperativ","{REGEL}"],["regelOperativ","{EINGRIFF}"],["regelOperativOhne","{REGEL}"]].forEach(function(x){
+            if (BU[x[0]] && String(BU[x[0]]).indexOf(x[1]) < 0) p22.push("BRIEF_UC."+x[0]+" ohne "+x[1]);
+          });
+        }
       }
       ucD.forEach(function(d){
         if (DIAG[d].satzInstabil && String(DIAG[d].satzInstabil).indexOf("{KRITERIEN}") < 0)
