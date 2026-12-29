@@ -391,3 +391,35 @@ Unverändert gegenüber e99b832: Fuß-Briefe 111, UC-Briefe 55, Endo-Briefe 13, 
 
 Am Handy prüfen: Sprechstundenbrief → Herr, Rechts, 🔩 Metallentfernung → Tibia distal → Schraube → Zusatzeingriff 5-859.2a. Die Karte zeigt „Ambulant mit Zusatzeingriff 5-859.2a“ und „H-DRG I20S · 441,80 €“.
 
+## 36. Datenlieferung Kriterien Paket 1: `diagnosen.json` dd5ef881 (27./28.12.2026)
+
+**Inhalt.** Freigabe des Autors 27.12.2026 (`vorschlag-uc-kriterien-1.md`): proximale Humerusfraktur ohne Chip „Dislokation > 1 cm oder > 45°“, Chip „Disloziert bei hohem funktionellem Anspruch“, eigene Sätze `satzStabil` und `satzInstabil`; Fraktur Metacarpale V ohne Chip „Palmarkippung > 30°“, eigener `satzStabil`; Klavikulafraktur ohne Chip „Verkürzung > 2 cm“. Gebaut mit `bau_uc_daten.py` aus `entwurf/diagnosen_uc_p1_ohne_hueft.json`. Unterschied zu f4311daa: nur diese drei Diagnosen und eine Kommentarzeile.
+
+**Prüfstand (Code a9ca5d5, Stand `cp1`).** 7 von 55 UC-Briefen geändert, alle in den drei Diagnosen; 48 zeichengleich; Selbsttest ohne neue Meldung. Neue Sätze: „Es besteht eine proximale Humerusfraktur ohne Luxation des Humeruskopfes. Wir empfehlen die konservative Behandlung im Gilchrist-Verband …“, „Es besteht eine proximale Humerusfraktur mit einer Dislokation bei hohem funktionellem Anspruch.“, „Es besteht eine geschlossene Fraktur ohne Rotationsfehler und ohne relevante Verkürzung. …“.
+
+**Auslieferung.** 27.12.2026 nach `data/diagnosen.json` geschrieben (Vorstand unverändert f4311daa, mtime-Schutz); Upload in den Bucket durch den Autor. Bucket am 28.12.2026, 05:34 und 05:46 UTC: 147.359 Bytes, SHA-256 b83fcf8b…, byte-gleich mit der gelieferten Datei. `optexte.json` (c0d06f2c…) und `opsteuerung.json` (6b2448d3…) unverändert.
+
+Am Handy prüfen: Sprechstundenbrief → Unfallchirurgie → Klavikulafraktur. Unter „Entscheidungskriterien“ stehen nur noch „Dislokation um Schaftbreite“, „Drohende Hautperforation“ und „Lateral instabil“.
+
+## 37. Auftrag UC-I, Commit 70e8e9c (Gegenprobe 28.12.2026)
+
+**Code.** Diff a9ca5d5 → 70e8e9c („xy“, Commit des Autors vom 28.12.2026, 06:34 Ortszeit): `app.html` 44/2 Zeilen. Überschrift der Chips aus `BRIEF_UC.regelUeberschrift` bei Diagnosen mit `regel "operativ"` (Z. 3795–3798); eigener Zweig im UC-Brief (Z. 4784–4808); Selbsttest angepasst (Z. 13104–13141). app.html md5 b0a8734a, 1.011.314 Bytes, SHA-256 a52f6bdc…. Prüfstände: `c70e8` (Live-Daten dd5ef881), `c70e8_g` (Gesamtdaten fec338a7 mit Hüfte), `c70e8_26`. Eine Vollzugsmeldung der Code-Sitzung lag nicht vor; die im Auftrag erbetenen Angaben stehen aus.
+
+**Mit den Live-Daten (ohne Merkmal `regel`).** Alle 55 UC-Briefe zeichengleich mit dem Vorstand, Selbsttest zeilengleich. Der neue Code ändert mit den heutigen Daten nichts.
+
+**Mit den Gesamtdaten (fec338a7).** 18 Hüftbriefe (beide Diagnosen, kein Chip, jeder Chip einzeln, beide Chips, je mit und ohne Verfahren) sind zeichengleich mit den Erwartungstexten des Auftrags (`erw_hueft.py`). In keinem stehen „konservative Behandlung“ als Empfehlung, „konservative Alternativen“, „ist zu erwägen“ oder ein leerer Pfad. Überschrift auf der Eingabeseite: „Operation erfolgt derzeit nicht (ohne Auswahl empfiehlt der Brief die Operation)“. Die 47 übrigen UC-Fälle sind zeichengleich. Selbsttest ohne Fehler und ohne neue Meldung (nur die Dateigröße der Daten ändert sich).
+
+**Unverändert.** Fuß-Briefe 111, Erlöskarten 111, Endo-Briefe 13, Briefe zur Metallentfernung 26, Verlaufskontrolle und ZNA 26 Zustände, Fuß-OP-Berichte 28, Vorfuß beidseits 35, UC-OP-Berichte 46. 2026-Rückfall: Selbsttest zeilengleich. Öffnen von OP-Bericht und Sprechstundenbrief ohne Seitenfehler.
+
+**Live.** `fuss-track.de/app.html` (28.12.2026, 05:46 UTC): 1.011.314 Bytes, SHA-256 a52f6bdc…, byte-gleich mit dem geprüften Stand; Last-Modified 05:35:01 GMT. Repo: HEAD = origin/main = 70e8e9c.
+
+**Offen.** Die Gesamtdaten `diagnosen.json` fec338a7 (mit den Hüftdiagnosen) sind noch nicht in `data/` und nicht im Bucket. Bis dahin gelten für die Hüftfrakturen die alten Sätze. `auftrag-fuss-me-brief-2.md` ist weiter nicht umgesetzt (26 Briefe zur Metallentfernung zeichengleich).
+
+## 38. Datenlieferung Hüftfrakturen: `diagnosen.json` fec338a7 (29.12.2026)
+
+**Inhalt.** Gesamtfassung aus `bau_uc_daten.py`: Kriterien Paket 1 (Abschnitt 36) und die Hüftfrakturen nach `vorschlag-uc-hueftfrakturen.md`, Fassung 2 (`fx_pertrochantaer` und `fx_schenkelhals` mit `regel "operativ"`, `satzRegel`, Chips mit `satz` und `procedere`; vier Schablonen `regel…` in `BRIEF_UC`). Die Hüftdiagnosen und `BRIEF_UC` sind identisch mit der Prüfdatei 954da4a4 des Auftrags UC-I. Geprüft in Abschnitt 37 (Prüfstand `c70e8_g`).
+
+**Auslieferung.** Freigabe des Autors 28.12.2026 („ok“). Am 29.12.2026 nach `data/diagnosen.json` geschrieben (Vorstand unverändert dd5ef881, mtime-Schutz; neu md5 fec338a7, SHA-256 9ae383c2…, 148.430 Bytes); zu diesem Zeitpunkt `app.html` im Repo unverändert b0a8734a (70e8e9c, Code UC-I). Upload in den Bucket durch den Autor. Bucket am 29.12.2026, 09:05 UTC: 148.430 Bytes, SHA-256 9ae383c2…, byte-gleich mit der gelieferten Datei. Live-Code zur selben Zeit: 1.011.314 Bytes, SHA-256 a52f6bdc… (70e8e9c). Code und Daten passen zusammen.
+
+Am Handy prüfen: Sprechstundenbrief → Unfallchirurgie → Pertrochantäre Femurfraktur. Über den Chips steht „Operation erfolgt derzeit nicht (ohne Auswahl empfiehlt der Brief die Operation)“. Ohne Auswahl lautet der Brief „Es besteht eine pertrochantäre Femurfraktur. Wir empfehlen die operative Versorgung. …“.
+
