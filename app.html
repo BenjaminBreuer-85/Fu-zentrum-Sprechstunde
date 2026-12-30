@@ -3170,6 +3170,9 @@ var _s = useState, _m = useMemo;
   var sbTaH = _s("teilres_2"), sbTeilampHoehe = sbTaH[0], setSbTeilampHoehe = sbTaH[1];
   var dus = _s(""), dauer = dus[0], setDauer = dus[1];
   var des = _s("Monaten"), dauerEinheit = des[0], setDauerEinheit = des[1];
+  // Auftrag Fuss-Brief (29.12.2026): true, sobald der Nutzer die Einheit
+  // selbst gewaehlt hat — dann greift die Voreinstellung der Diagnose nicht mehr.
+  var dem = _s(false), dauerEinheitManuell = dem[0], setDauerEinheitManuell = dem[1];
   var hs = _s(""), haeufigkeit = hs[0], setHaeufigkeit = hs[1];
   var bls = _s([]), belastung = bls[0], setBelastung = bls[1];
   var ls = _s(true), leidensdruck = ls[0], setLeidensdruck = ls[1];
@@ -3464,6 +3467,15 @@ var _s = useState, _m = useMemo;
   useEffect(function() {
     setSonoExtra([]);
     if (diagnosen.length === 1 && diagnosen[0] === "diffuse_beschwerden") setSonoKatalogOffen(true);
+  }, [diagnosen.join("|")]);
+  // Auftrag Fuss-Brief: Eine Diagnose kann die Einheit der Dauer vorgeben
+  // (Feld dauerEinheit, z. B. "Tagen" bei der frischen Achillessehnenruptur).
+  // Sie gilt, solange der Nutzer die Einheit nicht selbst gewaehlt hat; bei
+  // einer Diagnose ohne das Feld steht wieder "Monaten".
+  useEffect(function() {
+    if (dauerEinheitManuell) return;
+    var vor = (DIAG[diagnosen[0]] || {}).dauerEinheit || "Monaten";
+    if (vor !== dauerEinheit) setDauerEinheit(vor);
   }, [diagnosen.join("|")]);
   // {SEITE} nach gewaehlter Seite; ohne Seite entfaellt der Platzhalter samt Leerzeichen davor.
   function sonoSeite(t) {
@@ -4088,6 +4100,8 @@ var _s = useState, _m = useMemo;
   function ekitDauerMonate(){
     var n = parseFloat(String(dauer).replace(",", "."));
     if (!isFinite(n)) return null;
+    // Auftrag Fuss-Brief: Tage als vierte Einheit (ein Monat = 30,4 Tage).
+    if (dauerEinheit === "Tagen") return n / 30.4;
     if (dauerEinheit === "Wochen") return n / 4.33;
     if (dauerEinheit === "Jahren") return n * 12;
     return n;
@@ -4663,7 +4677,15 @@ var _s = useState, _m = useMemo;
         : "Die Vorstellung in unserer Sprechstunde erfolgte" + (begleitung ? " in Begleitung von " + begleitung : "") + ".";
       diagnosen.forEach(function(d, i) {
         var loc = DIAG[d] ? DIAG[d].lokBeschwerden : "am Fuß";
-        if (i === 0) anam += " Es wurden Beschwerden " + loc + " seit " + (dauer || "___") + " " + dauerEinheit + " beklagt.";
+        if (i === 0) {
+          // Auftrag Fuss-Brief: Traegt die erste Diagnose das Feld dauerSatz,
+          // steht dieser Satz anstelle des allgemeinen Beschwerdesatzes;
+          // {DAUER} wird durch Zahl und Einheit ersetzt (ohne Zahl "___").
+          var dSatz = DIAG[d] && DIAG[d].dauerSatz;
+          anam += " " + (dSatz
+            ? String(dSatz).replace("{DAUER}", (dauer || "___") + " " + dauerEinheit)
+            : "Es wurden Beschwerden " + loc + " seit " + (dauer || "___") + " " + dauerEinheit + " beklagt.");
+        }
         else anam += " Darüber hinaus bestehen Beschwerden " + loc + ".";
       });
     }
@@ -5079,7 +5101,7 @@ var _s = useState, _m = useMemo;
     setOclZyste(false); setOclLok(""); setOclLaenge(""); setOclBreite(""); setOclTiefe(""); setAmicSpongiosa(false);
     setScEfas(""); setScEfasSport(""); setScFaos(""); setScVas("");
     setSbTeilamp(false); setSbTeilampHoehe("teilres_2"); setOpZusatz({});
-    setDauer(""); setDauerEinheit("Monaten"); setHaeufigkeit(""); setBelastung([]); setLeidensdruck(true);
+    setDauer(""); setDauerEinheit("Monaten"); setDauerEinheitManuell(false); setHaeufigkeit(""); setBelastung([]); setLeidensdruck(true);
     setBeruf(""); setAktivitaet(""); setSportEingeschr(false); setVorOPs(false); setStnText("");
     setKonservBisher([]); setRisiken([]); setFreitextRisiko("");
     setBefState({}); setBefInputs({}); setFreitextUnters("");
@@ -6095,7 +6117,7 @@ var _s = useState, _m = useMemo;
           </>}
           {!istUc && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
             <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Dauer</div><div style={row}>{["1","2","3","4","5","6","7","8","9","10"].map(function(n) { return <div key={n} style={CB(dauer === n)} onClick={function() { setDauer(dauer === n ? "" : n); }}>{n}</div>; })}</div></div>
-            <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Einheit</div><div style={row}>{["Wochen", "Monaten", "Jahren"].map(function(e) { return <div key={e} style={CB(dauerEinheit === e)} onClick={function() { setDauerEinheit(e); }}>{e}</div>; })}</div></div>
+            <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Einheit</div><div style={row}>{["Tagen", "Wochen", "Monaten", "Jahren"].map(function(e) { return <div key={e} style={CB(dauerEinheit === e)} onClick={function() { setDauerEinheit(e); setDauerEinheitManuell(true); }}>{e}</div>; })}</div></div>
           </div>}
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 6 }}>
             {!istUc && <div><div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Häufigkeit</div><div style={row}>{["selten", "häufig", "dauerhaft", "wechselhaft"].map(function(h) { return <div key={h} style={CB(haeufigkeit === h)} onClick={function() { setHaeufigkeit(haeufigkeit === h ? "" : h); }}>{h}</div>; })}</div></div>}
