@@ -8,7 +8,7 @@ Dies ist ein Vorschlag. Geändert ist nichts, weder in der App noch in den Daten
 - Zadek: Kode 5-781.3t, Standard offen, zwei Schrauben, Keilgröße „nach präoperativer Messung“, Exostose zusätzlich als Schalter.
 - Charcot mit Fusionsbolzen: Arthrodese des unteren Sprunggelenkes und der medialen Säule, Kodierung wie Triple-Arthrodese und TMT-I-Arthrodese, Zugang medial, Keilresektion nach präoperativer Messung, Standard mit Platte.
 - Hintere Arthroskopie: Bauchlage.
-- Nachtrag vom selben Tag: Der Fusionsbolzen-Eingriff umfasst alle Gelenke des unteren Sprunggelenkes, das Naviculocuneiforme-Gelenk und das TMT-I-Gelenk. Das Kalkaneokuboidgelenk wird über eine laterale Inzision versorgt.
+- Nachtrag vom selben Tag: Der Fusionsbolzen-Eingriff umfasst alle Gelenke des unteren Sprunggelenkes, das Naviculocuneiforme-Gelenk und das TMT-I-Gelenk. Das Kalkaneokuboidgelenk wird über eine laterale Inzision versorgt. Der Beckenkammspan entfällt.
 
 ---
 
@@ -80,7 +80,7 @@ Der Schalter „+ Exostosenabtragung“ ändert also nach unserem Stand die Abre
 > Medialer Zugang: Längsinzision von unterhalb der Innenknöchelspitze über das Talonavikulargelenk bis zur Basis des Metatarsale I. Schichtweise Präparation unter Schonung der Tibialis-posterior-Sehne, der Tibialis-anterior-Sehne und des neurovaskulären Bündels. Darstellung der zusammengebrochenen Gelenke der medialen Säule, ausgeprägte Destruktion mit Fragmentierung und Synovialitis. Débridement, Entnahme von Gewebeproben für Mikrobiologie und Histologie.
 > Darstellung des Subtalargelenkes über den medialen Zugang oberhalb des Sustentaculum tali, Entknorpelung mit Meißel, scharfem Löffel und Kürette. Eröffnung und Entknorpelung des Talonavikulargelenkes. Entknorpelung des Naviculocuneiforme-Gelenkes und des TMT-I-Gelenkes. Resektion eines plantar und medial basierten Keils am Scheitel der Deformität nach präoperativer Messung bis in gut durchbluteten, tragfähigen Knochen. Setzen multipler Anbohrungen unter Wasserkühlung.
 > Lateraler Zugang: Längsinzision über dem Kalkaneokuboidgelenk. Stumpfe Präparation unter Schutz der Peronealsehnen und Schonung des Nervus suralis, Entfernung der Kapsel vom Kalkaneokuboidgelenk und Entknorpelung mit Meißel, scharfem Löffel und Kürette, multiple Anbohrungen. Sicherstellung der kompletten Entknorpelung aller fünf Gelenke. Spülung.
-> Über einen separaten Zugang am vorderen Beckenkamm Entnahme eines autologen kortikospongiösen Beckenkammspans, schichtweiser Verschluss der Entnahmestelle. Einbringen des zubereiteten Beckenkammspans in die Arthrodesezonen.
+> Anlagerung der lokal gewonnenen Spongiosa in die Arthrodesezonen.
 > Reposition des Vorfußes auf den Rückfuß, Wiederherstellung der Talus-Metatarsale-I-Achse seitlich und ap, Einstellung des Rückfußes, temporäre Transfixation mittels K-Drähten und BV-Kontrolle.
 > Fixierung: Stichinzision plantar über dem Köpfchen des Metatarsale I, Einbringen des Führungsdrahtes retrograd durch das Metatarsale I, das Os cuneiforme mediale und das Os naviculare in den Taluskörper, Lagekontrolle in zwei Ebenen. Aufbohren, Längenmessung und Einbringen des intramedullären Fusionsbolzens, der Bolzenkopf liegt versenkt im Köpfchen. Je eine 7,0er {IMPL:schraube_hcs_7_0} für das Subtalargelenk von der Ferse in den Taluskörper und für das Kalkaneokuboidgelenk. Anlage einer winkelstabilen Platte plantar-medial über der medialen Säule, Retention mittels K-Drähten, sukzessives Besetzen der winkelstabilen Schrauben proximal und distal der Arthrodese nach entsprechender Messung unter BV-Kontrolle.
 > Abschlusskontrolle in 4 Ebenen (Fuß ap, seitlich, OSG ap und Rückfuß axial): plantigrade Einstellung, wiederhergestellte Fußachsen, korrekte Lage der Implantate.
@@ -99,17 +99,18 @@ Der Schalter „+ Exostosenabtragung“ ändert also nach unserem Stand die Abre
 |---|---|
 | Triple-Arthrodese (Bestand) | 5-808.82, 5-93b.0, 5-784.1t, 5-783.2d |
 | TMT-I-Arthrodese (Bestand) | 5-808.a4, 5-93b.e, 5-93b.0, 5-784.0u |
-| Charcot-Rekonstruktion | 5-808.82, 5-808.a4, 5-93b.0, 5-93b.e, 5-784.1t, 5-783.2d, 5-784.0u |
+| Charcot-Rekonstruktion | 5-808.82, 5-808.a4, 5-93b.0, 5-93b.e, 5-784.0u |
 
 **Abrechnung.** Kein Hybrid-Fall. Die App führt die Triple-Arthrodese mit I20B und die TMT-I-Arthrodese mit I20D. Für die Kombination ist I20B zu erwarten; das ist eine Erwartung, kein Grouper-Ergebnis. Offen bleibt, ob die Hauptdiagnose (Diabetes mit Charcot-Fuß) die Zuordnung ändert.
+
+**Beckenkammspan entfällt** (deine Vorgabe vom 30.12.2026). Damit entfallen 5-784.1t und 5-783.2d aus dem Triple-Satz. Es bleibt 5-784.0u aus der TMT-I-Arthrodese; dazu steht im Text der Satz zur lokal gewonnenen Spongiosa, wie im vorhandenen TMT-I-Text.
 
 **Kodes und Gelenke.** 5-808.82 deckt die drei Gelenke des unteren Sprunggelenkes, 5-808.a4 das TMT-I-Gelenk. Das Naviculocuneiforme-Gelenk hat nach deiner Vorgabe (Kodierung wie Triple und TMT I) keinen eigenen Kode.
 
 **Bitte prüfen**
 
 1. Fixation von Subtalar- und Kalkaneokuboidgelenk: je eine 7,0er Schraube, wie im Triple-Text.
-2. 5-784.1t und 5-783.2d gehören bei der Triple-Arthrodese zum Beckenkammspan. Der Satz dazu ist wörtlich aus dem Triple-Text übernommen. Ohne Beckenkammspan entfallen Satz und beide Kodes.
-3. Lage der Platte: plantar-medial oder medial.
+2. Lage der Platte: plantar-medial oder medial.
 
 **Zur Literatur.** Mit der Platte als Standard folgt der Text der OP-Lehre von Mittlmeier 2015 (Kombination aus intramedullärem und extramedullärem Implantat, bei höherer Instabilität Einschluss des Rückfußes). Die Serie von Eschler 2014 mit dem Bolzen allein hatte sechs Revisionen bei sieben Patienten.
 
