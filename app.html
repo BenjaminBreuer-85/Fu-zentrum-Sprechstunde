@@ -111,22 +111,22 @@ typeof e)throw Error("bad rs block @ typeNumber:"+b+"/errorCorrectLevel:"+a);b=e
     .sb-preview { display: block !important; flex: 0 0 420px; position: sticky; top: 14px; align-self: flex-start; max-height: calc(100vh - 28px); overflow-y: auto; }
     .sb-mobile-preview { display: none !important; }
   }
-  /* Kopfbereich des Sprechstundenbriefs (Nachtrag C.7). Am Handy zwei Spalten:
-     Zeile 1 Geschlecht links und Alter rechts, Zeile 2 Seite, Zeile 3
-     Begleitung — beide ueber die volle Breite. Ab 640px steht alles in einer
-     Zeile. Die Reihenfolge im Markup ist die der Desktop-Zeile; am Handy
-     setzen die Regeln die Felder auf ihren Platz. */
-  .sb-kopf { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
-  .sb-kopf-gesch { grid-area: 1 / 1; }
-  .sb-kopf-alter { grid-area: 1 / 2; }
+  /* Kopfbereich des Sprechstundenbriefs (Nachtrag C.7). Am Handy steht jedes
+     Feld in einer eigenen Zeile ueber die volle Breite, ab 640px stehen
+     Geschlecht und Seite nebeneinander und die Begleitung darunter. Die
+     Reihenfolge im Markup ist die der Desktop-Zeile.
+     Auftrag Alter (30.12.2026): Das Zahlenfeld "ALTER (JAHRE)" ist entfallen,
+     damit auch die Spalte .sb-kopf-alter — der Kopf hat keine Luecke. */
+  .sb-kopf { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: end; margin-bottom: 8px; }
+  .sb-kopf-gesch { grid-area: 1 / 1 / 2 / -1; }
   .sb-kopf-seite { grid-area: 2 / 1 / 3 / -1; }
   .sb-kopf-begl  { grid-area: 3 / 1 / 4 / -1; }
   @media (min-width: 640px) {
     /* Nachtrag C.7a: Begleitung steht auch am Desktop in einer eigenen Zeile
        ueber die volle Breite — in der 1fr-Spalte brach die Beschriftung um
        und der Platzhalter war abgeschnitten. */
-    .sb-kopf { grid-template-columns: auto auto auto; }
-    .sb-kopf-gesch, .sb-kopf-seite, .sb-kopf-alter { grid-area: auto; }
+    .sb-kopf { grid-template-columns: auto auto; }
+    .sb-kopf-gesch, .sb-kopf-seite { grid-area: auto; }
     .sb-kopf-begl { grid-area: 2 / 1 / 3 / -1; }
   }
   /* OP-Bericht layout */
@@ -1773,11 +1773,12 @@ function meZusatzHdrg(){
 // keine Hybrid-DRG. Die Kette steht in OP_STEUERUNG.metallentfernung.kette;
 // fehlt sie, gilt der Rueckfall hier im Code.
 var ME_KETTE_RUECKFALL = "I20";
+function meKette(){ return ((OP_STEUERUNG.metallentfernung||{}).kette) || ME_KETTE_RUECKFALL; }
 function meZusatzDrg(meCode, zusatzCode, alterJahre, beidseits){
   if (!HDRG_ZWEIGE) return meZusatzHdrg();
   if (!meCode || !zusatzCode || zusatzCode === "none") return null;
   var erg = hdrgAuswertung({
-    kette: ((OP_STEUERUNG.metallentfernung||{}).kette) || ME_KETTE_RUECKFALL,
+    kette: meKette(),
     codes: [meCode, zusatzCode], hdrg: null, drg: null, ambulant: true,
     partner: true, alter: null,
     alterJahre: (alterJahre == null) ? 40 : alterJahre,
@@ -1792,6 +1793,48 @@ function meKarteDrg(region, impl, zusatz, alterTxt, seiteWert){
   return meZusatzDrg(c, zusatz, parseInt(alterTxt,10)||40, seiteWert === "bds");
 }
 // Betrag einer Hybrid-DRG als fertiger Text. Fehlt er, steht "ausstehend".
+// Auftrag Alter (30.12.2026): Das Regelwerk 2027 fragt an genau einer Stelle
+// nach dem Alter — als Bedingung ["alterUnter", n] in einer Kette. Statt eines
+// Zahlenfeldes im Kopf gibt es deshalb je Werkzeug einen Schalter "Patient
+// unter 16 Jahre". Die Auswertung bekommt weiterhin eine Jahreszahl: aus 40,
+// an 15. Die Schnittstellen von hdrgAuswertung, _zweigeBewerten, meKarteDrg,
+// ucZweigFuer und ucErloesFuer bleiben unveraendert.
+var ALTER_JAHRE_AUS = 40, ALTER_JAHRE_AN = 15;
+function alterJahreWert(unter16){ return unter16 ? ALTER_JAHRE_AN : ALTER_JAHRE_AUS; }
+// Fragt die Kette ueberhaupt nach dem Alter? Das wird aus den Daten gelesen
+// (irgendwo unter HDRG_ZWEIGE.ketten[kette] ein Ausdruck ["alterUnter", n]),
+// nicht auf eine bestimmte Kette verdrahtet. Ohne Altersbedingung erscheint
+// kein Schalter, und die Auswertung rechnet mit 40 Jahren.
+function ketteFragtNachAlter(kette){
+  if (!HDRG_ZWEIGE || !kette) return false;
+  var wurzel = (HDRG_ZWEIGE.ketten || {})[kette];
+  if (!wurzel) return false;
+  var gefunden = false;
+  (function suchen(x){
+    if (gefunden || !x || typeof x !== "object") return;
+    if (Array.isArray(x)) {
+      if (x[0] === "alterUnter") { gefunden = true; return; }
+      x.forEach(suchen);
+    } else {
+      Object.keys(x).forEach(function(n){ suchen(x[n]); });
+    }
+  })(wurzel);
+  return gefunden;
+}
+// Der Schalter im Erloesteil des angezeigten Falls. Je Werkzeug gibt es genau
+// einen Zustand; steht der Schalter in mehreren Karten, zeigen alle dasselbe.
+function Unter16Schalter({kette, an, setAn, style}){
+  if (!ketteFragtNachAlter(kette)) return null;
+  return <div style={Object.assign({marginBottom:8}, style||{})}>
+    <div onClick={function(){ setAn(!an); }} style={{display:"inline-block",cursor:"pointer",
+         padding:"5px 10px",borderRadius:6,userSelect:"none",
+         border: an?"2px solid #00897B":"1px solid rgba(0,0,0,.12)",
+         background: an?"rgba(0,137,123,.08)":"#fff",
+         color: an?"#00897B":"#4A5568", fontSize:10, fontWeight: an?700:500}}>
+      {(an?"✓ ":"")+"Patient unter 16 Jahre"}
+    </div>
+  </div>;
+}
 function hdrgBetrag(code, weg){
   var v = window._H(code, weg||"mit");
   return v!=null ? window._eurH(v)+" €" : "ausstehend";
@@ -2876,7 +2919,6 @@ var ENDO_AKTIV_OB=false;
 var KOPF_FELD = { height: 38, border: "2px solid rgba(0,0,0,.1)", borderRadius: 8,
                   fontSize: 13, padding: "0 10px", margin: 3, boxSizing: "border-box",
                   background: "rgba(255,255,255,.95)", color: "#1A2A3A" };
-var KOPF_FELD_ALTER = Object.assign({}, KOPF_FELD, { width: 84, textAlign: "center" });
 var KOPF_FELD_BREIT = Object.assign({}, KOPF_FELD, { width: "100%" });
 
 // Ausgegraute Fassung eines Auswahlknopfes: gedaempfte Farben, Mauszeiger
@@ -3033,7 +3075,8 @@ var _s = useState, _m = useMemo;
   var ss = _s(""), seite = ss[0], setSeite = ss[1];
   // Alter in Jahren. 2027 ist das Alter kein Ausschlusskriterium mehr
   // (Umbauplan D6); es geht nur noch als Zahl in die Route "alterUnter 16" ein.
-  var als = _s("40"), alter = als[0], setAlter = als[1];
+  // Auftrag Alter: Schalter "Patient unter 16 Jahre" statt Zahlenfeld.
+  var u16s = _s(false), unter16 = u16s[0], setUnter16 = u16s[1];
   // ENDO-Pfad
   var pas = _s("fuss"), pfad = pas[0], setPfad = pas[1];// "fuss" | "endo" | "uc"
   // UC-Pfad (Auftrag UC-A): Unfallhergang und Zeitpunkt gelten fuer den Fall,
@@ -3585,11 +3628,11 @@ var _s = useState, _m = useMemo;
     return ucBriefToggleOps.some(function(c){ return tab.indexOf(c) >= 0; });
   })();
   var ucBriefZweig = ucBriefKey
-    ? ucZweigFuer(ucBriefKey, ucVar || "wsp", {alter: alter, beidseits: seite === "bds",
+    ? ucZweigFuer(ucBriefKey, ucVar || "wsp", {alter: alterJahreWert(unter16), beidseits: seite === "bds",
         schnitt: ucBriefSchnitt ? true : undefined, extraCodes: ucBriefToggleOps})
     : null;
   var ucBriefErloes = ucBriefKey
-    ? ucErloesFuer(ucBriefKey, ucVar || "wsp", {alter: alter, beidseits: seite === "bds",
+    ? ucErloesFuer(ucBriefKey, ucVar || "wsp", {alter: alterJahreWert(unter16), beidseits: seite === "bds",
         extraCodes: ucBriefToggleOps,
         zweig: ucBriefZweig,
         ausschluss: (HDRG_ZWEIGE && ucBriefZweig && !ucBriefZweig.hybrid)
@@ -3610,6 +3653,7 @@ var _s = useState, _m = useMemo;
     return <div>
       <div style={{fontSize:12,fontWeight:700,color:"#2D3748",marginBottom:2}}>Fallsteuerung – {d.label}</div>
       <div style={{fontSize:10,color:"#718096",marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}{d.kette?" · Kette "+d.kette:""}</div>
+      <Unter16Schalter kette={d.kette} an={unter16} setAn={setUnter16}/>
       <UmbauHinweis style={{marginTop:-4}}/>
       <MerkblattZeilen codes={d.ops} keys={[ucBriefKey]} style={{marginTop:-4}}/>
       {d.hasHDRG
@@ -4919,7 +4963,7 @@ var _s = useState, _m = useMemo;
     var rawOut = p.join("");
     // Schutzschicht: falls trotz aller Defaults das Wort "undefined" als String entsteht, kosmetisch ersetzen
     return briefSauber(rawOut.replace(/\bundefined\b/g, "___"));
-  }, [kontrolleMode, kv2Volltext, znaMode, znaEintrag, znaSeite, gender, begleitung, seite, alter, diagnosen, coalitio, coalitioVar, opMethode, opMods, opEmpfohlen, therapieversuch, amicSpongiosa, opZusatz, sbTeilamp, sbTeilampHoehe, scEfas, scEfasSport, scFaos, scVas, oclZyste, oclLok, oclLaenge, oclBreite, oclTiefe, dauer, dauerEinheit, haeufigkeit, belastung, leidensdruck, beruf, aktivitaet, sportEingeschr, vorOPs, stnText, konservBisher, risiken, freitextRisiko, befState, befInputs, availBef, freitextUnters, bilder, freitextAbschluss, dd, dd2, dem, sich, meMode, meBriefRegion, meBriefImpl, meBriefZusatz, meBriefDauer, meBriefDauerEinheit, meBriefOS, meBriefBeschwerden, meBriefBefund, kontrolleMode, kontrolleType, pfad, endoDiag, endoSep, endoUni, endoBmi, nurDiagnostik, wd, wdNeuroFrage, wdMrtRegion, wdCtRegion, qrShow, qr, aufActive, diagActive, ucUnfall, ucZeit, ucKlass, ucKrit, ucBG, ucVar, availSono, sonoState, sonoText, sonoDatum, sonoFrei, ekitRoentgen, ekitKontra, ekitKontraText, ekitKonserv, ekitKonservMonate, ekitNeben, ekitRisiken, ekitHba1c, ekitCortisonDatum, ekitPrednisolon, ekitZiele, ekitEinschaetzung, leidensdruck, risiken, ucBriefToggles]);
+  }, [kontrolleMode, kv2Volltext, znaMode, znaEintrag, znaSeite, gender, begleitung, seite, unter16, diagnosen, coalitio, coalitioVar, opMethode, opMods, opEmpfohlen, therapieversuch, amicSpongiosa, opZusatz, sbTeilamp, sbTeilampHoehe, scEfas, scEfasSport, scFaos, scVas, oclZyste, oclLok, oclLaenge, oclBreite, oclTiefe, dauer, dauerEinheit, haeufigkeit, belastung, leidensdruck, beruf, aktivitaet, sportEingeschr, vorOPs, stnText, konservBisher, risiken, freitextRisiko, befState, befInputs, availBef, freitextUnters, bilder, freitextAbschluss, dd, dd2, dem, sich, meMode, meBriefRegion, meBriefImpl, meBriefZusatz, meBriefDauer, meBriefDauerEinheit, meBriefOS, meBriefBeschwerden, meBriefBefund, kontrolleMode, kontrolleType, pfad, endoDiag, endoSep, endoUni, endoBmi, nurDiagnostik, wd, wdNeuroFrage, wdMrtRegion, wdCtRegion, qrShow, qr, aufActive, diagActive, ucUnfall, ucZeit, ucKlass, ucKrit, ucBG, ucVar, availSono, sonoState, sonoText, sonoDatum, sonoFrei, ekitRoentgen, ekitKontra, ekitKontraText, ekitKonserv, ekitKonservMonate, ekitNeben, ekitRisiken, ekitHba1c, ekitCortisonDatum, ekitPrednisolon, ekitZiele, ekitEinschaetzung, leidensdruck, risiken, ucBriefToggles]);
 
   function showToast(m) { setToast(m); setTimeout(function() { setToast(""); }, 2500); }
   // Die aktiven Codes mit ihrer Feld-Beschriftung im Brief. Die Rich-Text-Kopie
@@ -5058,7 +5102,7 @@ var _s = useState, _m = useMemo;
     setEkitRisiken([]); setEkitHba1c(""); setEkitCortisonDatum("");
     setEkitPrednisolon(""); setEkitZiele(""); setEkitEinschaetzung("");
     setWd({}); setWdNeuroFrage(""); setWdMrtRegion(""); setWdCtRegion("");
-    setAlter("40");
+    setUnter16(false);
     // Seit 26.09.2026 vollstaendig: diese neun blieben bisher stehen.
     setAufVariante("einfach"); setFreitextAnam(""); setKv2Anlass(""); setKv2Feld({});
     setKv2OpDatum(""); setKv2Sel(kv2StandardAllgemein); setLapidusRezidiv(false);
@@ -5108,14 +5152,15 @@ var _s = useState, _m = useMemo;
       <div style={card}>
         <div style={h3s}>Patient & Diagnose</div>
         {/* Nachtrag C.7: Raster statt flex-wrap. Reihenfolge im Markup ist die
-            der Desktop-Zeile (Geschlecht · Seite · Alter · Begleitung); am
-            Handy setzt .sb-kopf Alter neben Geschlecht und stellt Seite und
-            Begleitung darunter. Im Kontrollmodus entfaellt Begleitung, das
-            Raster hat dann zwei Zeilen. */}
+            der Desktop-Zeile (Geschlecht · Seite · Begleitung); am Handy steht
+            jedes Feld in einer eigenen Zeile. Im Kontrollmodus entfaellt
+            Begleitung, das Raster hat dann zwei Zeilen.
+            Auftrag Alter: Das Zahlenfeld "ALTER (JAHRE)" ist entfallen; die
+            eine Altersfrage des Regelwerks beantwortet der Schalter "Patient
+            unter 16 Jahre" im Erloesteil. */}
         <div className="sb-kopf">
           <div className="sb-kopf-gesch"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>GESCHLECHT</div><div style={row}><div style={GB(gender === "m")} onClick={function() { setGender("m"); }}>♂ Herr</div><div style={GB(gender === "w")} onClick={function() { setGender("w"); }}>♀ Frau</div></div></div>
           <div className="sb-kopf-seite"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>SEITE</div><div style={row}><div style={GB(seite === "links")} onClick={function() { setSeite(seite === "links" ? "" : "links"); }}>Links</div><div style={GB(seite === "rechts")} onClick={function() { setSeite(seite === "rechts" ? "" : "rechts"); }}>Rechts</div><div style={GB(seite === "bds")} onClick={function() { setSeite(seite === "bds" ? "" : "bds"); }}>Bds.</div></div></div>
-          <div className="sb-kopf-alter"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>ALTER (JAHRE)</div><input type="number" min="0" max="120" value={alter} onChange={function(e) { setAlter(e.target.value); }} style={KOPF_FELD_ALTER}/></div>
           {!kontrolleMode&&<div className="sb-kopf-begl"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>BEGLEITUNG (optional)</div><input value={begleitung} onChange={function(e) { setBegleitung(e.target.value); }} placeholder="z.B. des Vaters, der Mutter..." style={KOPF_FELD_BREIT}/></div>}
         </div>
         {/* PFAD-AUSWAHL: Fuß vs. Endo */}
@@ -5450,11 +5495,12 @@ var _s = useState, _m = useMemo;
           </div>}
           {meBriefRegion&&meBriefImpl&&meBriefZusatz&&<div style={{marginTop:10,padding:10,border:"1px solid rgba(0,107,111,.2)",borderRadius:6,background:"#fff"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#006B6F",marginBottom:6}}>Fallsteuerung – Metallentfernung {ME_REGIONEN[meBriefRegion]?ME_REGIONEN[meBriefRegion].label:""}</div>
+            <Unter16Schalter kette={meKette()} an={unter16} setAn={setUnter16}/>
             {/* Auftrag Fuss-ME-Karte: Ohne Hybrid-DRG aus der Regelauswertung
                 (zum Beispiel beidseits) gilt derselbe Zweig wie bei der
                 Beidseits-Sperre: nur EBM. */}
             {(meBriefZusatz!=="none"&&(beidseitsSperre(seite,true,[meBriefZusatz])==="sperre"
-                                      ||!meKarteDrg(meBriefRegion,meBriefImpl,meBriefZusatz,alter,seite)))
+                                      ||!meKarteDrg(meBriefRegion,meBriefImpl,meBriefZusatz,alterJahreWert(unter16),seite)))
               ?<div style={{padding:"8px 10px",borderRadius:6,border:"1px solid rgba(0,0,0,.1)",background:"rgba(160,160,160,.05)"}}>
                 <div style={{fontSize:10,fontWeight:700,color:"#718096",marginBottom:3}}>AMBULANT · nur EBM</div>
                 <div style={{fontSize:13,fontWeight:700,color:"#718096"}}>nur EBM</div>
@@ -5466,7 +5512,7 @@ var _s = useState, _m = useMemo;
               ?<div style={{display:"grid",gridTemplateColumns:"1fr",gap:4}}>
                 <div style={{padding:"7px 10px",borderRadius:5,border:"2px solid #00897B",background:"rgba(0,137,123,.08)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                   <div><span style={{fontSize:10,color:"#2D3748"}}>Ambulant mit Zusatzeingriff <span style={{fontFamily:"monospace",fontWeight:600}}>{meBriefZusatz}</span></span></div>
-                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{(function(){var d=meKarteDrg(meBriefRegion,meBriefImpl,meBriefZusatz,alter,seite);return "H-DRG "+d+" · "+hdrgBetrag(d,"ohne");})()}</div>
+                  <div style={{fontSize:13,fontWeight:700,color:"#00897B"}}>{(function(){var d=meKarteDrg(meBriefRegion,meBriefImpl,meBriefZusatz,alterJahreWert(unter16),seite);return "H-DRG "+d+" · "+hdrgBetrag(d,"ohne");})()}</div>
                 </div>
                 <div style={{padding:"7px 10px",borderRadius:5,border:"1px solid rgba(160,160,160,.4)",background:"rgba(160,160,160,.05)",display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                   <div><span style={{fontSize:10,fontWeight:700,color:"#718096"}}>Alternative</span> <span style={{fontSize:10,color:"#718096"}}>· isolierte ME ohne Zusatzeingriff</span></div>
@@ -5678,14 +5724,15 @@ var _s = useState, _m = useMemo;
               // Overrides (3x DMMO und Verwandte) sind die JS-Zwillinge der
               // Regeln, die jetzt in HDRG_REGELN stehen. Wo ein Regelsatz
               // greift, gilt seine Rechnung.
-              // Der Brief kennt kein Alter; der Partnerkode kann an einem
-              // anderen gewaehlten Eingriff haengen (Chevron + PIP), deshalb
-              // alle Schluessel. kodesVollstaendig ist false: fallCodes traegt
-              // die Hauptkodes der Eintraege nicht.
+              // Das Alter kommt aus dem Schalter "Patient unter 16 Jahre"
+              // (Auftrag Alter); der Partnerkode kann an einem anderen
+              // gewaehlten Eingriff haengen (Chevron + PIP), deshalb alle
+              // Schluessel. kodesVollstaendig ist false: fallCodes traegt die
+              // Hauptkodes der Eintraege nicht.
               var hAus=hdrgAuswertung({best:best, bestKey:bestKey, hdrg:best.hdrg, drg:best.drg,
                         codes:fallCodes, ambulant:ambStatus!=="nichtmoeglich",
                         partner:partnerErfuellt(fallCodes, opMethode), alter:null,
-                        alterJahre:(parseInt(alter,10)||40), beidseits:seite==="bds",
+                        alterJahre:alterJahreWert(unter16), beidseits:seite==="bds",
                         hd:null, nd:[], pccl:0, tagesdifferenz:1,
                         kodesVollstaendig:kodesVollst});
               if(hAus.regel){
@@ -5730,7 +5777,7 @@ var _s = useState, _m = useMemo;
               var kAus=(HDRG_ZWEIGE&&hdrg&&kNeu.length)?hdrgAuswertung({best:best, bestKey:bestKey,
                   hdrg:best.hdrg, drg:best.drg, codes:fallCodes.concat(kNeu),
                   ambulant:true, partner:partnerErfuellt(fallCodes, opMethode), alter:null,
-                  alterJahre:(parseInt(alter,10)||40), beidseits:seite==="bds",
+                  alterJahre:alterJahreWert(unter16), beidseits:seite==="bds",
                   hd:null, nd:[], pccl:0, tagesdifferenz:1,
                   kodesVollstaendig:kodesVollst}):null;
               // Ein Hebel, der die Hybrid-DRG nicht aufhebt (Bursektomie beim
@@ -5765,6 +5812,7 @@ var _s = useState, _m = useMemo;
               return <div>
                 <div style={{fontSize:12,fontWeight:700,color:"#2D3748",marginBottom:2}}>Fallsteuerung – {OPS[bestKey]?OPS[bestKey].k:bestKey}{extraNote}</div>
                 <div style={{fontSize:10,color:"#718096",marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}</div>
+                <Unter16Schalter kette={hAus.kette} an={unter16} setAn={setUnter16}/>
                 <UmbauHinweis style={{marginTop:-4}}/>
                 <MerkblattZeilen codes={fallCodes} keys={[bestKey].concat(opMethode||[])} style={{marginTop:-4}}/>
                 {implGesperrt && <KontoSperre status={implGesperrt.status} />}
@@ -5946,7 +5994,7 @@ var _s = useState, _m = useMemo;
                       // Nachtrag C.6: ab 2027 nennt der Auswerter die Ziel-DRG
                       // je Kode; Kodes ohne Wirkung auf diesen Fall entfallen.
                       var ziele=HDRG_ZWEIGE?hdrgZieleJeKode(hAus.kette, fallCodes, hAus.listen.kontext,
-                        {hd:null, nd:[], alter:(parseInt(alter,10)||40), beidseits:seite==="bds"}):null;
+                        {hd:null, nd:[], alter:alterJahreWert(unter16), beidseits:seite==="bds"}):null;
                       var kListe=ziele?hAus.listen.kontext.filter(function(k){ return !!ziele[k.code]; })
                                      :hAus.listen.kontext;
                       if(!kListe.length) return null;
@@ -7391,7 +7439,7 @@ function MaterialkostenBlock({items, drg, label}){
 // ME-PICKER: wiederverwendbare ME-Auswahl mit Region/Implantat/Zusatz
 // verwendet von Fuß-OP-Bericht UND UC-OP-Bericht
 // ============================================================
-function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite,alter}){
+function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite,unter16,setUnter16}){
   const reg=region?ME_REGIONEN[region]:null;
   const meCode=(reg&&impl)?reg.codes[impl]:null;
   const zusatzAktiv=zusatz&&zusatz!=="none";
@@ -7399,7 +7447,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite,alter}){
   const zusatzEintrag=(reg&&zusatzAktiv)?reg.zusatz.find(function(z){return z.code===zusatz;}):null;
   // Auftrag Fuss-ME-Karte: Hybrid-DRG aus der Regelauswertung (Format 2027),
   // derselbe Helfer wie in der Karte des Sprechstundenbriefes.
-  const meDrg=meKarteDrg(region,impl,zusatz,alter,seite);
+  const meDrg=meKarteDrg(region,impl,zusatz,alterJahreWert(unter16),seite);
   const btn=function(active){return{cursor:"pointer",padding:"6px 10px",borderRadius:6,border:active?"2px solid #00897B":"1px solid rgba(0,0,0,.12)",background:active?"rgba(0,137,123,.08)":"#fff",color:active?"#00897B":"#4A5568",fontSize:10,fontWeight:active?700:500,transition:"all .15s"};};
   return <div>
     {/* Region */}
@@ -7435,6 +7483,7 @@ function MEPicker({region,setRegion,impl,setImpl,zusatz,setZusatz,seite,alter}){
     {region&&impl&&zusatz&&<div style={{marginTop:10,border:"2px solid #006B6F",borderRadius:8,overflow:"hidden"}}>
       <div style={{background:"#006B6F",padding:"6px 10px"}}><span style={{fontSize:10,fontWeight:700,color:"#fff"}}>Fallsteuerung</span></div>
       <div style={{padding:"8px 10px",background:"rgba(0,107,111,.04)"}}>
+        <Unter16Schalter kette={meKette()} an={unter16} setAn={setUnter16}/>
         <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:6,marginBottom:zusatzAktiv?8:0}}>
           {zusatzAktiv&&bdsME!=="sperre"&&meDrg?<div style={{padding:8,borderRadius:6,border:"2px solid #00897B",background:"rgba(0,137,123,.08)"}}>
             <div style={{fontSize:10,fontWeight:700,color:"#00897B",marginBottom:2}}>AMBULANT · Hybrid-DRG</div>
@@ -7477,7 +7526,8 @@ function OPBerichtApp(props){
   const [gender,setGender]=useState("");
   // Alter in Jahren (Umbauplan D6): kein Ausschluss mehr, nur Zahl fuer die
   // Route "alterUnter 16" der Regelauswertung.
-  const [alter,setAlter]=useState("40");
+  // Auftrag Alter: Schalter "Patient unter 16 Jahre" statt Zahlenfeld.
+  const [unter16,setUnter16]=useState(false);
   const [side,setSide]=useState("");
   const [sektion,setSektion]=useState("fuss");
   const [praeType,setPraeType]=useState("standard");
@@ -8127,8 +8177,8 @@ function OPBerichtApp(props){
     var obAus=hdrgAuswertung({best:obEff, bestKey:obKey, partnerKeys:obKeys,
       codes:obCodes, hdrg:obEff.hdrg, drg:obEff.drg, ambulant:true,
       partner:partnerErfuellt(obCodes,obKeys),
-      alter:alter==="kind"?"u18":(alter==="erw"?"ab18":null),
-      alterJahre:(parseInt(alter,10)||40), beidseits:side==="bds",
+      alter:null,
+      alterJahre:alterJahreWert(unter16), beidseits:side==="bds",
       hd:(icdCodes.filter(function(c){return c.hd;})[0]||{}).code||null,
       nd:icdCodes.filter(function(c){return !c.hd;}).map(function(c){return c.code;}),
       pccl:0, tagesdifferenz:1,
@@ -8164,8 +8214,8 @@ function OPBerichtApp(props){
     var obMitAus=(HDRG_ZWEIGE&&kNeuOb.length)?hdrgAuswertung({best:obEff, bestKey:obKey, partnerKeys:obKeys,
       codes:obCodes.concat(kNeuOb), hdrg:obEff.hdrg, drg:obEff.drg, ambulant:true,
       partner:partnerErfuellt(obCodes,obKeys),
-      alter:alter==="kind"?"u18":(alter==="erw"?"ab18":null),
-      alterJahre:(parseInt(alter,10)||40), beidseits:side==="bds",
+      alter:null,
+      alterJahre:alterJahreWert(unter16), beidseits:side==="bds",
       hd:(icdCodes.filter(function(c){return c.hd;})[0]||{}).code||null,
       nd:icdCodes.filter(function(c){return !c.hd;}).map(function(c){return c.code;}),
       pccl:0, tagesdifferenz:1, kodesVollstaendig:true}):null;
@@ -8188,8 +8238,8 @@ function OPBerichtApp(props){
     var obOhneRechnen=function(cs){ return hdrgAuswertung({best:obEff, bestKey:obKey, partnerKeys:obKeys,
       codes:cs, hdrg:obEff.hdrg, drg:obEff.drg, ambulant:true,
       partner:partnerErfuellt(obCodes,obKeys),
-      alter:alter==="kind"?"u18":(alter==="erw"?"ab18":null),
-      alterJahre:(parseInt(alter,10)||40), beidseits:side==="bds",
+      alter:null,
+      alterJahre:alterJahreWert(unter16), beidseits:side==="bds",
       hd:(icdCodes.filter(function(c){return c.hd;})[0]||{}).code||null,
       nd:icdCodes.filter(function(c){return !c.hd;}).map(function(c){return c.code;}),
       pccl:0, tagesdifferenz:1, kodesVollstaendig:true}); };
@@ -8227,7 +8277,7 @@ function OPBerichtApp(props){
       empf:obAus.hybrid?"amb":(obAnz.empf==="amb"?"amb":"n2"),
       hinweise:obEff.hinweise||obAnz.hinweise||null,
       auswertung:obAus, sperre:obAus.sperre||null}];
-    return [o,null];},[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,coalU12,alter,luxRinne,luxNaht,hasAny,hasTEP,hasOSG,hasRF,hasMF,hasME,hasUM,hasDF,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,hasVF,hasASnaht,hasRFarthrodese,hasCalcOT,hasLapidusCompanion,hasDMMOover2,gz,zc,dmmo,weil,morton,allOPS,osgOp,rfOp,mfCotton,mfCottonKnochen,mfTmt,tepType,mitAkin,mitSubcap,hoffTill,brostromIB,askOsteo,coalTyp,coalFascie,coalLCOT,nanoSeite,mdoTyp,fdlTransfer,mdoCotton,t2Length,t2Width,arthroNagelBecken,arthroBds,osTibMDO,lage,supramalTyp,supramalFibula,supramalBrostrom,peronealTyp,dwyerSteindler,dwyerElevMT1,dwyerJones,dwyerPeroneal,amicIKO,amicZyste,askVorher,osgArtSchraube,osgArtPlatte,osgArtSpongiosa,meRegion,meImpl,meZusatz,icdCodes,side]);
+    return [o,null];},[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,coalU12,unter16,luxRinne,luxNaht,hasAny,hasTEP,hasOSG,hasRF,hasMF,hasME,hasUM,hasDF,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,hasVF,hasASnaht,hasRFarthrodese,hasCalcOT,hasLapidusCompanion,hasDMMOover2,gz,zc,dmmo,weil,morton,allOPS,osgOp,rfOp,mfCotton,mfCottonKnochen,mfTmt,tepType,mitAkin,mitSubcap,hoffTill,brostromIB,askOsteo,coalTyp,coalFascie,coalLCOT,nanoSeite,mdoTyp,fdlTransfer,mdoCotton,t2Length,t2Width,arthroNagelBecken,arthroBds,osTibMDO,lage,supramalTyp,supramalFibula,supramalBrostrom,peronealTyp,dwyerSteindler,dwyerElevMT1,dwyerJones,dwyerPeroneal,amicIKO,amicZyste,askVorher,osgArtSchraube,osgArtPlatte,osgArtSpongiosa,meRegion,meImpl,meZusatz,icdCodes,side]);
 
   // ICD-Codes als Textblock
   const icdText=useMemo(()=>{
@@ -8364,10 +8414,10 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
 
   // Die Groessen des Pruefkastens gehen als "opt" in ucZweigFuer (Modulebene);
   // die Rechnung selbst steht dort, weil der Brief sie ebenfalls nutzt.
-  const ucFallOpt=useMemo(()=>({alter:alter, beidseits:side==="bds", pccl:ucHdrg.pccl,
+  const ucFallOpt=useMemo(()=>({alter:alterJahreWert(unter16), beidseits:side==="bds", pccl:ucHdrg.pccl,
     vwd:ucHdrg.vwd, schnitt:(ucHdrg.schnitt===true||ucCtToggle)?true:ucHdrg.schnitt,
     spongiosa:(ucHdrg.spongiosa===true||ucSpongiosaToggle)?true:ucHdrg.spongiosa,
-    extraCodes:ucToggleOps}),[alter,side,ucHdrg,ucSpongiosaToggle,ucCtToggle,ucToggleOps]);
+    extraCodes:ucToggleOps}),[unter16,side,ucHdrg,ucSpongiosaToggle,ucCtToggle,ucToggleOps]);
   const ucZweig=useMemo(()=>ucZweigFuer(ucOp,olekOSE,ucFallOpt),[ucOp,olekOSE,ucFallOpt]);
 
   // Abgeleitet: H-DRG-Ausschluss. 2027 entscheidet die Regelauswertung; die
@@ -8380,17 +8430,16 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       if(ucZweig&&!ucZweig.hybrid) return {grund:grundSatz(ucZweig.grund)};
       return null;
     }
-    if(alter==="kind")return {grund:"Alter <18 Jahre"};
     if(side==="bds")return {grund:"Beidseitiger Eingriff (Definitionshandbuch, Beidseits-Bedingung der jeweiligen Hybrid-DRG)"};
     const labels={pccl:"PCCL ≥ 3 (äußerst schwere Komorbidität)",vwd:"Geplante VWD ≥ 3 Tage",pflege:"Pflegegrad 4–5",fallzs:"Fallzusammenlegung",behind:"Mensch mit Behinderung",ze:"Unbewertetes Zusatzentgelt"};
     for(const k in ucHdrg){if(ucHdrg[k]===true)return {grund:labels[k]||k};}
     return null;
-  },[alter,side,ucHdrg,ucZweig]);
+  },[side,ucHdrg,ucZweig]);
 
   const ucErloesData=useMemo(()=>ucErloesFuer(ucOp,olekOSE,
-    {alter:alter, beidseits:side==="bds", zweig:ucZweig, ausschluss:ucHdrgAusgeschlossen,
+    {alter:alterJahreWert(unter16), beidseits:side==="bds", zweig:ucZweig, ausschluss:ucHdrgAusgeschlossen,
      extraCodes:ucToggleOps}),
-    [ucOp,olekOSE,alter,side,ucHdrgAusgeschlossen,ucZweig,ucToggleOps]);
+    [ucOp,olekOSE,unter16,side,ucHdrgAusgeschlossen,ucZweig,ucToggleOps]);
 
   // UC-Bericht als Volltext für die Kopie. Aufbau nach Auftrag UC-C:
   // Indikation, "Verlauf:" mit Lagerung der Region, OP-Text mit den Absaetzen
@@ -8956,7 +9005,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   // Gesamt-Reset: alle Zustaende der Komponente auf ihren Anfangswert,
   // ausgenommen Toast und die Sektionsklappen (sec/ucSec).
   function resetAll(){
-    setGender(""); setAlter("40"); setSide("");
+    setGender(""); setUnter16(false); setSide("");
     setSektion("fuss"); setPraeType("standard"); setRisk(false);
     setRiskTxt(""); setFprae(""); setBs(true);
     setSs(true); setAna("narkose"); setDfOp(false);
@@ -9026,9 +9075,6 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
         <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
           <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>GESCHLECHT</div><div style={row}><div style={gb(gender==="m")} onClick={()=>setGender("m")}>♂ M</div><div style={gb(gender==="w")} onClick={()=>setGender("w")}>♀ W</div></div></div>
           <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>OP-SEITE</div><div style={row}><div style={gb(side==="links")} onClick={()=>setSide("links")}>← L</div><div style={gb(side==="rechts")} onClick={()=>setSide("rechts")}>R →</div><div style={gb(side==="bds")} onClick={()=>setSide("bds")}>Bds.</div></div></div>
-          {/* Nachtrag C.7: dasselbe Feld wie im Sprechstundenbrief; das
-              Layout des OP-Kopfs bleibt. */}
-          <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>ALTER (JAHRE)</div><input type="number" min="0" max="120" value={alter} onChange={e=>setAlter(e.target.value)} style={KOPF_FELD_ALTER}/></div>
         </div>
       </div>
 
@@ -9441,7 +9487,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       </OBSec>
 
       <OBSec title="Metallentfernung" open={sec.me} onToggle={()=>togSec("me")} active={!!meRegion} onReset={()=>{setMeRegion("");setMeImpl("");setMeZusatz("");setMeOp([]);}}>
-        <MEPicker region={meRegion} setRegion={setMeRegion} impl={meImpl} setImpl={setMeImpl} zusatz={meZusatz} setZusatz={setMeZusatz} seite={side} alter={alter}/>
+        <MEPicker region={meRegion} setRegion={setMeRegion} impl={meImpl} setImpl={setMeImpl} zusatz={meZusatz} setZusatz={setMeZusatz} seite={side} unter16={unter16} setUnter16={setUnter16}/>
         {meRegion&&meImpl&&meZusatz&&meZusatz!=="none"&&<div style={{marginTop:8,padding:"8px 10px",border:"2px solid #E65100",borderRadius:6,background:"rgba(230,81,0,.06)"}}>
           <div style={{fontSize:10,fontWeight:700,color:"#E65100",marginBottom:3}}>⚠ Zusatzeingriff im OP-Bericht zwingend dokumentieren</div>
           <div style={{fontSize:10,color:"#2D3748",lineHeight:1.5}}>
@@ -9482,6 +9528,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       </div>}
       {erloesData&&<div data-tour="ob-erloes" style={card}><div style={{fontSize:13,fontWeight:700,color:"#2D3748",marginBottom:10}}>Fallsteuerung – {erloesData.label}</div>
         <div style={{fontSize:10,color:"#718096",marginTop:-6,marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}</div>
+        <Unter16Schalter kette={(erloesData.auswertung||{}).kette} an={unter16} setAn={setUnter16}/>
         <UmbauHinweis style={{marginTop:-4}}/>
         <MerkblattZeilen codes={erloesData.ops} keys={erloesData.eintraege} style={{marginTop:-4}}/>
 
@@ -9677,13 +9724,14 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             const stateIcon=function(v){if(v===true)return {icon:"✓",color:"#C62828",bg:"rgba(198,40,40,.08)",border:"#C62828"};if(v===false)return {icon:"✗",color:"#2E7D32",bg:"rgba(46,125,50,.06)",border:"#2E7D32"};return {icon:"○",color:"#A0AEC0",bg:"rgba(160,160,160,.04)",border:"rgba(0,0,0,.12)"};};
             const anyTrue=Object.values(ucHdrg).some(function(v){return v===true;});
             // 2027: Alter ist kein Ausschluss mehr; was ausschliesst, sagt die
-            // Regelauswertung (ucHdrgAusgeschlossen).
-            const alterKind=!HDRG_ZWEIGE&&alter==="kind";
+            // Regelauswertung (ucHdrgAusgeschlossen). Auftrag Alter: Die
+            // Altersabfrage des Formats 2026 ist entfallen — sie hing am
+            // Zahlenfeld und war seit dessen Einfuehrung nicht mehr erreichbar.
             const bdsUC=side==="bds";
-            const ausgeschlossen=HDRG_ZWEIGE?!!ucHdrgAusgeschlossen:(alterKind||bdsUC||anyTrue);
+            const ausgeschlossen=HDRG_ZWEIGE?!!ucHdrgAusgeschlossen:(bdsUC||anyTrue);
             const summaryText=ausgeschlossen
               ?"("+(HDRG_ZWEIGE?((ucHdrgAusgeschlossen||{}).grund||"Ausschluss")
-                  :(alterKind?"Alter <18":bdsUC?"Beidseitiger Eingriff (Definitionshandbuch, Beidseits-Bedingung der jeweiligen Hybrid-DRG)":"Ausschlusskriterium trifft zu"))+")"
+                  :(bdsUC?"Beidseitiger Eingriff (Definitionshandbuch, Beidseits-Bedingung der jeweiligen Hybrid-DRG)":"Ausschlusskriterium trifft zu"))+")"
               :(Object.keys(ucHdrg).length===0?"keine Ausschlüsse angegeben → Annahme: H-DRG möglich":"geprüft: keine Ausschlüsse → H-DRG möglich");
             return <details style={{marginTop:6,marginBottom:6,border:ausgeschlossen?"2px solid #C62828":"1px solid rgba(0,0,0,.12)",borderRadius:8,background:ausgeschlossen?"rgba(198,40,40,.03)":"rgba(0,107,111,.02)"}}>
               <summary style={{padding:"8px 12px",cursor:"pointer",fontSize:11,fontWeight:700,color:ausgeschlossen?"#C62828":"#006B6F",userSelect:"none"}}>
@@ -9698,14 +9746,6 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
                   <div onClick={alleVerneinen} style={{padding:"5px 10px",borderRadius:5,background:"rgba(46,125,50,.1)",border:"1px solid #2E7D32",color:"#2E7D32",fontSize:10,fontWeight:600,cursor:"pointer"}}>✗ Alle geprüft – keine Ausschlüsse</div>
                   <div onClick={reset} style={{padding:"5px 10px",borderRadius:5,background:"rgba(160,160,160,.1)",border:"1px solid rgba(0,0,0,.15)",color:"#718096",fontSize:10,fontWeight:500,cursor:"pointer"}}>Reset</div>
                 </div>
-                {/* Alter-Zeile nur noch im Format 2026 (2027: kein Ausschluss) */}
-                {!HDRG_ZWEIGE&&<div style={{display:"flex",alignItems:"center",gap:8,padding:"6px 8px",marginBottom:3,borderRadius:5,border:alterKind?"2px solid #C62828":(alter==="erw"?"1px solid #2E7D32":"1px dashed rgba(0,0,0,.15)"),background:alterKind?"rgba(198,40,40,.08)":(alter==="erw"?"rgba(46,125,50,.04)":"rgba(160,160,160,.03)")}}>
-                  <div style={{fontSize:13,fontWeight:700,color:alterKind?"#C62828":(alter==="erw"?"#2E7D32":"#A0AEC0"),minWidth:18,textAlign:"center"}}>{alterKind?"✓":(alter==="erw"?"✗":"○")}</div>
-                  <div style={{flex:1}}>
-                    <div style={{fontSize:11,fontWeight:600,color:"#2D3748"}}>Alter &lt; 18 Jahre</div>
-                    <div style={{fontSize:10,color:"#718096"}}>Bestimmt durch das Alters-Feld oben · {alterKind?"<18 → Ausschluss":(alter==="erw"?"≥18 → kein Ausschluss":"nicht angegeben")}</div>
-                  </div>
-                </div>}
                 {/* Die 6 weiteren Ausschlusskriterien */}
                 {KRIT.map(function(c){
                   // UC-C: Ist der Spongiosa-Toggle aktiv, steht der Kode im
@@ -9747,7 +9787,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
                 {ausgeschlossen&&<div style={{marginTop:10,padding:"8px 12px",borderRadius:6,background:"rgba(198,40,40,.08)",border:"2px solid #C62828"}}>
                   <div style={{fontSize:11,fontWeight:700,color:"#C62828",marginBottom:3}}>⛔ Hybrid-DRG ausgeschlossen</div>
                   <div style={{fontSize:10,color:"#2D3748",lineHeight:1.5}}>
-                    Ausschlusskriterium zutreffend: <b>{HDRG_ZWEIGE?((ucHdrgAusgeschlossen||{}).grund||"Ausschluss"):(alterKind?"Alter <18 Jahre":"mindestens ein Kriterium mit ✓ markiert")}</b>. Ambulant nur EBM möglich · stationär ab 2 Nächten volle DRG.
+                    Ausschlusskriterium zutreffend: <b>{HDRG_ZWEIGE?((ucHdrgAusgeschlossen||{}).grund||"Ausschluss"):"mindestens ein Kriterium mit ✓ markiert"}</b>. Ambulant nur EBM möglich · stationär ab 2 Nächten volle DRG.
                   </div>
                 </div>}
               </div>
@@ -9945,7 +9985,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
             </div>
           </OBSec>
           <OBSec title="Metallentfernung" open={ucSec.me} onToggle={()=>setUcSec(p=>({...p,me:!p.me}))} active={!!ucMeRegion} onReset={()=>{setUcMeRegion("");setUcMeImpl("");setUcMeZusatz("");setUcMe(false);}}>
-            <MEPicker region={ucMeRegion} setRegion={(r)=>{setUcMeRegion(r);setUcMe(!!r);if(r){setUcOp("");setUcFx("");setUcForm("");setUcOse("");}}} impl={ucMeImpl} setImpl={setUcMeImpl} zusatz={ucMeZusatz} setZusatz={setUcMeZusatz} seite={side} alter={alter}/>
+            <MEPicker region={ucMeRegion} setRegion={(r)=>{setUcMeRegion(r);setUcMe(!!r);if(r){setUcOp("");setUcFx("");setUcForm("");setUcOse("");}}} impl={ucMeImpl} setImpl={setUcMeImpl} zusatz={ucMeZusatz} setZusatz={setUcMeZusatz} seite={side} unter16={unter16} setUnter16={setUnter16}/>
             {ucMeRegion&&ucMeImpl&&ucMeZusatz&&ucMeZusatz!=="none"&&<div style={{marginTop:8,padding:"8px 10px",border:"2px solid #E65100",borderRadius:6,background:"rgba(230,81,0,.06)"}}>
               <div style={{fontSize:10,fontWeight:700,color:"#E65100",marginBottom:3}}>⚠ Zusatzeingriff im OP-Bericht zwingend dokumentieren</div>
               <div style={{fontSize:10,color:"#2D3748",lineHeight:1.5}}>
@@ -10005,6 +10045,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       </div>}
       {ucErloesData&&<div style={card}><div style={{fontSize:13,fontWeight:700,color:"#2D3748",marginBottom:10}}>Fallsteuerung – {ucErloesData.label}</div>
         <div style={{fontSize:10,color:"#718096",marginTop:-6,marginBottom:8}}>Abrechnungsjahr {(window._ERLOES_META||{}).jahr||"ausstehend"}{ucErloesData.kette?" · Kette "+ucErloesData.kette:""}</div>
+        <Unter16Schalter kette={ucErloesData.kette} an={unter16} setAn={setUnter16}/>
         <UmbauHinweis style={{marginTop:-4}}/>
         <MerkblattZeilen codes={ucErloesData.ops} keys={[ucOp]} style={{marginTop:-4}}/>
         {/* UC-C Punkt 6: Materialsatz des Eintrags (plus Toggles) aus
