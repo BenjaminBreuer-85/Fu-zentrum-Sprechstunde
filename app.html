@@ -2087,7 +2087,7 @@ function GoaeAbschnitt(props){
       return <div key={i} style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 3 }}>
         <input value={a.art} placeholder="Art" onChange={function(e){ var n = auslagen.slice(); n[i] = Object.assign({}, n[i], { art: e.target.value }); setAuslagen(n); }}
           style={Object.assign({}, feld, { flex: "1 1 80px", minWidth: 0 })} />
-        <input value={a.betrag} placeholder="Betrag (€)" type="number" step="0.01" min="0"
+        <input value={a.betrag} placeholder="Betrag" type="number" step="0.01" min="0"
           onChange={function(e){ var n = auslagen.slice(); n[i] = Object.assign({}, n[i], { betrag: e.target.value }); setAuslagen(n); }}
           style={Object.assign({}, feld, { flex: "0 0 86px", width: 86 })} />
         <div style={chip(false)} onClick={function(){ setAuslagen(auslagen.filter(function(x, j){ return j !== i; })); }}>✕</div>
