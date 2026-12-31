@@ -1,0 +1,1219 @@
+{
+ "_kommentar": "Testfälle GOÄ-Rechner. Erwartet = Ergebnis der Referenz goae_rechner.js mit data/goae.json; Zeilen und Summen unabhängig in Python nachgerechnet (faelle.py).",
+ "faelle": [
+  {
+   "name": "Erstkontakt, nur Beratung ab 10 Minuten und volle Untersuchung",
+   "eingabe": {
+    "beratung": "ab10",
+    "ersterTermin": true,
+    "untersuchung": "voll"
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "3",
+      1,
+      2.3,
+      20.11
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ]
+    ],
+    "summeGebuehren": 41.56,
+    "summeAuslagen": 0,
+    "gesamt": 41.56,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Erstkontakt mit Brief: Nr. 3 weicht Nr. 1",
+   "eingabe": {
+    "beratung": "ab10",
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "brief": true
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ]
+    ],
+    "summeGebuehren": 49.6,
+    "summeAuslagen": 0,
+    "gesamt": 49.6,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
+    ]
+   }
+  },
+  {
+   "name": "Erstkontakt mit Sonographie zweier Strukturen und Scores",
+   "eingabe": {
+    "beratung": "ab10",
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "brief": true,
+    "scores": true,
+    "sono": [
+     "Achillessehne rechts",
+     "Plantarfaszie rechts"
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "857",
+      1,
+      1.8,
+      12.17
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 99.3,
+    "summeAuslagen": 0,
+    "gesamt": 99.3,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75, 857, 410, 420; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
+    ]
+   }
+  },
+  {
+   "name": "Sonographie mit sechs Strukturen",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sono": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e",
+     "f"
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      3,
+      2.3,
+      32.16
+     ]
+    ],
+    "summeGebuehren": 80.41,
+    "summeAuslagen": 0,
+    "gesamt": 80.41,
+    "hinweise": [
+     "Sonographie: mehr als 4 Strukturen. Berechnet sind 410 und 3 mal 420; der Mehraufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
+    ]
+   }
+  },
+  {
+   "name": "Folgetermin mit Injektion: Nr. 1 und 5 entfallen",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": false,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "OSG rechts",
+      "anzahl": 1
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "255",
+      1,
+      2.3,
+      12.74
+     ]
+    ],
+    "summeGebuehren": 12.74,
+    "summeAuslagen": 0,
+    "gesamt": 12.74,
+    "hinweise": [
+     "Nr. 1 und 5 entfallen: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin."
+    ]
+   }
+  },
+  {
+   "name": "Folgetermin mit Injektion und voller Untersuchung: Nr. 7 bleibt",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": false,
+    "untersuchung": "voll",
+    "massnahmen": [
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "OSG rechts",
+      "anzahl": 1
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "255",
+      1,
+      2.3,
+      12.74
+     ]
+    ],
+    "summeGebuehren": 34.19,
+    "summeAuslagen": 0,
+    "gesamt": 34.19,
+    "hinweise": [
+     "Nr. 1 entfällt: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin."
+    ]
+   }
+  },
+  {
+   "name": "Folgetermin ohne Sonderleistung: Nr. 1 und 5 bleiben",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": false,
+    "untersuchung": "symptom"
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 21.44,
+    "summeAuslagen": 0,
+    "gesamt": 21.44,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Nr. 34 bestätigt",
+   "eingabe": {
+    "beratung": "ab20",
+    "nr34Bestaetigt": true,
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "brief": true
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "34",
+      1,
+      2.3,
+      40.22
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ]
+    ],
+    "summeGebuehren": 79.1,
+    "summeAuslagen": 0,
+    "gesamt": 79.1,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Ab 20 Minuten ohne Bestätigung: Nr. 3",
+   "eingabe": {
+    "beratung": "ab20",
+    "ersterTermin": true,
+    "untersuchung": "voll"
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "3",
+      1,
+      2.3,
+      20.11
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ]
+    ],
+    "summeGebuehren": 41.56,
+    "summeAuslagen": 0,
+    "gesamt": 41.56,
+    "hinweise": [
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ]
+   }
+  },
+  {
+   "name": "Zwei Gelenkinjektionen und Hyaluronsäure mit Auslage",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "OSG beidseits",
+      "anzahl": 2
+     },
+     {
+      "id": "hyaluron",
+      "variante": "std"
+     }
+    ],
+    "auslagen": [
+     {
+      "art": "Hyaluronsäure 2 Fertigspritzen",
+      "betrag": 89.9
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "255",
+      2,
+      2.3,
+      25.48
+     ]
+    ],
+    "summeGebuehren": 46.92,
+    "summeAuslagen": 89.9,
+    "gesamt": 136.82,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Punktion und Injektion am selben Gelenk",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "punktion",
+      "variante": "gelenk",
+      "ort": "OSG rechts"
+     },
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "osg rechts",
+      "anzahl": 1
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "300",
+      1,
+      2.3,
+      16.09
+     ]
+    ],
+    "summeGebuehren": 37.53,
+    "summeAuslagen": 0,
+    "gesamt": 37.53,
+    "hinweise": [
+     "Injektion ins Gelenk oder an den Nerv (osg rechts) entfällt: Die Punktion am selben Ort schließt die Injektion ein."
+    ]
+   }
+  },
+  {
+   "name": "PRP mit 3,5fachem Satz und Begründung",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "prp",
+      "variante": "std"
+     },
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "OSG rechts",
+      "anzahl": 1
+     }
+    ],
+    "faktoren": {
+     "284": 3.5
+    },
+    "begruendungen": {
+     "284": "Aufbereitung des Eigenbluts mit Zentrifugation"
+    },
+    "auslagen": [
+     {
+      "art": "ACP-Doppelspritze",
+      "betrag": 65.0
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "284",
+      1,
+      3.5,
+      18.36
+     ],
+     [
+      "255",
+      1,
+      2.3,
+      12.74
+     ]
+    ],
+    "summeGebuehren": 52.54,
+    "summeAuslagen": 65,
+    "gesamt": 117.54,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Faktor über dem Schwellenwert ohne Begründung, über dem Höchstsatz",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": true,
+    "scores": true,
+    "faktoren": {
+     "1": 3.5,
+     "857": 3.0
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      3.5,
+      16.32
+     ],
+     [
+      "857",
+      1,
+      2.5,
+      16.9
+     ]
+    ],
+    "summeGebuehren": 33.22,
+    "summeAuslagen": 0,
+    "gesamt": 33.22,
+    "hinweise": [
+     "Nr. 857: Faktor auf den Höchstsatz 2,5 begrenzt.",
+     "Nr. 1: Faktor über dem Schwellenwert, Begründung fehlt.",
+     "Nr. 857: Faktor über dem Schwellenwert, Begründung fehlt."
+    ]
+   }
+  },
+  {
+   "name": "Stoßwelle radial und Pedobarografie, Folgetermin",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": false,
+    "massnahmen": [
+     {
+      "id": "eswt",
+      "variante": "radial"
+     },
+     {
+      "id": "pedobaro",
+      "variante": "std"
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "302A",
+      1,
+      2.3,
+      33.52
+     ],
+     [
+      "652A",
+      1,
+      2.3,
+      59.66
+     ]
+    ],
+    "summeGebuehren": 93.18,
+    "summeAuslagen": 0,
+    "gesamt": 93.18,
+    "hinweise": [
+     "Nr. 1 entfällt: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin."
+    ]
+   }
+  },
+  {
+   "name": "Stoßwelle fokussiert",
+   "eingabe": {
+    "beratung": "keine",
+    "ersterTermin": false,
+    "massnahmen": [
+     {
+      "id": "eswt",
+      "variante": "fokussiert"
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1800A",
+      1,
+      2.3,
+      198.41
+     ]
+    ],
+    "summeGebuehren": 198.41,
+    "summeAuslagen": 0,
+    "gesamt": 198.41,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Verband nach Injektion: Hinweis",
+   "eingabe": {
+    "beratung": "keine",
+    "ersterTermin": false,
+    "massnahmen": [
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "MTP I rechts",
+      "anzahl": 1
+     },
+     {
+      "id": "verband",
+      "variante": "einfach"
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "255",
+      1,
+      2.3,
+      12.74
+     ],
+     [
+      "200",
+      1,
+      2.3,
+      6.03
+     ]
+    ],
+    "summeGebuehren": 18.77,
+    "summeAuslagen": 0,
+    "gesamt": 18.77,
+    "hinweise": [
+     "Ein Wundverband nach Injektion oder Punktion ist Bestandteil der Leistung. Nr. 200 und 204 nur für einen eigenständigen Verband."
+    ]
+   }
+  },
+  {
+   "name": "Infiltration mehrere Regionen und Lokalanästhesie: Hinweis",
+   "eingabe": {
+    "beratung": "keine",
+    "ersterTermin": false,
+    "massnahmen": [
+     {
+      "id": "infiltration",
+      "variante": "mehrere",
+      "ort": "Ferse beidseits"
+     },
+     {
+      "id": "la",
+      "variante": "klein"
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "268",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "490",
+      1,
+      2.3,
+      8.18
+     ]
+    ],
+    "summeGebuehren": 25.61,
+    "summeAuslagen": 0,
+    "gesamt": 25.61,
+    "hinweise": [
+     "Lokalanästhesie (490, 491) nicht zusätzlich zur Infiltration (267, 268) derselben Stelle."
+    ]
+   }
+  },
+  {
+   "name": "Kinesiotape mit Auslage, Gehgips",
+   "eingabe": {
+    "beratung": "keine",
+    "ersterTermin": false,
+    "massnahmen": [
+     {
+      "id": "kinesio",
+      "variante": "ohne"
+     },
+     {
+      "id": "gips",
+      "variante": "gehgips"
+     }
+    ],
+    "auslagen": [
+     {
+      "art": "Tape 1 m",
+      "betrag": 3.2
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "201A",
+      1,
+      2.3,
+      8.71
+     ],
+     [
+      "231",
+      1,
+      2.3,
+      48.26
+     ]
+    ],
+    "summeGebuehren": 56.97,
+    "summeAuslagen": 3.2,
+    "gesamt": 60.17,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Drahtzug: ohne Nummer",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": false,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "drahtzug",
+      "variante": "std"
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 21.44,
+    "summeAuslagen": 0,
+    "gesamt": 21.44,
+    "hinweise": [
+     "Drahtzug nach Kleinzehenkorrektur: Nummer offen, kein Betrag berechnet."
+    ]
+   }
+  },
+  {
+   "name": "Hyaluronsäure ohne Injektion und ohne Auslage: zwei Hinweise",
+   "eingabe": {
+    "beratung": "keine",
+    "ersterTermin": false,
+    "massnahmen": [
+     {
+      "id": "hyaluron",
+      "variante": "std"
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [],
+    "summeGebuehren": 0,
+    "summeAuslagen": 0,
+    "gesamt": 0,
+    "hinweise": [
+     "Die Injektion ins Gelenk fehlt in der Auswahl.",
+     "Hyaluronsäure: Auslagen (Art und Betrag) fehlen."
+    ]
+   }
+  },
+  {
+   "name": "Akupunktur und Chirotherapie Extremität",
+   "eingabe": {
+    "beratung": "keine",
+    "ersterTermin": false,
+    "massnahmen": [
+     {
+      "id": "akupunktur",
+      "variante": "lang"
+     },
+     {
+      "id": "chiro",
+      "variante": "ext"
+     }
+    ]
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "269a",
+      1,
+      2.3,
+      46.92
+     ],
+     [
+      "3306A",
+      1,
+      2.3,
+      19.84
+     ]
+    ],
+    "summeGebuehren": 66.76,
+    "summeAuslagen": 0,
+    "gesamt": 66.76,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Zweitmeinung: über 20 Minuten, orthopädische und neurologische Untersuchung, drei Strukturen mit Duplex, Brief",
+   "eingabe": {
+    "beratung": "ab20",
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "neuro": true,
+    "brief": true,
+    "sono": [
+     "Achillessehne rechts",
+     "Oberes Sprunggelenk rechts",
+     "Plantarfaszie rechts"
+    ],
+    "duplex": true
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "800",
+      1,
+      2.3,
+      26.14
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 147.3,
+    "summeAuslagen": 0,
+    "gesamt": 147.3,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75, 410, 420, 401; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ]
+   }
+  },
+  {
+   "name": "Zweitmeinung wie oben, Nr. 34 bestätigt",
+   "eingabe": {
+    "beratung": "ab20",
+    "nr34Bestaetigt": true,
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "neuro": true,
+    "brief": true,
+    "sono": [
+     "Achillessehne rechts",
+     "Oberes Sprunggelenk rechts",
+     "Plantarfaszie rechts"
+    ],
+    "duplex": true
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "34",
+      1,
+      2.3,
+      40.22
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "800",
+      1,
+      2.3,
+      26.14
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 176.8,
+    "summeAuslagen": 0,
+    "gesamt": 176.8,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Zweitmeinung wie oben, Nr. 1 zum Höchstsatz mit Begründung",
+   "eingabe": {
+    "beratung": "ab20",
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "neuro": true,
+    "brief": true,
+    "sono": [
+     "Achillessehne rechts",
+     "Oberes Sprunggelenk rechts",
+     "Plantarfaszie rechts"
+    ],
+    "duplex": true,
+    "faktoren": {
+     "1": 3.5
+    },
+    "begruendungen": {
+     "1": "Beratung über 30 Minuten mit Auswertung umfangreicher Fremdbefunde (MRT, Röntgen)"
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      3.5,
+      16.32
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "800",
+      1,
+      2.3,
+      26.14
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 152.9,
+    "summeAuslagen": 0,
+    "gesamt": 152.9,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75, 410, 420, 401; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ]
+   }
+  },
+  {
+   "name": "Zweitmeinung vollständig: wie oben mit Score",
+   "eingabe": {
+    "beratung": "ab20",
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "neuro": true,
+    "brief": true,
+    "scores": true,
+    "sono": [
+     "Achillessehne rechts",
+     "Oberes Sprunggelenk rechts",
+     "Plantarfaszie rechts"
+    ],
+    "duplex": true
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "800",
+      1,
+      2.3,
+      26.14
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "857",
+      1,
+      1.8,
+      12.17
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 159.47,
+    "summeAuslagen": 0,
+    "gesamt": 159.47,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75, 857, 410, 420, 401; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ]
+   }
+  },
+  {
+   "name": "Zweitmeinung vollständig, Nr. 34 bestätigt",
+   "eingabe": {
+    "beratung": "ab20",
+    "nr34Bestaetigt": true,
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "neuro": true,
+    "brief": true,
+    "scores": true,
+    "sono": [
+     "Achillessehne rechts",
+     "Oberes Sprunggelenk rechts",
+     "Plantarfaszie rechts"
+    ],
+    "duplex": true
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "34",
+      1,
+      2.3,
+      40.22
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "800",
+      1,
+      2.3,
+      26.14
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "857",
+      1,
+      1.8,
+      12.17
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 188.97,
+    "summeAuslagen": 0,
+    "gesamt": 188.97,
+    "hinweise": []
+   }
+  },
+  {
+   "name": "Duplex ohne Ultraschall: Hinweis, Faktor des Zuschlags begrenzt",
+   "eingabe": {
+    "beratung": "keine",
+    "duplex": true
+   },
+   "erwartet": {
+    "zeilen": [],
+    "summeGebuehren": 0,
+    "summeAuslagen": 0,
+    "gesamt": 0,
+    "hinweise": [
+     "Der Duplex-Zuschlag ist nur zusammen mit einer Ultraschalluntersuchung berechenbar."
+    ]
+   }
+  },
+  {
+   "name": "Leerer Fall",
+   "eingabe": {},
+   "erwartet": {
+    "zeilen": [],
+    "summeGebuehren": 0,
+    "summeAuslagen": 0,
+    "gesamt": 0,
+    "hinweise": []
+   }
+  }
+ ]
+}

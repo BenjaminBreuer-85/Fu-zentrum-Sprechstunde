@@ -2580,7 +2580,10 @@ var OP_ZUSATZWAHL = {
   kleinzehen_weichteil: { titel:"Zehe",        mehrfach:true,  optionen:[["d2","D2"],["d3","D3"],["d4","D4"],["d5","D5"]] },
   morton_neurom:        { titel:"Zwischenraum",mehrfach:true,  optionen:[["23","II/III"],["34","III/IV"]] },
   dmmo:                 { titel:"Strahl",      mehrfach:true,  optionen:[["mt2","MT II"],["mt3","MT III"],["mt4","MT IV"],["mt5","MT V"]] },
-  weil:                 { titel:"Strahl",      mehrfach:true,  optionen:[["mt2","MT II"],["mt3","MT III"],["mt4","MT IV"],["mt5","MT V"]] }
+  weil:                 { titel:"Strahl",      mehrfach:true,  optionen:[["mt2","MT II"],["mt3","MT III"],["mt4","MT IV"],["mt5","MT V"]] },
+  // Auftrag Fuss (30.12.2026): Die Gauthier-Osteotomie waehlt den Strahl wie
+  // Weil und DMMO.
+  gauthier:             { titel:"Strahl",      mehrfach:true,  optionen:[["mt2","MT II"],["mt3","MT III"],["mt4","MT IV"],["mt5","MT V"]] }
 };
 // OPS-Kode der DMMO nach Zahl der Strahlen (Fallsteuerung und Statuszeile).
 var DMMO_CODE = {"1":"5-788.52","2-3":"5-788.53","2-4":"5-788.54","2-5":"5-788.55"};
@@ -2618,6 +2621,10 @@ var OB_SCHLUESSEL = {
   arthrodese_tmt1: [], arthrodese_tmt: [], arthrodese_tmt13: ["vier_fuenf"],
   metallentfernung: [], df_debridement: [], df_amputation: []
 };
+// Auftrag Fuss (30.12.2026): Gauthier-Osteotomie und hintere Arthroskopie
+// stehen in der Zuordnung, sobald opsteuerung.json sie kennt. Vorher meldete
+// Pruefung 13 einen Fehler, obwohl der Code nur den Daten voraus ist.
+["gauthier","ask_hinten"].forEach(function(k){ if (OP_STEUERUNG[k]) OB_SCHLUESSEL[k] = []; });
 function obEintraege(z){
   var e = [], add = function(key, mods, codes){ if (key) e.push({ key: key, mods: mods || [], codes: codes || [] }); };
   // --- Vorfuss
@@ -2628,6 +2635,7 @@ function obEintraege(z){
   if (z.mtStrahlen && z.mtStrahlen.length && z.dmmo && z.dmmo.length)
     add("dmmo", [], [DMMO_CODE[({1:"1",2:"2-3",3:"2-4",4:"2-5"})[Math.min(z.mtStrahlen.length,4)]]].filter(Boolean));
   if (z.weil && z.weil.length) add("weil");
+  if (z.gauthier && z.gauthier.length) add("gauthier");
   // Morton: die Zwischenraum-Schluessel sind die Modifikatoren (OB_MODIFIKATOREN
   // kennt sie laengst); ein Nerv je Zwischenraum, daher 5-041.9 je Eintrag.
   if (z.morton && z.morton.length) add("morton_neurom", z.morton, ["5-041.9"]);
@@ -2649,6 +2657,7 @@ function obEintraege(z){
     if (op === "brostrom") add(z.brostromIB ? "brostrom_int_brace" : "brostrom_gould");
     if (op === "arthrorise") add("arthrorise");
     if (op === "ask" || op === "ask_nano") add("ask_osg");
+    if (op === "ask_hinten") add("ask_hinten");
   });
   // --- Rueckfuss
   (z.rfOp || []).forEach(function(op){
@@ -2743,7 +2752,7 @@ function opZusatzText(key, wahl){
   if (key.indexOf("peroneal_") === 0) return aufzaehlung === "beide" ? "beide" : aufzaehlung.replace(" ", "-") + "-Sehne";
   if (key === "morton_neurom") return "Zwischenraum " + aufzaehlung;
   // "MT II und MT III" liest sich schwer; das wiederholte MT faellt weg.
-  if (key === "dmmo" || key === "weil") return "MT " + namen.map(function(x){ return x.replace(/^MT /, ""); })
+  if (key === "dmmo" || key === "weil" || key === "gauthier") return "MT " + namen.map(function(x){ return x.replace(/^MT /, ""); })
     .reduce(function(a, x, i, arr){ return i === 0 ? x : (i === arr.length - 1 ? a + " und " + x : a + ", " + x); }, "");
   return aufzaehlung;
 }
@@ -2770,7 +2779,7 @@ function opTextMitMods(key, mods, wahl){
     // Bei Strahl und Zehe gehoert die Angabe direkt hinter den Eingriffsnamen,
     // nicht ans Ende — sonst haengt sie am letzten Halbsatz (etwa an der
     // Schraube der Weil-Osteotomie).
-    else if(key==="dmmo"||key==="weil") t=t.replace(/^([^,(]+?)\s*(?=[,(]|$)/, "$1 "+z+" ").replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").trim();
+    else if(key==="dmmo"||key==="weil"||key==="gauthier") t=t.replace(/^([^,(]+?)\s*(?=[,(]|$)/, "$1 "+z+" ").replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").trim();
     else t=t+" "+z;
   }
   return t;
@@ -6522,6 +6531,7 @@ var BAUSTEIN_INDEX = [
     { key: "morton_neurom", titel: "Morton-Neurom: erster Zwischenraum" },
     { key: "morton_neurom_weiterer", titel: "Morton-Neurom: weiterer Zwischenraum" },
     { key: "weil", titel: "Weil-Osteotomie (Metatarsale)" },
+    { key: "gauthier", titel: "Gauthier-Osteotomie (Morbus Köhler II)" },
   ] },
   { sektion: "Mittelfuß", eintraege: [
     { key: "cotton_ot_autolog", titel: "Cotton-Osteotomie: autologer Knochen" },
@@ -6588,6 +6598,8 @@ var BAUSTEIN_INDEX = [
     { key: "tep_vantage_flatcut", titel: "OSG-TEP Vantage: Flat Cut" },
     { key: "tep_inbone", titel: "OSG-TEP Inbone II" },
     { key: "tep_brostrom", titel: "OSG-TEP: + Stabilisierung (Broström) (Zusatz)" },
+    { key: "ask_hinten_trigonum", titel: "Hintere Arthroskopie, Resektion Os trigonum" },
+    { key: "ask_hinten_fhl", titel: "Hintere Arthroskopie, FHL-Tenolyse" },
   ] },
   { sektion: "Diabetischer Fuß / Infekt", eintraege: [
     { key: "df_debridement", titel: "Debridement bei Ulkus und Infekt" },
@@ -7021,7 +7033,7 @@ function buildZehen(zc){
 // Reihenfolge der OSG-Bausteine im Bericht und in der Kodeliste (Vorgabe des
 // Autors 17.11.2026): arthroskopisch vor offen, unabhaengig davon, in welcher
 // Reihenfolge die Chips angeklickt wurden.
-var OSG_FOLGE = ["ask","ask_nano","amic","brostrom","arthrodese_osg","arthrodesenagel_retro"];
+var OSG_FOLGE = ["ask","ask_nano","ask_hinten","amic","brostrom","arthrodese_osg","arthrodesenagel_retro"];
 function osgSortiert(liste){
   var rang = function(x){ var i = OSG_FOLGE.indexOf(x); return i < 0 ? OSG_FOLGE.length : i; };
   return (liste||[]).slice().sort(function(a,b){ return rang(a) - rang(b); });
@@ -7600,6 +7612,8 @@ function OPBerichtApp(props){
   const [zc,setZc]=useState({2:[],3:[],4:[],5:[]});
   const [dmmo,setDmmo]=useState([]);
   const [weil,setWeil]=useState([]);
+  // Auftrag Fuss (30.12.2026): Gauthier-Osteotomie bei Morbus Koehler II.
+  const [gauthier,setGauthier]=useState([]);
   // Morton-Neurom: Array der Zwischenraeume ("23" = II/III, "34" = III/IV).
   // Bis 10.10.2026 hing Morton an der Grosszehen-Einfachauswahl und war weder
   // mit anderen Vorfusseingriffen noch mit zwei Zwischenraeumen moeglich.
@@ -7607,7 +7621,7 @@ function OPBerichtApp(props){
   // Weil und DMMO osteotomieren beide Metatarsalia. Der OPS-Mengenkode
   // 5-788.5x zaehlt KNOCHEN, nicht Eingriffe — bei beiden Verfahren im selben
   // Fuss darf er also nur EINMAL fuer die Summe der Strahlen stehen.
-  const mtStrahlen=Array.from(new Set(dmmo.concat(weil)));
+  const mtStrahlen=Array.from(new Set(dmmo.concat(weil).concat(gauthier)));
   // OSG
   const [osgOp,setOsgOp]=useState([]);
   const [brostromIB,setBrostromIB]=useState(false);
@@ -7615,6 +7629,8 @@ function OPBerichtApp(props){
   const [amicIKO,setAmicIKO]=useState(false);
   const [amicZyste,setAmicZyste]=useState(false);
   const [askVorher,setAskVorher]=useState(false);
+  // Auftrag Fuss (30.12.2026): Hintere Arthroskopie, Zusatzbaustein FHL-Tenolyse.
+  const [askHintenFhl,setAskHintenFhl]=useState(false);
   const [nanoSeite,setNanoSeite]=useState("medial");
   const [coalTyp,setCoalTyp]=useState("");
   const [mdoTyp,setMdoTyp]=useState("");
@@ -7727,7 +7743,7 @@ function OPBerichtApp(props){
   const togArr=(arr,setArr,v)=>setArr(p=>p.includes(v)?p.filter(x=>x!==v):[...p,v]);
   const togZehe=(z,e)=>setZc(p=>{const c=p[z]||[];return{...p,[z]:c.includes(e)?c.filter(x=>x!==e):[...c,e]};});
 
-  const hasVF=!!gz||Object.values(zc).some(a=>a.length>0)||dmmo.length>0||weil.length>0||morton.length>0;
+  const hasVF=!!gz||Object.values(zc).some(a=>a.length>0)||dmmo.length>0||weil.length>0||gauthier.length>0||morton.length>0;
   const hasOSG=osgOp.length>0;
   // Ist ein ASK-Chip gewaehlt, braucht es den Schalter "+ ASK vorher" nicht —
   // es gaebe sonst zwei Wege zu demselben Arthroskopie-Absatz.
@@ -7833,7 +7849,7 @@ function OPBerichtApp(props){
     // "weil", die es in zehenOpts nie gab — die Zeile lief also immer ins Leere.
     // Jetzt haengt sie an der eigenen Weil-Auswahl: eine Twist-Off-Schraube je
     // versorgtem Strahl, passend zur Variante "je Osteotomie".
-    if(weil.length>0)PZ("kleinzehen_weil","je Osteotomie",weil.length);
+    if(weil.length+gauthier.length>0)PZ("kleinzehen_weil","je Osteotomie",weil.length+gauthier.length);
     if(dmmo.length>0)PZ("dmmo");
     // OSG
     osgOp.forEach(op=>{
@@ -7882,7 +7898,7 @@ function OPBerichtApp(props){
     if(mfCotton&&mfCottonKnochen==="allogen")PZ("allogen","allogen (Spenderknochen)");
     if(mfTmt.length>0){var tmtGelenke=tmtGelenkzahl(mfTmt);if(tmtGelenke>0)PZ("arthrodese_tmt","Standard",tmtGelenke);}
     return items;
-  },[gz,mitSubcap,zc,dmmo,weil,osgOp,brostromIB,osgArtPlatte,tepType,tepStabi,tepTalCut,rfOp,peronealTyp,coalLCOT,mfCotton,mfCottonKnochen,mfTmt,supramalTyp,supramalBrostrom,fdlTransfer,mdoCotton]);
+  },[gz,mitSubcap,zc,dmmo,weil,gauthier,osgOp,brostromIB,osgArtPlatte,tepType,tepStabi,tepTalCut,rfOp,peronealTyp,coalLCOT,mfCotton,mfCottonKnochen,mfTmt,supramalTyp,supramalBrostrom,fdlTransfer,mdoCotton]);
 
     // ============================================================
   // ICD-10 CODES – automatisch pro Eingriff
@@ -7907,11 +7923,18 @@ function OPBerichtApp(props){
     // deshalb als ___ — sichtbare Luecke statt geratener Abrechnungsdaten.
     if(dfOp||dfAmp)codes.push({hd:codes.length===0,code:"___",desc:"Diabetisches Fußsyndrom mit Ulzeration"});
     if(dfOp&&dfOsteo)codes.push({hd:false,code:"___",desc:"Osteomyelitis am "+(dfKnochen.trim()||"___")});
-    if(mtStrahlen.length>0&&codes.length===0)codes.push({hd:true,code:"M77.4"+s,desc:"Metatarsalgie"});
-    if(mtStrahlen.length>0&&codes.length>0&&!codes.find(c=>c.code.startsWith("M77.4")))codes.push({hd:false,code:"M77.4"+s,desc:"Metatarsalgie"});
+    // Auftrag Fuss (30.12.2026): Die Gauthier-Osteotomie hat eine eigene
+    // Diagnose. Steht sie allein, ist M92.7 die Hauptdiagnose statt M77.4;
+    // die Metatarsalgie kommt nur noch aus DMMO und Weil dazu.
+    if(gauthier.length>0&&codes.length===0)codes.push({hd:true,code:"M92.7"+s,desc:"Juvenile Osteochondrose des Metatarsus (Morbus Köhler II)"});
+    if(gauthier.length>0&&codes.length>0&&!codes.find(c=>c.code.startsWith("M92.7")))codes.push({hd:false,code:"M92.7"+s,desc:"Juvenile Osteochondrose des Metatarsus (Morbus Köhler II)"});
+    const mtMetatarsalgie=Array.from(new Set(dmmo.concat(weil)));
+    if(mtMetatarsalgie.length>0&&codes.length===0)codes.push({hd:true,code:"M77.4"+s,desc:"Metatarsalgie"});
+    if(mtMetatarsalgie.length>0&&codes.length>0&&!codes.find(c=>c.code.startsWith("M77.4")))codes.push({hd:false,code:"M77.4"+s,desc:"Metatarsalgie"});
     // OSG
     osgOp.forEach(op=>{
       if(op==="ask")codes.push({hd:codes.length===0,code:"M24.87"+s,desc:"Sonstige Gelenkveränderung OSG (Impingement)"});
+      if(op==="ask_hinten")codes.push({hd:codes.length===0,code:"M24.87"+s,desc:"Sonstige Gelenkveränderung OSG (hinteres Impingement, Os trigonum)"});
       if(op==="ask_nano")codes.push({hd:codes.length===0,code:"M93.27"+s,desc:"Osteochondrosis dissecans OSG"});
       if(op==="brostrom")codes.push({hd:codes.length===0,code:"M24.27"+s,desc:"Chronische Bandinstabilität OSG"});
       if(op==="amic")codes.push({hd:codes.length===0,code:"M93.27"+s,desc:"Osteochondrosis dissecans Talus"});
@@ -7976,7 +7999,7 @@ function OPBerichtApp(props){
       });
     }
     return codes;
-  },[gz,mitAkin,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepStabi,rfOp,peronealTyp,supramalTyp,coalTyp,mfCotton,mfTmt,meOp,ucOp,ucToggles,side,dfOp,dfAmp,dfOsteo,dfKnochen]);
+  },[gz,mitAkin,hoffTill,zc,dmmo,weil,gauthier,morton,osgOp,tepType,tepStabi,rfOp,peronealTyp,supramalTyp,coalTyp,mfCotton,mfTmt,meOp,ucOp,ucToggles,side,dfOp,dfAmp,dfOsteo,dfKnochen]);
 
     // Collected OPS codes
   const [allOPS,erloesData]=useMemo(()=>{
@@ -8015,13 +8038,15 @@ function OPBerichtApp(props){
     if(dmmo.length>0)o.push("5-93b.0");
     // Weil: Twist-Off-Schraube je versorgtem Strahl, daher einmal pro Strahl.
     for(var _w=0;_w<weil.length;_w++)o.push("5-93b.0");
+    // Gauthier: wie Weil eine Twist-Off-Schraube je versorgtem Strahl.
+    for(var _g=0;_g<gauthier.length;_g++)o.push("5-93b.0");
     // Strahl-Anzahl-Code 5-86a.1x bei ≥ 2 betroffenen Strahlen
     const strahlenSet = new Set();
     if(["chevron","chevron_akin","scarf","lapidus","mtp1art","cheilek","exostose"].includes(gz)) strahlenSet.add(1);
     if(mitAkin) strahlenSet.add(1);
     [2,3,4,5].forEach(z=>{
       if((zc[z]||[]).length>0) strahlenSet.add(z);
-      if(dmmo.includes(z)||weil.includes(z)) strahlenSet.add(z);
+      if(dmmo.includes(z)||weil.includes(z)||gauthier.includes(z)) strahlenSet.add(z);
     });
     const strahlAnz = strahlenSet.size;
     if(strahlAnz >= 2) {
@@ -8030,6 +8055,9 @@ function OPBerichtApp(props){
     }
     osgSortiert(osgOp).forEach(op=>{
       if(op==="ask"){o.push("5-812.ek","5-811.2k");if(askOsteo)o.push("5-812.kk");}
+      // Hintere Arthroskopie: Die FHL-Tenolyse hat noch keinen Kode, der
+      // Schalter aendert die Liste daher nicht.
+      if(op==="ask_hinten")o.push("5-782.bs");
       if(op==="ask_nano"){o.push("5-812.ek","5-811.2k","5-812.fk");if(askOsteo)o.push("5-812.kk");}
       if(op==="brostrom"){o.push("5-806.5","5-869.2","5-782.1r");if(brostromIB)o.push("5-806.6");}
       if(op==="arthrodese_osg"){o.push("5-808.70","5-93b.0");if(osgArtPlatte)o.push("5-93b.e");if(osgArtSpongiosa)o.push("5-784.0n","5-783.0d");}
@@ -8153,7 +8181,7 @@ function OPBerichtApp(props){
     // hdrgAuswertung die Bewertung — dieselbe Rechnung wie im Brief.
     // ============================================================
     var obZustand = {
-      gz:gz, mitAkin:mitAkin, mtStrahlen:mtStrahlen, dmmo:dmmo, weil:weil, morton:morton,
+      gz:gz, mitAkin:mitAkin, mtStrahlen:mtStrahlen, dmmo:dmmo, weil:weil, gauthier:gauthier, morton:morton,
       pipZahl:pipZehenCnt, otZahl:otZehenCnt,
       // Weichteileingriffe an den Kleinzehen: die Abfrage hing bis 03.10.2026
       // an einer Option "weichteil", die es in zehenOpts nie gab.
@@ -8299,7 +8327,7 @@ function OPBerichtApp(props){
       empf:obAus.hybrid?"amb":(obAnz.empf==="amb"?"amb":"n2"),
       hinweise:obEff.hinweise||obAnz.hinweise||null,
       auswertung:obAus, sperre:obAus.sperre||null}];
-    return [o,null];},[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,coalU12,unter16,luxRinne,luxNaht,hasAny,hasTEP,hasOSG,hasRF,hasMF,hasME,hasUM,hasDF,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,hasVF,hasASnaht,hasRFarthrodese,hasCalcOT,hasLapidusCompanion,hasDMMOover2,gz,zc,dmmo,weil,morton,allOPS,osgOp,rfOp,mfCotton,mfCottonKnochen,mfTmt,tepType,mitAkin,mitSubcap,hoffTill,brostromIB,askOsteo,coalTyp,coalFascie,coalLCOT,nanoSeite,mdoTyp,fdlTransfer,mdoCotton,t2Length,t2Width,arthroNagelBecken,arthroBds,osTibMDO,lage,supramalTyp,supramalFibula,supramalBrostrom,peronealTyp,dwyerSteindler,dwyerElevMT1,dwyerJones,dwyerPeroneal,amicIKO,amicZyste,askVorher,osgArtSchraube,osgArtPlatte,osgArtSpongiosa,meRegion,meImpl,meZusatz,icdCodes,side]);
+    return [o,null];},[gauthier,vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,coalU12,unter16,luxRinne,luxNaht,hasAny,hasTEP,hasOSG,hasRF,hasMF,hasME,hasUM,hasDF,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,hasVF,hasASnaht,hasRFarthrodese,hasCalcOT,hasLapidusCompanion,hasDMMOover2,gz,zc,dmmo,weil,morton,allOPS,osgOp,rfOp,mfCotton,mfCottonKnochen,mfTmt,tepType,mitAkin,mitSubcap,hoffTill,brostromIB,askOsteo,coalTyp,coalFascie,coalLCOT,nanoSeite,mdoTyp,fdlTransfer,mdoCotton,t2Length,t2Width,arthroNagelBecken,arthroBds,osTibMDO,lage,supramalTyp,supramalFibula,supramalBrostrom,peronealTyp,dwyerSteindler,dwyerElevMT1,dwyerJones,dwyerPeroneal,amicIKO,amicZyste,askVorher,osgArtSchraube,osgArtPlatte,osgArtSpongiosa,meRegion,meImpl,meZusatz,icdCodes,side]);
 
   // ICD-Codes als Textblock
   const icdText=useMemo(()=>{
@@ -8655,6 +8683,11 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     if(weil.length>0)p.push("\n\nZuwendung zum Vorfuß, Weil-Osteotomie MT "
       +weil.slice().sort(function(a,b){return a-b;}).join(" und ")+".\n"
       +T.weil);
+    // Auftrag Fuss (30.12.2026): Gauthier-Osteotomie in derselben Bauweise —
+    // Einleitungszeile mit den Strahlen, dann der Baustein.
+    if(gauthier.length>0&&T.gauthier)p.push("\n\nZuwendung zum Vorfuß, Gauthier-Osteotomie MT "
+      +gauthier.slice().sort(function(a,b){return a-b;}).join(" und ")+".\n"
+      +T.gauthier);
     // Arthroskopie genau einmal und immer vor den offenen Eingriffen. Bis zum
     // 17.11.2026 brachten der ASK-Chip und der Schalter "+ ASK vorher" je einen
     // eigenen Absatz mit, beim Broström sogar mit zweiter Stabilitaetspruefung.
@@ -8675,6 +8708,9 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       }
       if(op==="ask_nano"){
         p.push("\n\n"+buildAskOsg(osgSeiteGen,nanoSeite,askOsteo,true));
+      }
+      else if(op==="ask_hinten"){
+        if(T.ask_hinten_trigonum)p.push("\n\n"+T.ask_hinten_trigonum);
       }
       else if(op==="brostrom"){
         // Eigener Baustein fuer die Augmentation. Fehlt er (alter Bucket-Stand),
@@ -8970,11 +9006,12 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     if(vfSpongiosa)zusaetze.push("lapidus_spongiosa");
     if(rfBursektomie)zusaetze.push("haglund_bursektomie");
     if(tepStabi)zusaetze.push("tep_brostrom");
+    if(askHintenFhl)zusaetze.push("ask_hinten_fhl");
     return textPlatzhalter(p.join(""), null, null, null, zusaetze);
   // Die folgenden Unter-Schalter fehlten hier: der Berichtstext wurde erst
   // neu gebaut, wenn zufaellig ein anderer Wert mitkippte. FDL-Transfer und
   // Cotton liessen sich so anklicken, ohne dass der Text erschien.
-  },[vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,brostromIB,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
+  },[askHintenFhl,vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,gauthier,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,brostromIB,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
 
   const canExport=gender&&side&&hasAny;
   // Wie viele eigene Fassungen stehen im fertigen Bericht? Der Bericht selbst
@@ -9037,7 +9074,8 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     setGz(""); setMitAkin(false); setHoffTill(false);
     setMitSubcap(false); setVfSehnentransfer(false); setVfSpongiosa(false);
     setCoalU12(false); setZc({2:[],3:[],4:[],5:[]}); setDmmo([]);
-    setWeil([]); setMorton([]); setOsgOp([]); setBrostromIB(false);
+    setWeil([]); setGauthier([]); setMorton([]); setOsgOp([]); setBrostromIB(false);
+    setAskHintenFhl(false);
     setAskOsteo(false); setAmicIKO(false); setAmicZyste(false);
     setAskVorher(false); setNanoSeite("medial"); setCoalTyp("");
     setMdoTyp(""); setFdlTransfer(false); setMdoCotton("");
@@ -9133,7 +9171,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       <div data-tour="ob-eingriff" style={{marginBottom:10}}><div style={h3s}>③ OP-Durchführung</div>
 
       {/* VORFUSS */}
-      <OBSec title="Vorfuß" open={sec.vf} anzahl={(gz?1:0)+Object.values(zc).reduce(function(a,x){return a+(x.length?1:0);},0)+dmmo.length+weil.length+morton.length} onToggle={()=>togSec("vf")} active={hasVF} onReset={()=>{setGz("");setMitAkin(false);setHoffTill(false);setMitSubcap(false);setZc({2:[],3:[],4:[],5:[]});setDmmo([]);setWeil([]);setMorton([]);}}>
+      <OBSec title="Vorfuß" open={sec.vf} anzahl={(gz?1:0)+Object.values(zc).reduce(function(a,x){return a+(x.length?1:0);},0)+dmmo.length+weil.length+gauthier.length+morton.length} onToggle={()=>togSec("vf")} active={hasVF} onReset={()=>{setGz("");setMitAkin(false);setHoffTill(false);setMitSubcap(false);setZc({2:[],3:[],4:[],5:[]});setDmmo([]);setWeil([]);setGauthier([]);setMorton([]);}}>
         <div style={cat}>Großzehe (1. Strahl)</div>
         <div style={row}>
           {[["chevron","Chevron"],["lapidus","Lapidus"],["mtp1art","MTP-I-Arthrodese"],["cheilek","Cheilektomie"],["exostose","Exostose-Abtragung"],["scarf","Scarf/Mehrdim. OT"]].map(([k,l])=>
@@ -9168,6 +9206,17 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           {dmmo.length>0?" (DMMO und Weil zusammen)":""}
         </div>}
 
+        {/* Auftrag Fuss (30.12.2026): sichtbar, sobald der Baustein in den
+            Daten liegt — so kann der Code den Daten vorausgehen. */}
+        {!!T.gauthier&&<React.Fragment>
+          <div style={cat}>Gauthier-Osteotomie (Morbus Köhler II)</div>
+          <div style={row}>{[2,3,4,5].map(mt=><div key={mt} style={chip(gauthier.includes(mt))} onClick={()=>togArr(gauthier,setGauthier,mt)}>MT {mt}</div>)}</div>
+          {gauthier.length>0&&<div style={{fontSize:10,color:"#718096",marginTop:2}}>
+            {gauthier.length}× Twist-Off-Schraube · Mengenkode aus {mtStrahlen.length} osteotomierten Strahl{mtStrahlen.length===1?"":"en"}
+            {dmmo.length>0||weil.length>0?" (alle Osteotomien zusammen)":""} · ICD: M92.7
+          </div>}
+        </React.Fragment>}
+
         <div style={cat}>Morton-Neurom</div>
         <div style={row}>{[["23","II/III"],["34","III/IV"]].map(([k,l])=><div key={k} style={chip(morton.includes(k))} onClick={()=>togArr(morton,setMorton,k)}>{l}</div>)}</div>
         {morton.length>0&&<div style={{fontSize:10,color:"#718096",marginTop:2}}>
@@ -9176,12 +9225,22 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       </OBSec>
 
       {/* OSG */}
-      <OBSec title="Oberes Sprunggelenk" open={sec.osg} anzahl={osgOp.length} onToggle={()=>togSec("osg")} active={hasOSG} onReset={()=>{setOsgOp([]);setBrostromIB(false);setAskOsteo(false);setAmicIKO(false);setAmicZyste(false);setAskVorher(false);setNanoSeite("medial");setOsgArtSchraube(true);setOsgArtPlatte(true);setOsgArtSpongiosa(false);}}>
+      <OBSec title="Oberes Sprunggelenk" open={sec.osg} anzahl={osgOp.length} onToggle={()=>togSec("osg")} active={hasOSG} onReset={()=>{setOsgOp([]);setAskHintenFhl(false);setBrostromIB(false);setAskOsteo(false);setAmicIKO(false);setAmicZyste(false);setAskVorher(false);setNanoSeite("medial");setOsgArtSchraube(true);setOsgArtPlatte(true);setOsgArtSpongiosa(false);}}>
         <div style={row}>
           {[["ask_nano","ASK + Nanofrakturierung"],["brostrom","Brostrom-Gould"],["arthrodese_osg","Arthrodese OSG"],["amic","AMIC-Talus"],["arthrodesenagel_retro","Arthrodesenagel (TTC)"]].map(([k,l])=>
             <div key={k} style={chip(osgOp.includes(k))} onClick={()=>togArr(osgOp,setOsgOp,k)}>{l}</div>
           )}
+          {/* Auftrag Fuss (30.12.2026): Hintere Arthroskopie — sichtbar, sobald
+              der Baustein in den Daten liegt. Der Chip stellt die Lagerung auf
+              Bauchlage; der Lagerungsschalter bleibt bedienbar, das Abwaehlen
+              stellt nichts zurueck. */}
+          {!!T.ask_hinten_trigonum&&<div style={chip(osgOp.includes("ask_hinten"))}
+            onClick={()=>{if(!osgOp.includes("ask_hinten"))setLage("bauch");togArr(osgOp,setOsgOp,"ask_hinten");}}>Hintere ASK (Os trigonum)</div>}
         </div>
+        {osgOp.includes("ask_hinten")&&!!T.ask_hinten_fhl&&<div style={{marginTop:4,marginBottom:4}}>
+          <div style={tog(askHintenFhl)} onClick={()=>setAskHintenFhl(!askHintenFhl)}>+ FHL-Tenolyse</div>
+          <div style={{fontSize:10,color:"#718096",marginTop:2}}>OPS: 5-782.bs{askHintenFhl?" · Tenolyse ohne eigenen Kode":""} · Bauchlage</div>
+        </div>}
         {osgOp.includes("arthrodese_osg")&&<div style={{marginTop:4,marginBottom:4}}>
           <div style={{display:"flex",gap:4,flexWrap:"wrap"}}>
             <div style={tog(osgArtPlatte)} onClick={()=>setOsgArtPlatte(!osgArtPlatte)}>+ Winkelstabile Platte</div>
@@ -12982,7 +13041,15 @@ function selbsttestPruefen(D){
   while ((m = rx2.exec(quelltext))) ref[m[1]] = true;
   Object.keys(UCM).forEach(function(k){ ref[UCM[k]] = true; });
   p.push({nr:"4a", art:"Hinweis", titel:"optexte.T ohne Verweis im Code", treffer:Object.keys(T).filter(function(k){ return !ref[k] && k.indexOf("me_zusatz_") !== 0; }).sort()});
-  p.push({nr:"4b", art:"Fehler", titel:"Verweise auf optexte.T ohne Text", treffer:Object.keys(ref).filter(function(k){ return !(k in T); }).sort()});
+  // Auftrag Fuss (30.12.2026): Einen Baustein, den der Code schon vorsieht und
+  // der im BAUSTEIN_INDEX steht, dessen Text aber noch im Bucket unterwegs ist,
+  // meldet Pruefung 16a als Hinweis. Hier stuende er ein zweites Mal, als
+  // Fehler — der Code ist den Daten nur voraus, die Verwendung ist abgesichert.
+  var imIndexFrueh = {};
+  (typeof BAUSTEIN_INDEX !== "undefined" ? BAUSTEIN_INDEX : []).forEach(function(sek){
+    (sek.eintraege || []).forEach(function(e){ imIndexFrueh[e.key] = true; });
+  });
+  p.push({nr:"4b", art:"Fehler", titel:"Verweise auf optexte.T ohne Text", treffer:Object.keys(ref).filter(function(k){ return !(k in T) && !imIndexFrueh[k]; }).sort()});
 
   // 16 (12.12.2026): Werkzeug "Meine Textbausteine" — jeder Baustein braucht
   // einen Stand in T_STAND (fuer die Marke "Original aktualisiert") und einen

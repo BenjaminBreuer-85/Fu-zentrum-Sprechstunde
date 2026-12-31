@@ -139,6 +139,11 @@
       "titel": "FHL-Sehnentransfer",
       "art": "op"
     },
+    "freiberg": {
+      "url": "https://patienten.fuss-track.de/fusstrack.html?op=freiberg_kb&modus=aufklaerung",
+      "titel": "Morbus Köhler-Freiberg (Mittelfußkopf-Osteonekrose)",
+      "art": "diagnose"
+    },
     "gastroc": {
       "url": "https://patienten.fuss-track.de/fusstrack.html?op=gastroc&modus=aufklaerung&ctx=begleiter",
       "titel": "Wadenmuskel-Verlängerung",
