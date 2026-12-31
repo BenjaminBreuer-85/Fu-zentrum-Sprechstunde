@@ -2110,10 +2110,24 @@ function GoaeAbschnitt(props){
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 3 }}>
             {z.anzahl > 1 && <span style={{ fontSize: 10, color: "#718096" }}>Anzahl {z.anzahl}</span>}
             <span style={{ fontSize: 10, color: "#718096" }}>Faktor</span>
-            <input type="number" step="0.1" min="1" max={z.max}
+            <input type="number" step="0.1" min="1" max={z.max} disabled={z.max === z.schwelle}
               value={faktoren[z.nr] !== undefined ? faktoren[z.nr] : String(z.faktor)}
               onChange={function(e){ var n = Object.assign({}, faktoren); n[z.nr] = e.target.value; setFaktoren(n); }}
-              style={Object.assign({}, feld, { width: 66, flex: "0 0 auto" })} />
+              onBlur={function(e){
+                // Auftrag GOAE 2, Punkt 6 (Fund der Gegenprobe GOAE 1): Beim Verlassen
+                // des Feldes auf die Grenzen zurueckholen. Der Rechner begrenzt ohnehin
+                // selbst; hier sieht der Nutzer, womit gerechnet wird.
+                // Ein leeres Feld bleibt leer — der Rechner faellt dann auf die
+                // Schwelle zurueck. Eine getippte 0 ist „unter 1" und wird geholt.
+                if (String(e.target.value).trim() === "") return;
+                var v = parseFloat(String(e.target.value).replace(",", "."));
+                if (isNaN(v)) return;
+                var g = v > z.max ? z.max : (v < 1 ? 1 : v);
+                if (g === v) return;
+                var n = Object.assign({}, faktoren); n[z.nr] = String(g); setFaktoren(n);
+              }}
+              style={Object.assign({}, feld, { width: 66, flex: "0 0 auto" },
+                z.max === z.schwelle ? { opacity: .6, cursor: "not-allowed" } : null)} />
           </div>
           {z.faktor > z.schwelle && <input value={begruendungen[z.nr] || ""} placeholder="Begründung"
             onChange={function(e){ var n = Object.assign({}, begruendungen); n[z.nr] = e.target.value; setBegruendungen(n); }}
