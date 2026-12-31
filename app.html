@@ -467,6 +467,10 @@ window.TOOLBOX_AUTH = {
   // Merkblaetter Fallsteuerung: optional. Fehlt die Datei oder der Ordner, laeuft
   // die App ohne Merkblaetter weiter — kein DATEN-FEHLER, nur ein Hinweis.
   var MERKBLATT_PFAD="merkblaetter/merkblaetter.json";
+  // Auftrag GOAE 1 (31.12.2026): GOAE-Ziffern, optional wie die Merkblaetter.
+  // Fehlt die Datei (lokal unter data/, produktiv im Bucket), laeuft die App
+  // unveraendert weiter — kein DATEN-FEHLER, das Feature bleibt unsichtbar.
+  var GOAE_DATEI="goae.json";
   var domReady=new Promise(function(res){ if(document.readyState!=="loading"){res();} else {document.addEventListener("DOMContentLoaded",function(){res();});} });
   var CFG=window.TOOLBOX_AUTH;
   var isLocal=/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
@@ -481,7 +485,7 @@ window.TOOLBOX_AUTH = {
   window._IM_STANDALONE = imStandalone;
   var useSupabase=!isLocal || /[?&]auth=1/.test(location.search); // ?auth=1 = Supabase-Pfad lokal testen
   // Fuer den Selbsttest: derselbe Ladeweg wie hier (Dateien, Quelle, Bucket).
-  window._DATEN_LADEWEG={gruppen:GROUPS.slice(), datei:DATEI, supabase:useSupabase, bucket:CFG.bucket, zuordnungPfad:ZUORDNUNG_PFAD, merkblattPfad:MERKBLATT_PFAD};
+  window._DATEN_LADEWEG={gruppen:GROUPS.slice(), datei:DATEI, supabase:useSupabase, bucket:CFG.bucket, zuordnungPfad:ZUORDNUNG_PFAD, merkblattPfad:MERKBLATT_PFAD, goaeDatei:GOAE_DATEI};
 
   function fail(e){
     var d=document.getElementById("err-display");
@@ -605,6 +609,26 @@ window.TOOLBOX_AUTH = {
     }).catch(leer);
   }
 
+  // GOAE-Katalog. Scheitert er, ist das kein Datenfehler: ohne ihn gibt es
+  // weder den Schalter in den Einstellungen noch den Abschnitt im Brief.
+  function ladeGoae(client){
+    var leer=function(e){
+      console.info("GOÄ-Katalog: nicht geladen ("
+        +((e&&e.message)||e)+") — die App läuft ohne die GOÄ-Ziffern weiter.");
+      return null;
+    };
+    if(client){
+      return client.storage.from(CFG.bucket).download(GOAE_DATEI).then(function(r){
+        if(r.error) throw new Error(r.error.message||"Download fehlgeschlagen");
+        return r.data.text().then(function(t){ return JSON.parse(t); });
+      }).catch(leer);
+    }
+    return fetch("data/"+GOAE_DATEI+"?v="+Date.now()).then(function(r){
+      if(!r.ok) throw new Error("HTTP "+r.status);
+      return r.json();
+    }).catch(leer);
+  }
+
   // ---- Pfad A: lokal aus ./data/ (Dev-Server) --------------------------------
   function loadLocal(){
     Promise.all(GROUPS.map(function(g){
@@ -613,11 +637,12 @@ window.TOOLBOX_AUTH = {
         if(!r.ok) throw datenFehler("data/"+dn+".json", "repo", "HTTP "+r.status);
         return r.json();
       });
-    }).concat([ladeZuordnung(null), ladeKurzlinks(), ladeMerkblaetter(null)])).then(function(res){
+    }).concat([ladeZuordnung(null), ladeKurzlinks(), ladeMerkblaetter(null), ladeGoae(null)])).then(function(res){
       var D={}; GROUPS.forEach(function(g,i){D[g]=res[i];});
       D.zuordnung=res[GROUPS.length];
       D.kurzlinks=res[GROUPS.length+1];
       D.merkblaetter=res[GROUPS.length+2];
+      D.goae=res[GROUPS.length+3];
       start(D);
     }).catch(fail);
   }
@@ -1002,7 +1027,7 @@ window.TOOLBOX_AUTH = {
         if(r.error) throw speicherFehler(dn+".json", r.error);
         return r.data.text().then(function(t){ return JSON.parse(t); });
       });
-    }).concat([ladeZuordnung(client), ladeKurzlinks(), ladeMerkblaetter(client)])).then(function(res){
+    }).concat([ladeZuordnung(client), ladeKurzlinks(), ladeMerkblaetter(client), ladeGoae(client)])).then(function(res){
       removeLogin();
       addLogoutLink(client);
       sitzungUeberwachen(client);
@@ -1011,6 +1036,7 @@ window.TOOLBOX_AUTH = {
       D.zuordnung=res[GROUPS.length];
       D.kurzlinks=res[GROUPS.length+1];
       D.merkblaetter=res[GROUPS.length+2];
+      D.goae=res[GROUPS.length+3];
       start(D);
     }).catch(function(e){
       if(loginBtn){loginBtn.disabled=false;loginBtn.textContent="Anmelden";}
@@ -1686,6 +1712,441 @@ function BefTog({ b, state, onTog, val, onVal }) {
 // Die Sektionskoepfe standen frueher als dezente Textzeile da und gingen
 // unter der langen Diagnoseliste unter. Sie tragen jetzt dieselbe Sprache wie
 // die Diagnose-Gruppen darueber: Akzentfarbe, Balken links, Pfeil rechts.
+// ============================================================================
+// GOÄ (im Aufbau) — Auftrag GOÄ 1 (31.12.2026)
+// Das Feature ist fuer alle Nutzer vorhanden, aber ausgeschaltet. Ein einziger
+// Riegel — goaeAktiv(): Datei geladen UND Schalter an — umschliesst alles Neue
+// im Brief. Ist er zu, wird der Abschnitt nicht erzeugt, es laeuft kein neuer
+// Effekt und kein neuer Zustand wird gelesen.
+// Im Code steht kein Betrag, keine Punktzahl und keine Ziffernregel: alles
+// kommt aus data/goae.json. Falldaten werden nicht gespeichert; gespeichert
+// wird allein die Schalterstellung (localStorage "ft-goae").
+// ============================================================================
+const GOAE = (window._DATA.goae && window._DATA.goae.ZIFFERN) ? window._DATA.goae : null;
+const GOAE_MERKER = "ft-goae";
+// Einmal gelesen, danach aus dem Gedaechtnis — der Brief rendert bei jedem
+// Tastendruck neu und soll dafuer nicht in den Speicher des Geraets greifen.
+var _GOAE_AN = null;
+function goaeGelesen(){
+  if (_GOAE_AN === null) { try{ _GOAE_AN = localStorage.getItem(GOAE_MERKER) === "an"; }catch(e){ _GOAE_AN = false; } }
+  return _GOAE_AN;
+}
+function goaeMerken(an){
+  _GOAE_AN = !!an;
+  try{ localStorage.setItem(GOAE_MERKER, an ? "an" : "aus"); }catch(e){}
+}
+function goaeAktiv(){ return !!GOAE && goaeGelesen(); }
+const GOAE_VERMERK = "Noch im Aufbau. Ziffern und Beträge sind nicht von einer Abrechnungsstelle geprüft.";
+// Beträge einheitlich: zwei Nachkommastellen, Komma. Die Zahl kommt aus dem
+// Rechner, hier steht nur die Schreibweise.
+function goaeGeld(v){ return (Math.round(v * 100) / 100).toFixed(2).replace(".", ",") + " €"; }
+function goaeZahl(v){ return String(v).replace(".", ","); }
+
+// --- Rechner, unveraendert aus goae_rechner.js (md5 32eb7f17) ---------------
+// GOÄ-Rechner für den Sprechstundenbrief (Referenz der Cowork-Sitzung, 31.12.2026).
+// Reine Funktion ohne Seiteneffekte: goaeBerechne(eingabe, G) -> {zeilen, hinweise, summeGebuehren, summeAuslagen, gesamt}
+// G ist der Inhalt von data/goae.json. Alle Zahlen und Regeln kommen aus G; hier steht kein Betrag.
+//
+// eingabe = {
+//   beratung: "keine" | "kurz" | "ab10" | "ab20",
+//   nr34Bestaetigt: bool,            // Voraussetzungen der Nr. 34 ausdrücklich bestätigt
+//   ersterTermin: bool,              // erster Termin im Behandlungsfall (Monat, dieselbe Erkrankung)
+//   behandlungsfallWahl: "sonder" | "beratung",  // nur wenn nicht erster Termin: Sonderleistungen (Voreinstellung) oder stattdessen Nr. 1 und 5
+//   untersuchung: "keine" | "symptom" | "voll",
+//   neuro: bool, brief: bool, scores: bool,
+//   sono: ["Achillessehne rechts", ...],              // untersuchte Strukturen
+//   duplex: bool,                                       // Duplex-Verfahren zusätzlich angewandt
+//   massnahmen: [{id, variante, anzahl, ort}],          // aus G.MASSNAHMEN
+//   auslagen: [{art, betrag}],                          // Euro
+//   faktoren: {"255": 3.5}, begruendungen: {"255": "..."}
+// }
+function goaeBetrag(punkte, faktor, G){
+  // Cent genau: Punktzahl x Punktwert (Cent) x Faktor, kaufmännisch gerundet
+  var cent = punkte * G._GOAE_META.punktwertCent * faktor;
+  return Math.round(cent + 1e-7) / 100;
+}
+function goaeBerechne(eingabe, G){
+  var E = eingabe || {}, R = G.REGELN, Z = G.ZIFFERN, hinweise = [], roh = [];
+  var mById = {}; G.MASSNAHMEN.forEach(function(m){ mById[m.id] = m; });
+  function add(nr, anzahl, zusatz, quelle){ roh.push({nr: nr, anzahl: anzahl || 1, zusatz: zusatz || "", quelle: quelle || ""}); }
+  var gewaehlt = (E.massnahmen || []).filter(function(x){ return mById[x.id]; });
+  var hat = function(id){ return gewaehlt.some(function(x){ return x.id === id; }); };
+
+  // 1 Untersuchung, Bericht, Tests
+  if (E.untersuchung === "symptom") add("5");
+  if (E.untersuchung === "voll") add("7");
+  if (E.neuro) add("800");
+  if (E.brief) add("75");
+  if (E.scores) add("857");
+
+  // 2 Sonographie: erste Struktur, dann höchstens drei weitere
+  var sono = (E.sono || []).filter(Boolean);
+  if (sono.length){
+    add(R.sonoErste, 1, sono[0], "sono");
+    var weitere = sono.slice(1, 1 + R.sonoWeitereMax);
+    if (weitere.length) add(R.sonoWeitere, weitere.length, weitere.join(", "), "sono");
+    if (sono.length > 1 + R.sonoWeitereMax)
+      hinweise.push("Sonographie: mehr als " + (1 + R.sonoWeitereMax) + " Strukturen. Berechnet sind " + R.sonoErste + " und " + R.sonoWeitereMax + " mal " + R.sonoWeitere + "; der Mehraufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.");
+  }
+  if (E.duplex){
+    if (sono.length) add(R.sonoDuplex, 1, "", "sono");
+    else hinweise.push("Der Duplex-Zuschlag ist nur zusammen mit einer Ultraschalluntersuchung berechenbar.");
+  }
+
+  // 3 Maßnahmen
+  var ohneNummer = [];
+  gewaehlt.forEach(function(x){
+    var m = mById[x.id];
+    var v = m.varianten.filter(function(w){ return w.id === x.variante; })[0] || m.varianten[0];
+    // Punktion schließt die Injektion am selben Ort ein
+    var eingeschlossen = false;
+    Object.keys(R.punktionSchliesstEin).forEach(function(pid){
+      if (R.punktionSchliesstEin[pid].indexOf(x.id) < 0) return;
+      gewaehlt.forEach(function(p){
+        if (p.id === pid && p.ort && x.ort && p.ort.trim().toLowerCase() === x.ort.trim().toLowerCase()) eingeschlossen = true;
+      });
+    });
+    if (eingeschlossen){ hinweise.push(m.label + " (" + x.ort + ") entfällt: Die Punktion am selben Ort schließt die Injektion ein."); return; }
+    if (!v.ziffern.length && !m.auslage) ohneNummer.push(m.label);
+    v.ziffern.forEach(function(nr){
+      add(nr, m.anzahl ? Math.max(1, x.anzahl || 1) : 1, x.ort || "", x.id);
+    });
+  });
+  ohneNummer.forEach(function(l){ hinweise.push(l + ": Nummer offen, kein Betrag berechnet."); });
+
+  // 4 Ausschlüsse unter den Maßnahmen: von jeder Gruppe bleibt die höher bewertete Nummer
+  R.exklusiv.forEach(function(gr){
+    var da = gr.filter(function(nr){ return roh.some(function(z){ return z.nr === nr; }); });
+    if (da.length < 2) return;
+    var bleibt = da.slice().sort(function(a, b){ return Z[b].punkte - Z[a].punkte; })[0];
+    roh = roh.filter(function(z){ return gr.indexOf(z.nr) < 0 || z.nr === bleibt; });
+    hinweise.push("Nr. " + da.filter(function(n){ return n !== bleibt; }).join(", ") + " entfällt neben Nr. " + bleibt + ".");
+  });
+
+  // 5 Beratung: Nr. 34, Nr. 3 oder Nr. 1
+  var istSonder = function(nr){ return parseInt(nr, 10) >= R.sonderAbNummer; };
+  var andere = function(erlaubt){ return roh.filter(function(z){ return erlaubt.indexOf(z.nr) < 0; }); };
+  var beratung = null;
+  if (E.beratung === "ab20" && E.nr34Bestaetigt) beratung = "34";
+  else if (E.beratung === "ab20" || E.beratung === "ab10"){
+    var stoert = andere(R.nr3NurNeben);
+    if (stoert.length){
+      beratung = "1";
+      hinweise.push("Nr. 3 entfällt neben Nr. " + stoert.map(function(z){ return z.nr.replace(/A$/, " analog"); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(", ") + "; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.");
+    } else beratung = "3";
+    if (E.beratung === "ab20" && !E.nr34Bestaetigt) hinweise.push("Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt.");
+  } else if (E.beratung === "kurz") beratung = "1";
+  if (beratung) roh.unshift({nr: beratung, anzahl: 1, zusatz: "", quelle: "beratung"});
+
+  // 6 Nr. 1 und Nr. 5 neben Sonderleistungen nur am ersten Termin im Behandlungsfall.
+  //   Der Arzt kann wählen: Sonderleistungen ansetzen (Voreinstellung) oder stattdessen Nr. 1 und 5.
+  var faktorVon = function(nr){ var ra = G.RAHMEN[Z[nr].rahmen]; var f = (E.faktoren && E.faktoren[nr] != null) ? Number(E.faktoren[nr]) : ra.schwelle; return Math.min(Math.max(f, 1), ra.max); };
+  var summeVon = function(liste){ return Math.round(liste.reduce(function(a, z){ return a + goaeBetrag(Z[z.nr].punkte, faktorVon(z.nr), G) * z.anzahl * 100; }, 0)) / 100; };
+  var geld = function(v){ return v.toFixed(2).replace(".", ",") + " €"; };
+  var sonder = roh.filter(function(z){ return istSonder(z.nr); });
+  var alternative = null;
+  if (sonder.length && !E.ersterTermin){
+    var weg = roh.filter(function(z){ return R.einmalImBehandlungsfall.indexOf(z.nr) >= 0; });
+    if (weg.length){
+      var sEinmal = summeVon(weg), sSonder = summeVon(sonder);
+      var nrWeg = weg.map(function(z){ return z.nr; }).join(" und ");
+      var nrSonder = sonder.map(function(z){ return z.nr.replace(/A$/, " analog"); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(", ");
+      if (E.behandlungsfallWahl === "beratung"){
+        roh = roh.filter(function(z){ return !istSonder(z.nr); });
+        hinweise.push("Nr. " + nrSonder + " nicht angesetzt: Im Behandlungsfall ist stattdessen Nr. " + nrWeg + " gewählt (" + geld(sEinmal) + " statt " + geld(sSonder) + ").");
+        alternative = {wahl: "sonder", betragGewaehlt: sEinmal, betragAndere: sSonder};
+      } else {
+        roh = roh.filter(function(z){ return R.einmalImBehandlungsfall.indexOf(z.nr) < 0; });
+        hinweise.push("Nr. " + nrWeg + (weg.length > 1 ? " entfallen" : " entfällt") + ": neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin.");
+        if (sEinmal > sSonder) hinweise.push("Wahlmöglichkeit: Nr. " + nrWeg + " statt der Sonderleistungen ergäbe " + geld(sEinmal) + " statt " + geld(sSonder) + ".");
+        alternative = {wahl: "beratung", betragGewaehlt: sSonder, betragAndere: sEinmal};
+      }
+    }
+  }
+
+  // 7 Hinweise zu Paaren
+  R.hinweisPaare.forEach(function(p){
+    var a = p.a.some(hat);
+    if (!a) return;
+    if (p.ohne){ if (!p.ohne.some(hat)) hinweise.push(p.text); return; }
+    if (p.b.some(hat)) hinweise.push(p.text);
+  });
+
+  // 8 Zeilen mit Faktor und Betrag; gleiche Nummern zusammenfassen
+  var zeilen = [], idx = {};
+  roh.forEach(function(r){
+    var z = Z[r.nr], ra = G.RAHMEN[z.rahmen];
+    var f = (E.faktoren && E.faktoren[r.nr] != null) ? Number(E.faktoren[r.nr]) : ra.schwelle;
+    if (!(f >= 1)) f = 1;
+    if (f > ra.max){ f = ra.max; hinweise.push("Nr. " + r.nr.replace(/A$/, " analog") + ": Faktor auf den Höchstsatz " + String(ra.max).replace(".", ",") + " begrenzt."); }
+    if (idx[r.nr] != null){
+      var alt = zeilen[idx[r.nr]]; alt.anzahl += r.anzahl;
+      if (r.zusatz) alt.zusatz = alt.zusatz ? alt.zusatz + "; " + r.zusatz : r.zusatz;
+      alt.betrag = Math.round(alt.einzel * alt.anzahl * 100) / 100; return;
+    }
+    var einzel = goaeBetrag(z.punkte, f, G);
+    var begr = (E.begruendungen && E.begruendungen[r.nr]) || "";
+    idx[r.nr] = zeilen.length;
+    zeilen.push({nr: r.nr, anzeigeNr: z.analog ? z.analog.nr + " analog" : r.nr, text: z.text, analog: z.analog || null,
+      punkte: z.punkte, faktor: f, schwelle: ra.schwelle, max: ra.max, anzahl: r.anzahl, zusatz: r.zusatz,
+      einzel: einzel, betrag: Math.round(einzel * r.anzahl * 100) / 100,
+      begruendung: begr, begruendungFehlt: f > ra.schwelle && !begr.trim()});
+  });
+  zeilen.forEach(function(z){ if (z.begruendungFehlt) hinweise.push("Nr. " + z.anzeigeNr + ": Faktor über dem Schwellenwert, Begründung fehlt."); });
+
+  var sg = Math.round(zeilen.reduce(function(a, z){ return a + z.betrag * 100; }, 0)) / 100;
+  var ausl = (E.auslagen || []).filter(function(a){ return a && a.art && a.betrag > 0; });
+  var sa = Math.round(ausl.reduce(function(a, x){ return a + x.betrag * 100; }, 0)) / 100;
+  gewaehlt.forEach(function(x){ if (mById[x.id].auslage && !ausl.length) hinweise.push(mById[x.id].label + ": Auslagen (Art und Betrag) fehlen."); });
+  return {zeilen: zeilen, alternative: alternative, auslagen: ausl, hinweise: hinweise.filter(function(v, i, a){ return a.indexOf(v) === i; }),
+          summeGebuehren: sg, summeAuslagen: sa, gesamt: Math.round((sg + sa) * 100) / 100};
+}
+if (typeof module !== "undefined") module.exports = {goaeBerechne: goaeBerechne, goaeBetrag: goaeBetrag};
+// --- Ende des uebernommenen Rechners ---------------------------------------
+
+// Abschnitt „GOÄ (im Aufbau)" im Sprechstundenbrief. Eigene Komponente, damit
+// kein neuer Zustand im Brief entsteht: „Neu" setzt den Abschnitt ueber einen
+// neuen key zurueck (siehe goaeReset in SprechstundenbriefApp).
+// Die abgeleiteten Angaben kommen als props herein und laufen live mit; jede
+// laesst sich einzeln abwaehlen und kommt dann bis „Neu" nicht wieder.
+function GoaeAbschnitt(props){
+  const [offen, setOffen] = useState(false);
+  const [beratung, setBeratung] = useState("kurz");
+  // Schluessel -> true/false. Fehlt der Schluessel, gilt die Ableitung.
+  const [schalter, setSchalter] = useState({});
+  const [untersuchung, setUntersuchung] = useState(null);   // null = Ableitung
+  const [massnahmen, setMassnahmen] = useState({});          // id -> {variante, ort, anzahl}
+  const [auslagen, setAuslagen] = useState([]);
+  const [faktoren, setFaktoren] = useState({});
+  const [begruendungen, setBegruendungen] = useState({});
+  const [wahl, setWahl] = useState("sonder");
+  const [kopiert, setKopiert] = useState(false);
+
+  var cat   = { fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "#718096", margin: "10px 0 4px" };
+  var row   = { display: "flex", flexWrap: "wrap", gap: 3 };
+  var h3s   = { fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "#00897B", marginBottom: 6, marginTop: 12 };
+  var klein = { fontSize: 10, color: "#718096", marginTop: 2, lineHeight: 1.5 };
+  var feld  = { padding: "4px 8px", borderRadius: 4, border: "1px solid rgba(0,0,0,.15)", fontSize: 12, fontFamily: "inherit", boxSizing: "border-box" };
+  var chip  = function(s){ return { padding: "6px 11px", borderRadius: 6, fontSize: 11, cursor: "pointer", border: s ? "1px solid #00897B" : "1px solid rgba(0,0,0,.1)", background: s ? "rgba(46,204,113,.15)" : "rgba(255,255,255,1)", color: s ? "#006B6F" : "#4A5568", display: "inline-block", margin: 2, userSelect: "none" }; };
+  var vermerk = { fontSize: 9, opacity: .75, fontWeight: 400, textTransform: "none", letterSpacing: 0 };
+  var summenzeile = { display: "flex", justifyContent: "space-between", gap: 10, padding: "1px 0" };
+
+  function an(k, abgeleitet){ return schalter[k] !== undefined ? schalter[k] : !!abgeleitet; }
+  function um(k, abgeleitet){ var n = Object.assign({}, schalter); n[k] = !an(k, abgeleitet); setSchalter(n); }
+  // Nur solange der Nutzer nichts selbst gesetzt hat, traegt die Angabe den
+  // Vermerk „aus dem Brief".
+  function ausBrief(k, abgeleitet){ return abgeleitet && schalter[k] === undefined; }
+
+  var MASS = GOAE.MASSNAHMEN || [];
+  var sonoAlle = props.sono || [];
+  var sonoListe = sonoAlle.filter(function(s){ return an("sono:" + s, true); });
+  var untAbgeleitet = props.befund ? "symptom" : "keine";
+  var unt = untersuchung === null ? untAbgeleitet : untersuchung;
+
+  // Maßnahmen aus der Verlaufskontrolle: die Zuordnung steht in goae.json.
+  var abgeleitetM = {};
+  if (props.kv2) (GOAE.ABLEITUNG_KONTROLLE || []).forEach(function(a){
+    if (props.kv2[a.gruppe + "/" + a.id]) abgeleitetM[a.massnahme] = a.variante;
+  });
+  function mGewaehlt(id){ return (id in massnahmen) || (abgeleitetM[id] !== undefined && an("m:" + id, true)); }
+  function mVariante(m){ return (massnahmen[m.id] && massnahmen[m.id].variante) || abgeleitetM[m.id] || ((m.varianten[0] || {}).id); }
+  function mOrt(id){ return (massnahmen[id] && massnahmen[id].ort) || ""; }
+  function mAnzahl(id){ return (massnahmen[id] && massnahmen[id].anzahl) || 1; }
+  function mUm(m){
+    var war = mGewaehlt(m.id), nm = Object.assign({}, massnahmen);
+    if (war) delete nm[m.id];
+    else nm[m.id] = { variante: mVariante(m), ort: "", anzahl: 1 };
+    if (abgeleitetM[m.id] !== undefined) { var ns = Object.assign({}, schalter); ns["m:" + m.id] = !war; setSchalter(ns); }
+    setMassnahmen(nm);
+  }
+  function mSetz(id, name, wert){
+    var nm = Object.assign({}, massnahmen);
+    nm[id] = Object.assign({ variante: abgeleitetM[id] || "", ort: "", anzahl: 1 }, nm[id]);
+    nm[id][name] = wert;
+    setMassnahmen(nm);
+  }
+
+  var eingabe = {
+    beratung: beratung,
+    nr34Bestaetigt: beratung === "ab20" && an("nr34", false),
+    ersterTermin: an("ersterTermin", props.ersterTermin),
+    behandlungsfallWahl: wahl,
+    untersuchung: unt,
+    neuro: an("neuro", false),
+    brief: an("brief", true),
+    scores: an("scores", props.score),
+    sono: sonoListe,
+    duplex: an("duplex", props.duplex),
+    massnahmen: MASS.filter(function(m){ return mGewaehlt(m.id); }).map(function(m){
+      return { id: m.id, variante: mVariante(m), ort: mOrt(m.id), anzahl: mAnzahl(m.id) };
+    }),
+    auslagen: auslagen.map(function(a){ return { art: String(a.art || "").trim(), betrag: parseFloat(String(a.betrag).replace(",", ".")) || 0 }; }),
+    faktoren: (function(){ var o = {}; Object.keys(faktoren).forEach(function(k){ var v = parseFloat(String(faktoren[k]).replace(",", ".")); if (v > 0) o[k] = v; }); return o; })(),
+    begruendungen: begruendungen
+  };
+  var erg = goaeBerechne(eingabe, GOAE);
+
+  function kopierText(){
+    var z = [];
+    z.push("GOÄ, Termin vom " + new Date().toLocaleDateString("de-DE"));
+    erg.zeilen.forEach(function(r){
+      z.push(r.anzeigeNr + "  " + r.text + (r.zusatz ? ", " + r.zusatz : "") + "  " + r.anzahl + "x  Faktor " + goaeZahl(r.faktor) + "  " + goaeGeld(r.betrag));
+      if (r.analog) z.push("  entsprechend Nr. " + r.analog.nr + (r.analog.bezeichnung ? ": " + r.analog.bezeichnung : ""));
+      if (r.begruendung && r.begruendung.trim()) z.push("  Begründung: " + r.begruendung.trim());
+    });
+    erg.auslagen.forEach(function(a){ z.push("Auslagen: " + a.art + " " + goaeGeld(a.betrag)); });
+    z.push("Summe Gebühren " + goaeGeld(erg.summeGebuehren) + " · Auslagen " + goaeGeld(erg.summeAuslagen) + " · Gesamt " + goaeGeld(erg.gesamt));
+    if (erg.hinweise.length) { z.push("Hinweise:"); erg.hinweise.forEach(function(h){ z.push("  " + h); }); }
+    return z.join("\n");
+  }
+  function kopieren(){
+    var t = kopierText();
+    var fertig = function(){ setKopiert(true); setTimeout(function(){ setKopiert(false); }, 2000); };
+    var ersatz = function(x){ var ta = document.createElement("textarea"); ta.value = x;
+      ta.style.cssText = "position:fixed;top:0;left:0;opacity:0.01;";
+      document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e){} document.body.removeChild(ta); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fertig, function(){ ersatz(t); fertig(); });
+    else { ersatz(t); fertig(); }
+  }
+
+  function schalterZeile(k, abgeleitet, titel, text){
+    var ein = an(k, abgeleitet);
+    return <div style={{ display: "flex", alignItems: "center", gap: 4, flexWrap: "wrap", marginTop: 2 }}>
+      <div style={chip(ein)} onClick={function(){ um(k, abgeleitet); }}>
+        {ein ? "✓ " : ""}{titel}{ausBrief(k, abgeleitet) ? <span style={vermerk}> · aus dem Brief</span> : null}</div>
+      {text ? <span style={{ fontSize: 10, color: "#718096", flex: "1 1 150px", minWidth: 0, lineHeight: 1.4 }}>{text}</span> : null}
+    </div>;
+  }
+
+  var gruppen = [];
+  MASS.forEach(function(m){ if (gruppen.indexOf(m.gruppe) < 0) gruppen.push(m.gruppe); });
+
+  return <Sec title="GOÄ (im Aufbau)" open={offen} onToggle={function(){ setOffen(!offen); }}>
+    <div style={{ fontSize: 10, color: "#8A5A00", background: "#FBF3DF", border: "1px solid #E0A800",
+                  borderRadius: 5, padding: "6px 8px", lineHeight: 1.5 }}>{GOAE_VERMERK}</div>
+
+    <div style={h3s}>1 · Angaben zum Termin</div>
+    <div style={cat}>Beratung</div>
+    <div style={row}>{[["keine", "keine"], ["kurz", "unter 10 Min."], ["ab10", "ab 10 Min."], ["ab20", "ab 20 Min."]].map(function(o){
+      return <div key={o[0]} style={chip(beratung === o[0])} onClick={function(){ setBeratung(o[0]); }}>{o[1]}</div>;
+    })}</div>
+    {beratung === "ab20" && schalterZeile("nr34", false, "Voraussetzungen der Nr. 34",
+      "Nachhaltig lebensverändernde oder lebensbedrohende Erkrankung, festgestellt oder erheblich verschlimmert")}
+    {schalterZeile("ersterTermin", props.ersterTermin, "Erster Termin im Behandlungsfall",
+      "Dieselbe Erkrankung, innerhalb eines Monats")}
+
+    <div style={cat}>Untersuchung{untersuchung === null ? <span style={vermerk}> · aus dem Brief</span> : null}</div>
+    <div style={row}>{[["keine", "keine"], ["symptom", "symptombezogen (5)"], ["voll", "vollständig (7)"]].map(function(o){
+      return <div key={o[0]} style={chip(unt === o[0])} onClick={function(){ setUntersuchung(o[0]); }}>{o[1]}</div>;
+    })}</div>
+    {schalterZeile("neuro", false, "Neurologische Untersuchung (800)", "")}
+    {schalterZeile("brief", true, "Brief (75)", "")}
+    {schalterZeile("scores", props.score, "Scores (857)", "")}
+
+    {sonoAlle.length > 0 && <div>
+      <div style={cat}>Sonographie</div>
+      {sonoAlle.map(function(s){
+        var ein = an("sono:" + s, true);
+        return <div key={s} style={chip(ein)} onClick={function(){ um("sono:" + s, true); }}>
+          {ein ? "✓ " : ""}{s}{ausBrief("sono:" + s, true) ? <span style={vermerk}> · aus dem Brief</span> : null}</div>;
+      })}
+    </div>}
+    {schalterZeile("duplex", props.duplex, "Duplex-Zuschlag (401)", "")}
+
+    <div style={h3s}>2 · Maßnahmen am Termin</div>
+    {gruppen.map(function(g){
+      var liste = MASS.filter(function(m){ return m.gruppe === g; });
+      return <div key={g}>
+        <div style={cat}>{g}</div>
+        <div style={row}>{liste.map(function(m){
+          var ein = mGewaehlt(m.id);
+          return <div key={m.id} style={chip(ein)} onClick={function(){ mUm(m); }}>
+            {ein ? "✓ " : ""}{m.label}{(abgeleitetM[m.id] !== undefined && an("m:" + m.id, true) && schalter["m:" + m.id] === undefined)
+              ? <span style={vermerk}> · aus dem Brief</span> : null}</div>;
+        })}</div>
+        {liste.filter(function(m){ return mGewaehlt(m.id); }).map(function(m){
+          return <div key={m.id + "-d"} style={{ marginTop: 4, marginBottom: 4, paddingLeft: 8, borderLeft: "2px solid rgba(0,137,123,.3)" }}>
+            {m.varianten.length > 1 && <div style={row}>{m.varianten.map(function(v){
+              return <div key={v.id} style={chip(mVariante(m) === v.id)} onClick={function(){ mSetz(m.id, "variante", v.id); }}>{v.label || v.id}</div>;
+            })}</div>}
+            {m.ort && <input value={mOrt(m.id)} placeholder="Ort" onChange={function(e){ mSetz(m.id, "ort", e.target.value); }}
+              style={Object.assign({}, feld, { width: "100%", marginTop: 3 })} />}
+            {m.anzahl && <div style={{ display: "flex", alignItems: "center", gap: 2, marginTop: 3 }}>
+              <span style={{ fontSize: 10, color: "#718096", marginRight: 4 }}>Anzahl</span>
+              <div style={chip(false)} onClick={function(){ mSetz(m.id, "anzahl", Math.max(1, mAnzahl(m.id) - 1)); }}>−</div>
+              <span style={{ fontSize: 12, fontWeight: 700, minWidth: 16, textAlign: "center" }}>{mAnzahl(m.id)}</span>
+              <div style={chip(false)} onClick={function(){ mSetz(m.id, "anzahl", mAnzahl(m.id) + 1); }}>+</div>
+            </div>}
+            {m.hinweis && <div style={klein}>{m.hinweis}</div>}
+          </div>;
+        })}
+      </div>;
+    })}
+    <div style={cat}>Auslagen</div>
+    {auslagen.map(function(a, i){
+      return <div key={i} style={{ display: "flex", gap: 4, alignItems: "center", marginTop: 3 }}>
+        <input value={a.art} placeholder="Art" onChange={function(e){ var n = auslagen.slice(); n[i] = Object.assign({}, n[i], { art: e.target.value }); setAuslagen(n); }}
+          style={Object.assign({}, feld, { flex: "1 1 80px", minWidth: 0 })} />
+        <input value={a.betrag} placeholder="Betrag (€)" type="number" step="0.01" min="0"
+          onChange={function(e){ var n = auslagen.slice(); n[i] = Object.assign({}, n[i], { betrag: e.target.value }); setAuslagen(n); }}
+          style={Object.assign({}, feld, { flex: "0 0 86px", width: 86 })} />
+        <div style={chip(false)} onClick={function(){ setAuslagen(auslagen.filter(function(x, j){ return j !== i; })); }}>✕</div>
+      </div>;
+    })}
+    <div style={chip(false)} onClick={function(){ setAuslagen(auslagen.concat([{ art: "", betrag: "" }])); }}>+ Auslage</div>
+
+    <div style={h3s}>3 · Ziffern und Summe</div>
+    <div style={{ border: "1px solid rgba(0,0,0,.08)", borderRadius: 8, padding: "8px 10px", background: "rgba(0,137,123,.03)" }}>
+      {erg.zeilen.length === 0 && <div style={{ fontSize: 11, color: "#718096" }}>Noch keine berechenbare Ziffer.</div>}
+      {erg.zeilen.map(function(z, i){
+        return <div key={z.nr} style={{ padding: "5px 0", borderTop: i ? "1px solid rgba(0,0,0,.06)" : "none" }}>
+          <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "#006B6F", fontFamily: "'IBM Plex Mono',ui-monospace,monospace", flex: "0 0 auto" }}>{z.anzeigeNr}</span>
+            <span style={{ fontSize: 11, color: "#2D3748", flex: "1 1 120px", minWidth: 0 }}>{z.text}</span>
+            <span style={{ fontSize: 12, fontWeight: 700, color: "#2D3748", whiteSpace: "nowrap" }}>{goaeGeld(z.betrag)}</span>
+          </div>
+          {z.zusatz ? <div style={klein}>{z.zusatz}</div> : null}
+          {z.analog ? <div style={klein}>entsprechend Nr. {z.analog.nr}{z.analog.bezeichnung ? ": " + z.analog.bezeichnung : ""}</div> : null}
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 3 }}>
+            {z.anzahl > 1 && <span style={{ fontSize: 10, color: "#718096" }}>Anzahl {z.anzahl}</span>}
+            <span style={{ fontSize: 10, color: "#718096" }}>Faktor</span>
+            <input type="number" step="0.1" min="1" max={z.max}
+              value={faktoren[z.nr] !== undefined ? faktoren[z.nr] : String(z.faktor)}
+              onChange={function(e){ var n = Object.assign({}, faktoren); n[z.nr] = e.target.value; setFaktoren(n); }}
+              style={Object.assign({}, feld, { width: 66, flex: "0 0 auto" })} />
+          </div>
+          {z.faktor > z.schwelle && <input value={begruendungen[z.nr] || ""} placeholder="Begründung"
+            onChange={function(e){ var n = Object.assign({}, begruendungen); n[z.nr] = e.target.value; setBegruendungen(n); }}
+            style={Object.assign({}, feld, { width: "100%", marginTop: 3 })} />}
+        </div>;
+      })}
+      <div style={{ borderTop: "1px solid rgba(0,0,0,.12)", marginTop: 6, paddingTop: 6, fontSize: 11, color: "#2D3748" }}>
+        <div style={summenzeile}><span>Summe Gebühren</span><span>{goaeGeld(erg.summeGebuehren)}</span></div>
+        <div style={summenzeile}><span>Summe Auslagen</span><span>{goaeGeld(erg.summeAuslagen)}</span></div>
+        <div style={Object.assign({}, summenzeile, { fontWeight: 700 })}><span>Gesamt</span><span>{goaeGeld(erg.gesamt)}</span></div>
+      </div>
+      {erg.alternative && function(){
+        var betragSonder  = wahl === "beratung" ? erg.alternative.betragAndere : erg.alternative.betragGewaehlt;
+        var betragWahl    = wahl === "beratung" ? erg.alternative.betragGewaehlt : erg.alternative.betragAndere;
+        return <div style={{ marginTop: 6 }}>
+          <div style={cat}>Wahl im Behandlungsfall</div>
+          <div style={row}>
+            <div style={chip(wahl !== "beratung")} onClick={function(){ setWahl("sonder"); }}>Sonderleistungen ansetzen · {goaeGeld(betragSonder)}</div>
+            <div style={chip(wahl === "beratung")} onClick={function(){ setWahl("beratung"); }}>Stattdessen Nr. 1 und 5 · {goaeGeld(betragWahl)}</div>
+          </div>
+        </div>;
+      }()}
+      {erg.hinweise.length > 0 && <div style={{ marginTop: 6 }}>
+        {erg.hinweise.map(function(h, i){ return <div key={i} style={{ fontSize: 10, color: "#8A5A00", lineHeight: 1.5, marginTop: 2 }}>· {h}</div>; })}
+      </div>}
+      <div style={{ fontSize: 9, color: "#718096", marginTop: 8, lineHeight: 1.5 }}>
+        Im Aufbau. Nicht von einer Abrechnungsstelle geprüft. {(GOAE._GOAE_META || {}).fassung || ""}</div>
+      <div onClick={kopieren} style={{ display: "inline-block", marginTop: 6, padding: "6px 14px", borderRadius: 6,
+        background: "#00897B", color: "#F5F7FA", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>{kopiert ? "Kopiert" : "Kopieren"}</div>
+    </div>
+  </Sec>;
+}
+
 function Sec({ title, children, open, onToggle }) {
   return (
     <div style={{ border: "1px solid #D6E2E3", borderRadius: 10, background: "#fff", marginBottom: 8, overflow: "hidden" }}>
@@ -3271,6 +3732,10 @@ var _s = useState, _m = useMemo;
   // Grundlage der Ziele: ../Fuss-Track/nonop-ziele.md (Uebergabetabelle).
   // ==========================================================================
   var aups = _s(true), qrAktiv = aups[0], setQrAktiv = aups[1];
+  // Auftrag GOAE 1 (31.12.2026): einziger neuer Zustand des Briefes. Der
+  // GOAE-Abschnitt haelt seine Felder selbst; „Neu" gibt ihm einen neuen key
+  // und setzt ihn damit vollstaendig zurueck (auch wieder zugeklappt).
+  var gor = _s(0), goaeReset = gor[0], setGoaeReset = gor[1];
   // Nachbehandlungsschema. Waehlbar, wo PATIENT_VARIANTEN fuer den Chip oder
   // sein Ziel Varianten kennt (siehe aufVarianten).
   var avs = _s("einfach"), aufVariante = avs[0], setAufVariante = avs[1];
@@ -5138,6 +5603,7 @@ var _s = useState, _m = useMemo;
     setAufVariante("einfach"); setFreitextAnam(""); setKv2Anlass(""); setKv2Feld({});
     setKv2OpDatum(""); setKv2Sel(kv2StandardAllgemein); setLapidusRezidiv(false);
     setQrAktiv(true); setZeAktiv({});
+    setGoaeReset(function(n){ return n + 1; });
     showToast("🔄 Alle Felder zurückgesetzt!");
   }
   // Der Reset-Knopf sitzt in der Kopfleiste (App); sie bekommt die Funktion hier.
@@ -6429,6 +6895,27 @@ var _s = useState, _m = useMemo;
         </div>}
 
       </div>}
+
+        {/* Auftrag GOAE 1 (31.12.2026): „GOÄ (im Aufbau)" — letzter aufklappbarer
+            Abschnitt, nach ⑥ Abschluss & Empfehlung und vor „Vorschau & Export",
+            in allen Pfaden und Anlaessen. Der Riegel goaeAktiv() umschliesst
+            alles: ist er zu, wird hier nichts erzeugt und nichts gelesen. */}
+        {goaeAktiv() && function(){
+          // Sonographie: gesetzte Strukturen mit Bezeichnung und Seite; bei
+          // „Bds." zwei Eintraege. Duplex („immer") zaehlt nicht als Organ.
+          var gSono = [];
+          availSono.filter(function(id){ return sonoState[id] && !SONO.STRUKTUREN[id].immer; }).forEach(function(id){
+            var l = SONO.STRUKTUREN[id].label;
+            if (seite === "bds") { gSono.push(l + " rechts"); gSono.push(l + " links"); }
+            else if (seite === "rechts" || seite === "links") gSono.push(l + " " + seite);
+            else gSono.push(l);
+          });
+          var gDuplex = availSono.some(function(id){ return sonoState[id] && SONO.STRUKTUREN[id].immer; });
+          var gScore = !!(String(scEfas).trim() || String(scEfasSport).trim() || String(scFaos).trim() || String(scVas).trim());
+          var gBefund = Object.keys(befState).some(function(k){ return !!befState[k]; });
+          return <GoaeAbschnitt key={goaeReset} sono={gSono} duplex={gDuplex} score={gScore}
+            befund={gBefund} ersterTermin={!kontrolleMode} kv2={kontrolleMode ? kv2Sel : null} />;
+        }()}
 
         {/* Fund A1: Die Karte hing im Diagnose-Block und war damit in den
             Sonder-Flows unerreichbar — unter 1024 px gab es dort keinen Weg,
@@ -12971,6 +13458,15 @@ function selbsttestTestfaelle(){
     .catch(function(){ return null; });
 }
 
+// Auftrag GOAE 1 (31.12.2026): Die GOAE-Testfaelle liegen wie die Hybrid-DRG-
+// Testfaelle im Wurzelverzeichnis. Fehlen sie, entfaellt Pruefung 25.
+function selbsttestGoaeTestfaelle(){
+  return fetch("goae_testfaelle.json?v="+Date.now())
+    .then(function(r){ if(!r.ok) throw new Error("HTTP "+r.status); return r.text(); })
+    .then(function(t){ return JSON.parse(t); })
+    .catch(function(){ return null; });
+}
+
 function selbsttestLaden(){
   var L = window._DATEN_LADEWEG || {gruppen:[], datei:{}, supabase:false, bucket:"", zuordnungPfad:"zuordnung/implantat_zuordnung.json"};
   function messen(name, holen){
@@ -12993,10 +13489,27 @@ function selbsttestLaden(){
   });
   dateien.push(messen(L.zuordnungPfad, repo(L.zuordnungPfad)));
   dateien.push(messen("kurzlinks.json", repo("kurzlinks.json")));
+  // Auftrag GOAE 1 (31.12.2026): goae.json ist optional. Fehlt sie, steht sie
+  // als fehlend in der Liste und loest keinen Fehler aus; die Pruefungen (24)
+  // und (25) entfallen dann ohne Meldung.
+  var goaeDatei = (L.goaeDatei || "goae.json");
+  var goaeOrt = (L.supabase && window._SB) ? goaeDatei : "data/"+goaeDatei;
+  var goaeFaelle = {wert:null};
+  dateien.push(messen(goaeOrt, function(){
+      if (L.supabase && window._SB) return window._SB.storage.from(L.bucket).download(goaeDatei).then(function(r){
+        if (r.error) throw new Error(goaeDatei+": "+(r.error.message||"Download fehlgeschlagen"));
+        return r.data.text(); });
+      return fetch("data/"+goaeDatei+"?v="+Date.now()).then(function(r){
+        if(!r.ok) throw new Error("data/"+goaeDatei+": HTTP "+r.status); return r.text(); });
+    }).then(function(x){
+      return selbsttestGoaeTestfaelle().then(function(tf){ goaeFaelle.wert = tf; return x; });
+    }).catch(function(){ return {name:goaeOrt+" (fehlt, optional)", ms:0, bytes:0, json:null}; }));
   return Promise.all(dateien).then(function(liste){
     var D = {}; L.gruppen.forEach(function(g,i){ D[g] = liste[i].json; });
     D.zuordnung = liste[L.gruppen.length].json;
     D.kurzlinks = liste[L.gruppen.length+1].json;
+    D.goae = liste[L.gruppen.length+2].json;
+    D.goaeTestfaelle = goaeFaelle.wert;
     return selbsttestMerkblaetter(L).then(function(mb){
       D.merkblaetter = mb;
       return selbsttestTestfaelle().then(function(tf){
@@ -13525,6 +14038,52 @@ function selbsttestPruefen(D){
 
   p.push({nr:"13", art:"Fehler", titel:"OP-Bericht-Zuordnung: Schlüssel ohne Eintrag in OP_STEUERUNG", treffer:p13});
   p.push({nr:"14", art:"Fehler", titel:"OP-Bericht-Zuordnung: Modifikator-ID ohne Eintrag", treffer:p14});
+
+  // 24 und 25 (Auftrag GOAE 1, 31.12.2026). Beide entfallen ohne Meldung, wenn
+  // goae.json fehlt — das Feature ist dann nicht ausgeliefert.
+  var GO = D.goae && D.goae.ZIFFERN ? D.goae : null;
+  if (GO) {
+    var GZ = GO.ZIFFERN, GRa = GO.RAHMEN || {}, GRe = GO.REGELN || {}, p24 = [];
+    (GO.MASSNAHMEN || []).forEach(function(m){
+      (m.varianten || []).forEach(function(v){
+        (v.ziffern || []).forEach(function(nr){
+          if (!(nr in GZ)) p24.push("MASSNAHMEN " + m.id + "/" + v.id + ": Nr. " + nr + " fehlt in ZIFFERN");
+        });
+      });
+    });
+    Object.keys(GZ).forEach(function(nr){
+      var z = GZ[nr] || {};
+      if (!(z.rahmen in GRa)) p24.push("Nr. " + nr + ": Rahmen „" + z.rahmen + "“ fehlt in RAHMEN");
+      if (typeof z.punkte !== "number" || !isFinite(z.punkte) || Math.round(z.punkte) !== z.punkte)
+        p24.push("Nr. " + nr + ": Punktzahl „" + z.punkte + "“ ist keine ganze Zahl");
+    });
+    (GRe.exklusiv || []).forEach(function(gr){
+      (gr || []).forEach(function(nr){ if (!(nr in GZ)) p24.push("REGELN.exklusiv: Nr. " + nr + " fehlt in ZIFFERN"); });
+    });
+    (GRe.nr3NurNeben || []).forEach(function(nr){
+      if (!(nr in GZ)) p24.push("REGELN.nr3NurNeben: Nr. " + nr + " fehlt in ZIFFERN");
+    });
+    p.push({nr:"24", art:"Fehler", titel:"goae.json: Maßnahmen, Ziffern, Rahmen", treffer:eindeutig(p24)});
+
+    var faelle = (D.goaeTestfaelle || {}).faelle;
+    if (faelle) {
+      var p25 = [];
+      faelle.forEach(function(f){
+        var e = f.erwartet || {}, r;
+        try { r = goaeBerechne(f.eingabe || {}, GO); }
+        catch(ex){ p25.push(f.name + ": Rechner bricht ab (" + ((ex && ex.message) || ex) + ")"); return; }
+        var ist = r.zeilen.map(function(z){ return [z.nr, z.anzahl, z.faktor, z.betrag]; });
+        if (JSON.stringify(ist) !== JSON.stringify(e.zeilen || []))
+          p25.push(f.name + ": Zeilen " + JSON.stringify(ist) + " statt " + JSON.stringify(e.zeilen || []));
+        ["summeGebuehren", "summeAuslagen", "gesamt"].forEach(function(k){
+          if (r[k] !== e[k]) p25.push(f.name + ": " + k + " " + r[k] + " statt " + e[k]);
+        });
+        if (JSON.stringify(r.hinweise) !== JSON.stringify(e.hinweise || []))
+          p25.push(f.name + ": Hinweise " + JSON.stringify(r.hinweise) + " statt " + JSON.stringify(e.hinweise || []));
+      });
+      p.push({nr:"25", art:"Fehler", titel:"GOÄ-Rechner: Testfälle", treffer:p25});
+    }
+  }
   return p;
 }
 function selbsttestNachLadezeit(pr){ return parseInt(pr.nr, 10) > 10;
@@ -13651,6 +14210,9 @@ function EinstellungenView({onSelect, onRundgang}){
   const P="#10535B", TINT="#E6F0F1", LINIE="#D6E2E3", GRAU="#5C6660", TINTE="#1D2421";
   const [email, setEmail] = useState("");
   const [gross, setGross] = useState(schriftGelesen());
+  // Auftrag GOAE 1 (31.12.2026): Schalterstellung der GOAE-Ziffern. Nur sie
+  // wird gespeichert, wie die Schriftgroesse auch (localStorage).
+  const [goaeAn, setGoaeAn] = useState(goaeGelesen());
   const [zeigeTipp, setZeigeTipp] = useState(false);
   const [pwOffen, setPwOffen] = useState(false);
   const [pw1, setPw1] = useState(""), [pw2, setPw2] = useState("");
@@ -13675,6 +14237,10 @@ function EinstellungenView({onSelect, onRundgang}){
     setGross(neu);
     try{ localStorage.setItem(SCHRIFT_MERKER, neu ? "gross" : "normal"); }catch(e){}
     schriftAnwenden(neu);
+  }
+  function goaeUmschalten(neu){
+    setGoaeAn(neu);
+    goaeMerken(neu);
   }
   function passwortSpeichern(){
     if (pw1.length < 8) { setMeldung("Das Passwort braucht mindestens acht Zeichen."); return; }
@@ -13731,6 +14297,24 @@ function EinstellungenView({onSelect, onRundgang}){
       {zeigeTipp && <div style={{padding:"10px 14px",borderTop:"1px solid "+LINIE}}>
         <HomescreenKarte alsSchritt={true} onClose={function(){}}/></div>}
     </div>
+
+    {/* ---- Abrechnung (Auftrag GOAE 1, 31.12.2026) ----
+        Nur sichtbar, wenn goae.json geladen ist. Voreinstellung: aus. */}
+    {!!GOAE && <div style={kasten}>
+      <div style={kopf}>Abrechnung</div>
+      <div style={{padding:"12px 14px",borderTop:"1px solid "+LINIE}}>
+        <div style={{fontSize:13,marginBottom:8}}>GOÄ-Ziffern im Sprechstundenbrief</div>
+        <div style={{display:"flex",gap:8}}>
+          {[["Aus",false],["An",true]].map(function(o){
+            return <div key={o[0]} onClick={()=>goaeUmschalten(o[1])}
+              style={{padding:"7px 18px",borderRadius:8,fontSize:13,cursor:"pointer",fontWeight:600,
+                border:"1px solid "+(goaeAn===o[1]?P:LINIE), background: goaeAn===o[1]?P:"#fff",
+                color: goaeAn===o[1]?"#fff":GRAU}}>{o[0]}</div>;
+          })}
+        </div>
+        <div style={{fontSize:11,color:GRAU,marginTop:8,lineHeight:1.55}}>{GOAE_VERMERK}</div>
+      </div>
+    </div>}
 
     {/* ---- Konto ---- */}
     <div style={kasten}>
