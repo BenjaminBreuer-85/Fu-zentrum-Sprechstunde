@@ -6,6 +6,7 @@
 //   beratung: "keine" | "kurz" | "ab10" | "ab20",
 //   nr34Bestaetigt: bool,            // Voraussetzungen der Nr. 34 ausdrücklich bestätigt
 //   ersterTermin: bool,              // erster Termin im Behandlungsfall (Monat, dieselbe Erkrankung)
+//   behandlungsfallWahl: "sonder" | "beratung",  // nur wenn nicht erster Termin: Sonderleistungen (Voreinstellung) oder stattdessen Nr. 1 und 5
 //   untersuchung: "keine" | "symptom" | "voll",
 //   neuro: bool, brief: bool, scores: bool,
 //   sono: ["Achillessehne rechts", ...],              // untersuchte Strukturen
@@ -92,13 +93,29 @@ function goaeBerechne(eingabe, G){
   } else if (E.beratung === "kurz") beratung = "1";
   if (beratung) roh.unshift({nr: beratung, anzahl: 1, zusatz: "", quelle: "beratung"});
 
-  // 6 Nr. 1 und Nr. 5 neben Sonderleistungen nur am ersten Termin im Behandlungsfall
+  // 6 Nr. 1 und Nr. 5 neben Sonderleistungen nur am ersten Termin im Behandlungsfall.
+  //   Der Arzt kann wählen: Sonderleistungen ansetzen (Voreinstellung) oder stattdessen Nr. 1 und 5.
+  var faktorVon = function(nr){ var ra = G.RAHMEN[Z[nr].rahmen]; var f = (E.faktoren && E.faktoren[nr] != null) ? Number(E.faktoren[nr]) : ra.schwelle; return Math.min(Math.max(f, 1), ra.max); };
+  var summeVon = function(liste){ return Math.round(liste.reduce(function(a, z){ return a + goaeBetrag(Z[z.nr].punkte, faktorVon(z.nr), G) * z.anzahl * 100; }, 0)) / 100; };
+  var geld = function(v){ return v.toFixed(2).replace(".", ",") + " €"; };
   var sonder = roh.filter(function(z){ return istSonder(z.nr); });
+  var alternative = null;
   if (sonder.length && !E.ersterTermin){
     var weg = roh.filter(function(z){ return R.einmalImBehandlungsfall.indexOf(z.nr) >= 0; });
     if (weg.length){
-      roh = roh.filter(function(z){ return R.einmalImBehandlungsfall.indexOf(z.nr) < 0; });
-      hinweise.push("Nr. " + weg.map(function(z){ return z.nr; }).join(" und ") + (weg.length > 1 ? " entfallen" : " entfällt") + ": neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin.");
+      var sEinmal = summeVon(weg), sSonder = summeVon(sonder);
+      var nrWeg = weg.map(function(z){ return z.nr; }).join(" und ");
+      var nrSonder = sonder.map(function(z){ return z.nr.replace(/A$/, " analog"); }).filter(function(v, i, a){ return a.indexOf(v) === i; }).join(", ");
+      if (E.behandlungsfallWahl === "beratung"){
+        roh = roh.filter(function(z){ return !istSonder(z.nr); });
+        hinweise.push("Nr. " + nrSonder + " nicht angesetzt: Im Behandlungsfall ist stattdessen Nr. " + nrWeg + " gewählt (" + geld(sEinmal) + " statt " + geld(sSonder) + ").");
+        alternative = {wahl: "sonder", betragGewaehlt: sEinmal, betragAndere: sSonder};
+      } else {
+        roh = roh.filter(function(z){ return R.einmalImBehandlungsfall.indexOf(z.nr) < 0; });
+        hinweise.push("Nr. " + nrWeg + (weg.length > 1 ? " entfallen" : " entfällt") + ": neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin.");
+        if (sEinmal > sSonder) hinweise.push("Wahlmöglichkeit: Nr. " + nrWeg + " statt der Sonderleistungen ergäbe " + geld(sEinmal) + " statt " + geld(sSonder) + ".");
+        alternative = {wahl: "beratung", betragGewaehlt: sSonder, betragAndere: sEinmal};
+      }
     }
   }
 
@@ -136,7 +153,7 @@ function goaeBerechne(eingabe, G){
   var ausl = (E.auslagen || []).filter(function(a){ return a && a.art && a.betrag > 0; });
   var sa = Math.round(ausl.reduce(function(a, x){ return a + x.betrag * 100; }, 0)) / 100;
   gewaehlt.forEach(function(x){ if (mById[x.id].auslage && !ausl.length) hinweise.push(mById[x.id].label + ": Auslagen (Art und Betrag) fehlen."); });
-  return {zeilen: zeilen, auslagen: ausl, hinweise: hinweise.filter(function(v, i, a){ return a.indexOf(v) === i; }),
+  return {zeilen: zeilen, alternative: alternative, auslagen: ausl, hinweise: hinweise.filter(function(v, i, a){ return a.indexOf(v) === i; }),
           summeGebuehren: sg, summeAuslagen: sa, gesamt: Math.round((sg + sa) * 100) / 100};
 }
 if (typeof module !== "undefined") module.exports = {goaeBerechne: goaeBerechne, goaeBetrag: goaeBetrag};

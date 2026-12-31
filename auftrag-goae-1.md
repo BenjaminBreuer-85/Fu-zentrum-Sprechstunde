@@ -4,9 +4,9 @@ Stand: 31.12.2026 · Freigabe des Autors 31.12.2026 („Mache gleich rein, aber 
 
 Beilagen der Cowork-Sitzung:
 
-- `goae_rechner.js` (md5 bd5ec200): der Rechner als reine Funktion. Bitte unverändert übernehmen.
-- `goae_testfaelle.json` (md5 60aa42be): 28 Fälle mit erwartetem Ergebnis.
-- `data/goae.json` (md5 5b2d5699): Katalog. Kommt nach dem Push, nicht Teil des Commits.
+- `goae_rechner.js` (md5 32eb7f17): der Rechner als reine Funktion. Bitte unverändert übernehmen.
+- `goae_testfaelle.json` (md5 7f0b8d47): 31 Fälle mit erwartetem Ergebnis.
+- `data/goae.json` (md5 f4eca9a8): Katalog. Kommt nach dem Push, nicht Teil des Commits.
 
 ## Grundsatz
 
@@ -14,6 +14,17 @@ Beilagen der Cowork-Sitzung:
 - Der Brieftext ändert sich nie. Die Ziffern stehen in einer eigenen Karte auf der Eingabeseite.
 - Im Code steht kein Betrag, keine Punktzahl und keine Ziffernregel. Alles kommt aus `goae.json`.
 - Keine Speicherung von Falldaten. Gespeichert wird nur die Schalterstellung.
+
+## Unverändert-Garantie (Vorgabe des Autors 31.12.2026)
+
+Die bestehende App und ihre Struktur bleiben ohne die GOÄ-Funktion vollständig unverändert. Dafür gilt:
+
+1. **Ein Riegel.** Eine einzige Bedingung `goaeAktiv` (Schalter an und `goae.json` geladen) umschließt alles Neue im Brief. Ist sie falsch, wird der Abschnitt nicht erzeugt, es läuft kein neuer Effekt und kein neuer Zustand wird gelesen.
+2. **Nur Hinzufügungen.** Keine bestehende Funktion liest GOÄ-Zustand: nicht die Brief-Erzeugung, nicht das Kopieren, nicht QR, nicht die Erlössimulation, nicht der OP-Bericht. Bestehende Zeilen werden nur an vier Einhängepunkten berührt: Ladeliste, Einstellungen, eine Stelle im Brief vor „Vorschau & Export“, `resetAll()`.
+3. **Eigene Datei.** Keine vorhandene Datendatei wird geändert oder erweitert.
+4. **Keine Verschiebung.** Reihenfolge, Nummerierung und Inhalt der Abschnitte ① bis ⑥, die Kopfleiste und „Vorschau & Export“ bleiben gleich, auch bei eingeschaltetem Schalter.
+
+Bitte in der Vollzugsmeldung jede bestehende Zeile nennen, die geändert wurde (nicht nur verschoben), mit Begründung.
 
 ## Änderungen
 
@@ -35,7 +46,12 @@ Neuer Kasten „Abrechnung“ vor „Konto“, nur sichtbar, wenn `goae.json` ge
 
 ### 4. Sprechstundenbrief: Abschnitt „GOÄ (im Aufbau)“
 
-Sichtbar, wenn der Schalter an ist und `goae.json` geladen ist. Der Abschnitt steht als letzter aufklappbarer Abschnitt der Eingabeseite, in allen Pfaden und Anlässen des Briefes.
+Sichtbar, wenn der Schalter an ist und `goae.json` geladen ist. Entscheidung des Autors 31.12.2026: ein einziger Abschnitt, kein zweiter für die Maßnahmen.
+
+- **Ort:** nach „⑥ Abschluss & Empfehlung“ und vor „Vorschau & Export“, in allen Pfaden und Anlässen des Briefes als letzter aufklappbarer Abschnitt.
+- **Aussehen:** dieselbe Abschnitts-Komponente wie ① bis ⑥, Titel „GOÄ (im Aufbau)“ ohne Kreisnummer, beim Öffnen des Briefes und nach „Neu“ zugeklappt.
+- **Aufbau im aufgeklappten Zustand, in dieser Reihenfolge:** der Vermerk „Noch im Aufbau. Ziffern und Beträge sind nicht von einer Abrechnungsstelle geprüft.“; „1 · Angaben zum Termin“; „2 · Maßnahmen am Termin“; „3 · Ziffern und Summe“.
+- Skizzen der Cowork-Sitzung: „GOAE Skizze 1 zugeklappt.png“ und „GOAE Skizze 2 aufgeklappt.png“.
 
 **Eingaben, eigener Zustand, alle in `resetAll()`:**
 
@@ -52,6 +68,15 @@ Sichtbar, wenn der Schalter an ist und `goae.json` geladen ist. Der Abschnitt st
 | Duplex-Zuschlag (401) | Schalter | an, sobald im Sonographie-Baustein eine Struktur mit dem Merkmal `immer` (Duplex) gesetzt ist; von Hand schaltbar |
 | Maßnahmen | Chips aus `MASSNAHMEN`, gruppiert nach `gruppe`. Gewählte Maßnahme zeigt: Varianten als Chips (bei mehr als einer), Textfeld „Ort“ (wenn `ort`), Zähler „Anzahl“ (wenn `anzahl`), den Text `hinweis` klein darunter. | keine |
 | Auslagen | Zeilen mit „Art“ (Text) und „Betrag“ (Euro), hinzufügen und entfernen | keine |
+
+**Automatisches Füllen aus dem Brief** (Vorgabe des Autors 31.12.2026: Der Abschnitt füllt sich mit dem Ausfüllen des Briefes, soweit der Brief die Maßnahme hergibt):
+
+- Abgeleitete Angaben laufen live mit und tragen in der Auswahl den kleinen Vermerk „aus dem Brief“. Der Nutzer kann jede einzeln abwählen; eine abgewählte Ableitung kommt bis „Neu“ nicht wieder.
+- Fest abgeleitet werden: Sonographie-Strukturen, Duplex, Score, Brief, die Voreinstellung der Untersuchung und „Erster Termin“ (siehe Tabelle oben).
+- Aus der Verlaufskontrolle kommen die Maßnahmen über die Tabelle `ABLEITUNG_KONTROLLE` in `goae.json`: Ist der Baustein mit `gruppe` und `id` gewählt (`kv2Sel`), gilt die Maßnahme `massnahme` mit `variante` als gewählt. Im Code steht keine Zuordnung.
+- Nicht abgeleitet werden Beratungsdauer, Nr. 7, Nr. 800 und Nr. 34. Diese wählt der Arzt.
+
+**Wahl im Behandlungsfall:** Liefert der Rechner `alternative`, zeigt die Karte unter der Summe zwei Chips „Sonderleistungen ansetzen“ und „Stattdessen Nr. 1 und 5“ mit beiden Beträgen; die Auswahl geht als `behandlungsfallWahl` in die Eingabe. Voreinstellung „Sonderleistungen ansetzen“.
 
 **Karte mit dem Ergebnis** (Aufruf `goaeBerechne` bei jeder Änderung):
 
@@ -88,11 +113,14 @@ Der Text enthält keine Patientendaten. Die Zeilen „entsprechend“, „Begrü
 
 ## Erwartung
 
+Drei Lagen, in denen alles zeichengleich zum Stand 29c622ef sein muss: (a) `goae.json` fehlt, (b) Datei vorhanden und Schalter aus, (c) Schalter an, dann gilt es für Brieftext, Kopiertext des Briefes und alle bestehenden Abschnitte.
+
 Schalter aus (Standard) oder `goae.json` fehlt:
 
 - Kein neuer Abschnitt im Brief. Ohne `goae.json` auch kein Kasten „Abrechnung“.
 - Alle Matrizen zeichengleich zum Stand 29c622ef: Fuß-Briefe 111, UC-Briefe 53, OP-Berichte Fuß 28, UC-OP-Berichte 46, Metallentfernung 26, Erlöskarte Metallentfernung 108, Verlaufskontrolle und ZNA 26, Endoprothetik 13. Stand 2026 ebenso.
 - Selbsttest: 0 Fehler, Werte wie bisher.
+- Der gesamte Seitentext (nicht nur die Briefvorschau) von Startseite, Einstellungen, Sprechstundenbrief und OP-Bericht ist gleich; Bildschirmfotos bei 375 px und 1400 px sind pixelgleich. In Lage (b) kommt in den Einstellungen nur der Kasten „Abrechnung“ dazu.
 
 Schalter an, mit den Prüfdaten:
 
@@ -101,6 +129,7 @@ Schalter an, mit den Prüfdaten:
 - Verlaufskontrolle, Brief aus, Beratung „unter 10 Min.“, Untersuchung „symptombezogen“, Injektion ins Gelenk mit Ort: eine Zeile 255 zu 12,74 €; Hinweis „Nr. 1 und 5 entfallen: …“.
 - Erster Termin, Brief aus, Beratung „unter 10 Min.“, Untersuchung „symptombezogen“, zwei Injektionen (Anzahl 2), Hyaluronsäure mit Auslage 89,90 €: Zeilen 1, 5, 255 (2x); Gebühren 46,92 €, Gesamt 136,82 €.
 - Zweitmeinung: Beratung „ab 20 Min.“ ohne bestätigte Nr. 34, erster Termin, Untersuchung „vollständig“, neurologische Untersuchung, Brief, Sonographie mit drei Strukturen, Duplex: Zeilen 1, 7, 800, 75, 410, 420 (2x), 401 (Faktor 1,0, nicht änderbar); Gebühren 147,30 €. Mit bestätigter Nr. 34: 176,80 €. Mit einem Score zusätzlich Nr. 857: 159,47 € und 188,97 €.
+- Verlaufskontrolle, Anlass „Wundkontrolle“ mit „Der Verband wurde erneuert.“, Brief aus, Beratung „unter 10 Min.“, Untersuchung „symptombezogen“: Die Maßnahme „Verband“ ist ohne Zutun gewählt und trägt „aus dem Brief“; eine Zeile 200 zu 6,03 €; Hinweis „Wahlmöglichkeit: Nr. 1 und 5 statt der Sonderleistungen ergäbe 21,44 € statt 6,03 €.“ Nach Wahl „Stattdessen Nr. 1 und 5“: Zeilen 1 und 5, 21,44 €.
 - Faktor der Nr. 1 auf 3,5 gesetzt: Feld „Begründung“ erscheint, Hinweis „Begründung fehlt“, bis Text eingetragen ist.
 - „Neu“ setzt alle Felder des Abschnitts zurück. Selbsttest (15) „Reset unvollständig“ bleibt 0.
 - Selbsttest (24) und (25): 0 Treffer.
