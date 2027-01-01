@@ -1746,8 +1746,8 @@ function goaeZahl(v){ return String(v).replace(".", ","); }
 // („1,0"), damit die Liste eine gleiche Breite hat.
 function goaeStufe(v){ return Number(v).toFixed(1).replace(".", ","); }
 
-// --- Rechner, unveraendert aus goae_rechner.js (md5 1686930e) ---------------
-// GOÄ-Rechner für den Sprechstundenbrief, Version 3 (Referenz der Cowork-Sitzung, 31.12.2026).
+// --- Rechner, unveraendert aus goae_rechner.js (md5 a09c83a5) ---------------
+// GOÄ-Rechner für den Sprechstundenbrief, Version 4 (Referenz der Cowork-Sitzung, 01.01.2027).
 // Reine Funktion ohne Seiteneffekte: goaeBerechne(eingabe, G) -> {zeilen, alternative, auslagen, hinweise, summeGebuehren, summeAuslagen, gesamt, luecken, belege, mass}
 // G ist der Inhalt von data/goae.json. Alle Zahlen und Regeln kommen aus G; hier steht kein Betrag.
 //
@@ -2059,6 +2059,40 @@ function goaeBerechne(eingabe, G){
           summeGebuehren: sg, summeAuslagen: sa, gesamt: Math.round((sg + sa) * 100) / 100,
           luecken: luecken, belege: belege, mass: mass};
 }
+// Rechnungstext (Auftrag GOÄ 4): nur der Leistungsteil nach § 12 GOÄ, zum Einfügen in eine Briefvorlage.
+// erg = Ergebnis von goaeBerechne; angaben = {datum: "TT.MM.JJJJ", diagnose: "..."}; Wortlaut aus G.RECHNUNG.
+// Ergebnis: {text, fehlt: [Nummern ohne Begründung], beleg: bool, hinweise: [Texte für die Anzeige neben der Schaltfläche]}
+function goaeRechnungText(erg, angaben, G){
+  var W = G.RECHNUNG, A = angaben || {};
+  if (!W) return {text: "", fehlt: [], beleg: false, hinweise: []};
+  var fuell = function(vorlage, w){ return String(vorlage).replace(/\{(\w+)\}/g, function(_, k){ return w[k] != null ? w[k] : ""; }); };
+  var geld = function(v){ return (Math.round(v * 100) / 100).toFixed(2).replace(".", ",") + " €"; };
+  var fach = function(f){ return Number(f).toFixed(1).replace(".", ","); };
+  var z = [W.titel], fehlt = [];
+  if (A.datum) z.push(fuell(W.datum, {datum: A.datum}));
+  if (A.diagnose && String(A.diagnose).trim()) z.push(fuell(W.diagnose, {diagnose: String(A.diagnose).trim()}));
+  z.push("");
+  erg.zeilen.forEach(function(r){
+    var bez = r.text + (r.zusatz ? fuell(W.zusatz, {zusatz: r.zusatz}) : "");
+    if (r.analog) bez += fuell(W.analog, {nr: r.analog.nr}) + (r.analog.bezeichnung ? fuell(W.analogBezeichnung, {bezeichnung: r.analog.bezeichnung}) : "");
+    z.push(fuell(W.zeile, {nr: r.anzeigeNr, bezeichnung: bez, anzahl: r.anzahl > 1 ? fuell(W.anzahl, {n: r.anzahl}) : "", faktor: fach(r.faktor), betrag: geld(r.betrag)}));
+    if (r.faktor > r.schwelle){
+      var b = (r.begruendung || "").trim();
+      if (!b) fehlt.push(r.anzeigeNr);
+      z.push(fuell(W.begruendung, {text: b || W.begruendungLeer}));
+    }
+  });
+  z.push("");
+  z.push(fuell(W.summe, {betrag: geld(erg.summeGebuehren)}));
+  erg.auslagen.forEach(function(a){ z.push(fuell(W.auslage, {art: a.art, betrag: geld(a.betrag)})); });
+  z.push(fuell(W.gesamt, {betrag: geld(erg.gesamt)}));
+  var beleg = erg.auslagen.some(function(a){ return a.betrag > W.belegAb; });
+  var hinweise = [];
+  if (!erg.zeilen.length && !erg.auslagen.length) hinweise.push(W.hinweisLeer);
+  if (fehlt.length) hinweise.push(fuell(W.hinweisFehlt, {liste: fehlt.join(", ")}));
+  if (beleg) hinweise.push(W.hinweisBeleg);
+  return {text: z.join("\n"), fehlt: fehlt, beleg: beleg, hinweise: hinweise};
+}
 // --- Ende des uebernommenen Rechners ---------------------------------------
 
 // Auftrag GOAE 2 (31.12.2026): Die Regionen der Bildgebung standen bisher
@@ -2136,6 +2170,15 @@ function GoaeAbschnitt(props){
   const [sonoOrgane, setSonoOrgane] = useState("");
   const [wahl, setWahl] = useState("sonder");
   const [kopiert, setKopiert] = useState(false);
+  // Auftrag GOAE 4: Leistungsdatum fuer den Rechnungstext und den Kopiertext,
+  // voreingestellt auf heute. Faellt mit dem Abschnitt bei „Neu" zurueck.
+  const [datum, setDatum] = useState(function(){
+    // TT.MM.JJJJ mit fuehrenden Nullen — toLocaleDateString liefert je nach
+    // Umgebung „1.1.2027", der Rechnungstext verlangt die feste Form.
+    var d = new Date(), zz = function(n){ return (n < 10 ? "0" : "") + n; };
+    return zz(d.getDate()) + "." + zz(d.getMonth() + 1) + "." + d.getFullYear();
+  });
+  const [rkopiert, setRkopiert] = useState(false);
 
   var cat   = { fontSize: 10, fontWeight: 700, textTransform: "uppercase", letterSpacing: 1, color: "#718096", margin: "10px 0 4px" };
   var row   = { display: "flex", flexWrap: "wrap", gap: 3 };
@@ -2156,6 +2199,9 @@ function GoaeAbschnitt(props){
   // Fehlen sie, sieht der Abschnitt aus wie in Auftrag GOAE 1 und rechnet so.
   var PR  = GOAE.PRUEFUNGEN || null;
   var BEG = GOAE.BEGRUENDUNGEN || null;
+  // Auftrag GOAE 4: Ohne diesen Teil gibt es weder Datumsfeld noch die
+  // zweite Schaltflaeche; im Code steht kein Wortlaut der Rechnung.
+  var RE  = GOAE.RECHNUNG || null;
   var DOK = props.dok || null;
 
   var MASS = GOAE.MASSNAHMEN || [];
@@ -2264,7 +2310,7 @@ function GoaeAbschnitt(props){
 
   function kopierText(){
     var z = [];
-    z.push("GOÄ, Termin vom " + new Date().toLocaleDateString("de-DE"));
+    z.push("GOÄ, Termin vom " + (RE ? datum : new Date().toLocaleDateString("de-DE")));
     erg.zeilen.forEach(function(r){
       z.push(r.anzeigeNr + "  " + r.text + (r.zusatz ? ", " + r.zusatz : "") + "  " + r.anzahl + "x  Faktor " + goaeZahl(r.faktor) + "  " + goaeGeld(r.betrag));
       if (r.analog) z.push("  entsprechend Nr. " + r.analog.nr + (r.analog.bezeichnung ? ": " + r.analog.bezeichnung : ""));
@@ -2275,14 +2321,22 @@ function GoaeAbschnitt(props){
     if (erg.hinweise.length) { z.push("Hinweise:"); erg.hinweise.forEach(function(h){ z.push("  " + h); }); }
     return z.join("\n");
   }
-  function kopieren(){
-    var t = kopierText();
-    var fertig = function(){ setKopiert(true); setTimeout(function(){ setKopiert(false); }, 2000); };
+  // Auftrag GOAE 4: Der Rechnungstext ist der Leistungsteil fuer die eigene
+  // Briefvorlage. Den Wortlaut liefert GOAE.RECHNUNG, die Diagnosezeile der
+  // Brief. Ohne RECHNUNG liefert der Rechner einen leeren Text.
+  var rechnung = RE ? goaeRechnungText(erg, { datum: datum, diagnose: props.diagnose || "" }, GOAE) : null;
+  function inZwischenablage(t, fertig){
     var ersatz = function(x){ var ta = document.createElement("textarea"); ta.value = x;
       ta.style.cssText = "position:fixed;top:0;left:0;opacity:0.01;";
       document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); }catch(e){} document.body.removeChild(ta); };
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(fertig, function(){ ersatz(t); fertig(); });
     else { ersatz(t); fertig(); }
+  }
+  function rechnungKopieren(){
+    inZwischenablage(rechnung ? rechnung.text : "", function(){ setRkopiert(true); setTimeout(function(){ setRkopiert(false); }, 2000); });
+  }
+  function kopieren(){
+    inZwischenablage(kopierText(), function(){ setKopiert(true); setTimeout(function(){ setKopiert(false); }, 2000); });
   }
 
   function schalterZeile(k, abgeleitet, titel, text){
@@ -2302,6 +2356,11 @@ function GoaeAbschnitt(props){
                   borderRadius: 5, padding: "6px 8px", lineHeight: 1.5 }}>{GOAE_VERMERK}</div>
 
     <div style={h3s}>1 · Angaben zum Termin</div>
+    {RE && <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+      <span style={{ fontSize: 10, color: "#718096" }}>Leistungsdatum</span>
+      <input value={datum} onChange={function(e){ setDatum(e.target.value); }}
+        style={Object.assign({}, feld, { width: 110, flex: "0 0 auto" })} />
+    </div>}
     <div style={cat}>Beratung</div>
     <div style={row}>{[["keine", "keine"], ["kurz", "unter 10 Min."], ["ab10", "ab 10 Min."], ["ab20", "ab 20 Min."]].map(function(o){
       return <div key={o[0]} style={chip(beratung === o[0])} onClick={function(){ setBeratung(o[0]); }}>{o[1]}</div>;
@@ -2484,8 +2543,15 @@ function GoaeAbschnitt(props){
                     style={Object.assign({}, feld, { width: "100%", marginTop: 3 })} />;
                 })}
                 {g.doku ? <div style={klein}>In der Akte muss stehen: {g.doku}</div> : null}
-                {z.begruendung && z.begruendung.trim() ? <div style={{ marginTop: 4, padding: "5px 8px", borderRadius: 5,
-                  background: "rgba(0,137,123,.07)", fontSize: 11, color: "#2D3748", lineHeight: 1.5 }}>{z.begruendung}</div> : null}
+                {/* Auftrag GOAE 4: „Text bearbeiten" uebernimmt den fertigen Satz als
+                    eigenen Text. Die Chips der Gruende bleiben stehen; wird wieder
+                    einer gewaehlt, gilt erneut das Satzgeruest. */}
+                {z.begruendung && z.begruendung.trim() ? <div style={{ display: "flex", alignItems: "flex-start", gap: 4, marginTop: 4 }}>
+                  <div style={{ flex: "1 1 auto", minWidth: 0, padding: "5px 8px", borderRadius: 5,
+                    background: "rgba(0,137,123,.07)", fontSize: 11, color: "#2D3748", lineHeight: 1.5 }}>{z.begruendung}</div>
+                  <div style={Object.assign({}, chip(false), { flex: "0 0 auto", fontSize: 10, padding: "4px 8px" })}
+                    onClick={function(){ var n = Object.assign({}, begruendungen); n[z.nr] = z.begruendung.trim(); setBegruendungen(n); }}>Text bearbeiten</div>
+                </div> : null}
               </div>}
             </div>;
           }()}
@@ -2512,8 +2578,17 @@ function GoaeAbschnitt(props){
       </div>}
       <div style={{ fontSize: 9, color: "#718096", marginTop: 8, lineHeight: 1.5 }}>
         Im Aufbau. Nicht von einer Abrechnungsstelle geprüft. {(GOAE._GOAE_META || {}).fassung || ""}</div>
-      <div onClick={kopieren} style={{ display: "inline-block", marginTop: 6, padding: "6px 14px", borderRadius: 6,
-        background: "#00897B", color: "#F5F7FA", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>{kopiert ? "Kopiert" : "Kopieren"}</div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+        <div onClick={kopieren} style={{ padding: "6px 14px", borderRadius: 6,
+          background: "#00897B", color: "#F5F7FA", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>{kopiert ? "Kopiert" : "Kopieren"}</div>
+        {/* Auftrag GOAE 4: Der Rechnungstext geht in die eigene Briefvorlage. Die
+            Saetze darunter stehen samtlich in goae.json; kopiert wird immer. */}
+        {RE && <div onClick={rechnungKopieren} style={{ padding: "6px 14px", borderRadius: 6,
+          background: "#00897B", color: "#F5F7FA", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>{rkopiert ? "Kopiert" : "Rechnungstext kopieren"}</div>}
+      </div>
+      {rechnung && rechnung.hinweise.length > 0 && <div style={{ marginTop: 4 }}>
+        {rechnung.hinweise.map(function(h, i){ return <div key={i} style={{ fontSize: 10, color: "#8A5A00", lineHeight: 1.5, marginTop: 2 }}>· {h}</div>; })}
+      </div>}
     </div>
 
     {/* Auftrag GOAE 2: „4 · Pruefung". Nur mit GOAE.PRUEFUNGEN. Die Saetze
@@ -7370,8 +7445,21 @@ var _s = useState, _m = useMemo;
             neuroBereiche: dNeuro, massnahmen: dMass,
             voroperation: vorOPs ? String(stnText || "").trim() : "", bildgebung: dBild };
 
+          // Auftrag GOAE 4: Die Diagnosezeile des Briefes fuer den Rechnungstext,
+          // ohne das einleitende Wort und ohne Punkt am Ende. Hat der Brief keine
+          // (zum Beispiel die Verlaufskontrolle), bleibt der Wert leer und die
+          // Zeile „Diagnose:" entfaellt.
+          var gDiagnose = "";
+          (String(fullText || "").split("\n")).some(function(z){
+            var m = z.match(/^Diagnosen?:\s*(.+)$/);
+            if (!m) return false;
+            gDiagnose = m[1].trim().replace(/\.$/, "");
+            return true;
+          });
+
           return <GoaeAbschnitt key={goaeReset} sono={gSono} duplex={gDuplex} score={gScore}
-            befund={gBefund} ersterTermin={!kontrolleMode} kv2={kontrolleMode ? kv2Sel : null} dok={gDok} />;
+            befund={gBefund} ersterTermin={!kontrolleMode} kv2={kontrolleMode ? kv2Sel : null} dok={gDok}
+            diagnose={gDiagnose} />;
         }()}
 
         {/* Fund A1: Die Karte hing im Diagnose-Block und war damit in den
@@ -14616,6 +14704,17 @@ function selbsttestPruefen(D){
       if (typeof sAM !== "number" || sAM !== Math.floor(sAM) || sAM < 1 || sAM > 1 + sWM)
         p24.push("REGELN.sonoAuswahlMax: " + sAM + " ist keine ganze Zahl von 1 bis " + (1 + sWM));
     }
+    // Auftrag GOAE 4: Die Wortlaute der Rechnung. Geprueft wird nur, was
+    // goaeRechnungText liest; ohne RECHNUNG im Katalog entfaellt die Pruefung.
+    var RG = GO.RECHNUNG;
+    if (RG) {
+      ["titel","datum","diagnose","zeile","zusatz","analog","analogBezeichnung","anzahl",
+       "begruendung","begruendungLeer","summe","auslage","gesamt",
+       "hinweisFehlt","hinweisBeleg","hinweisLeer"].forEach(function(k){
+        if (typeof RG[k] !== "string" || !RG[k].trim()) p24.push("RECHNUNG: „" + k + "“ fehlt oder ist leer");
+      });
+      if (typeof RG.belegAb !== "number") p24.push("RECHNUNG.belegAb: keine Zahl");
+    }
     p.push({nr:"24", art:"Fehler", titel:"goae.json: Maßnahmen, Ziffern, Rahmen", treffer:eindeutig(p24)});
 
     var faelle = (D.goaeTestfaelle || {}).faelle;
@@ -14645,6 +14744,20 @@ function selbsttestPruefen(D){
         var bg = {}; r.zeilen.forEach(function(z){ if (z.begruendung) bg[z.nr] = z.begruendung; });
         if (JSON.stringify(bg) !== JSON.stringify(e.begruendungen || {}))
           p25.push(f.name + ": Begründungen " + JSON.stringify(bg) + " statt " + JSON.stringify(e.begruendungen || {}));
+      });
+      // Auftrag GOAE 4: die Rechnungstexte. Ohne RECHNUNG im Katalog
+      // entfallen diese Eintraege ohne Meldung.
+      ((D.goaeTestfaelle || {}).rechnungen || []).forEach(function(f){
+        if (f.braucht && !GO[f.braucht]) return;
+        if (!GO.RECHNUNG) return;
+        var e = f.erwartet || {}, r;
+        try { r = goaeRechnungText(goaeBerechne(f.eingabe || {}, GO), f.angaben || {}, GO); }
+        catch(ex){ p25.push(f.name + ": Rechnungstext bricht ab (" + ((ex && ex.message) || ex) + ")"); return; }
+        if (r.text !== e.text) p25.push(f.name + ": Rechnungstext weicht ab");
+        if (JSON.stringify(r.fehlt) !== JSON.stringify(e.fehlt || []))
+          p25.push(f.name + ": fehlt " + JSON.stringify(r.fehlt) + " statt " + JSON.stringify(e.fehlt || []));
+        if (JSON.stringify(r.hinweise) !== JSON.stringify(e.hinweise || []))
+          p25.push(f.name + ": Rechnungs-Hinweise " + JSON.stringify(r.hinweise) + " statt " + JSON.stringify(e.hinweise || []));
       });
       p.push({nr:"25", art:"Fehler", titel:"GOÄ-Rechner: Testfälle", treffer:p25});
     }

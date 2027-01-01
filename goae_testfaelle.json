@@ -1,5 +1,178 @@
 {
- "_kommentar": "Testfälle GOÄ-Rechner. Erwartet = Ergebnis der Referenz goae_rechner.js (Version 3) mit data/goae.json; Zeilen und Summen unabhängig in Python nachgerechnet, Prüflisten und Begründungstexte der Fälle P01 bis P31 und S01 bis S08 gegen von Hand gesetzte Vorgaben geprüft (faelle.py).",
+ "rechnungen": [
+  {
+   "name": "R1 Zweitmeinung mit Begründung aus dem Katalog",
+   "braucht": "RECHNUNG",
+   "eingabe": {
+    "beratung": "ab20",
+    "beratungMinuten": 40,
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "neuro": true,
+    "neuroBereiche": [
+     "reflexe",
+     "motorik",
+     "sensibilitaet"
+    ],
+    "brief": true,
+    "scores": true,
+    "sonoAnzahl": 3,
+    "sono": [
+     "Achillessehne, Ansatz rechts",
+     "Achillessehne, Mittelteil rechts",
+     "Plantarfaszie rechts"
+    ],
+    "duplex": true,
+    "faktoren": {
+     "1": 3.5
+    },
+    "begruendungen": {
+     "1": {
+      "grund": "zeit",
+      "felder": {
+       "anlass": "Zweitmeinung mit Abwägung von Operation und konservativer Behandlung"
+      }
+     }
+    }
+   },
+   "angaben": {
+    "datum": "04.01.2027",
+    "diagnose": "Haglund-Exostose mit insertionaler Achillodynie rechts"
+   },
+   "erwartet": {
+    "text": "Ärztliche Leistungen nach der Gebührenordnung für Ärzte (GOÄ)\nLeistungsdatum: 04.01.2027\nDiagnose: Haglund-Exostose mit insertionaler Achillodynie rechts\n\nNr. 1, Beratung, 3,5fach: 16,32 €\n  Begründung: Beratung von 40 Minuten wegen Zweitmeinung mit Abwägung von Operation und konservativer Behandlung\nNr. 7, Vollständige körperliche Untersuchung der Stütz- und Bewegungsorgane, 2,3fach: 21,45 €\nNr. 800, Eingehende neurologische Untersuchung (Reflexe, Motorik, Sensibilität), 2,3fach: 26,14 €\nNr. 75, Ausführlicher schriftlicher Krankheits- und Befundbericht, 2,3fach: 17,43 €\nNr. 857, Orientierende Testuntersuchung (Fragebogen), 1,8fach: 12,17 €\nNr. 410, Ultraschalluntersuchung eines Organs (Achillessehne, Ansatz rechts), 2,3fach: 26,81 €\nNr. 420, Ultraschalluntersuchung weiterer Organe, je Organ (Achillessehne, Mittelteil rechts, Plantarfaszie rechts), 2 x 2,3fach: 21,44 €\nNr. 401, Zuschlag zur Ultraschalluntersuchung bei zusätzlicher Anwendung des Duplex-Verfahrens, 1,0fach: 23,31 €\n\nSumme Gebühren: 165,07 €\nRechnungsbetrag: 165,07 €",
+    "fehlt": [],
+    "hinweise": []
+   }
+  },
+  {
+   "name": "R2 Injektion mit Auslage und Analogziffer",
+   "braucht": "RECHNUNG",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "oberes Sprunggelenk rechts",
+      "anzahl": 1
+     },
+     {
+      "id": "hyaluron",
+      "variante": "std"
+     },
+     {
+      "id": "eswt",
+      "variante": "radial"
+     }
+    ],
+    "auslagen": [
+     {
+      "art": "Hyaluronsäure, 1 Fertigspritze",
+      "betrag": 44.95
+     }
+    ],
+    "faktoren": {
+     "255": 3.0
+    },
+    "begruendungen": {
+     "255": {
+      "grund": "zugang",
+      "felder": {
+       "befund": "Osteophyten und engen Gelenkspalt"
+      }
+     }
+    }
+   },
+   "angaben": {
+    "datum": "04.01.2027",
+    "diagnose": "Arthrose des oberen Sprunggelenks rechts"
+   },
+   "erwartet": {
+    "text": "Ärztliche Leistungen nach der Gebührenordnung für Ärzte (GOÄ)\nLeistungsdatum: 04.01.2027\nDiagnose: Arthrose des oberen Sprunggelenks rechts\n\nNr. 1, Beratung, 2,3fach: 10,72 €\nNr. 5, Symptombezogene Untersuchung, 2,3fach: 10,72 €\nNr. 255, Injektion, intraartikulär oder perineural (oberes Sprunggelenk rechts), 3,0fach: 16,61 €\n  Begründung: Zugang erschwert durch Osteophyten und engen Gelenkspalt, Ort: oberes Sprunggelenk rechts\nNr. 302 analog, Radiale Stoßwellentherapie, je Sitzung, entsprechend Nr. 302 (Punktion eines Schulter- oder Hüftgelenks), 2,3fach: 33,52 €\n\nSumme Gebühren: 71,57 €\nAuslagen nach § 10 GOÄ, Hyaluronsäure, 1 Fertigspritze: 44,95 €\nRechnungsbetrag: 116,52 €",
+    "fehlt": [],
+    "hinweise": [
+     "Eine Auslage liegt über 25,56 €. Der Rechnung einen Beleg beifügen."
+    ]
+   }
+  },
+  {
+   "name": "R3 Faktor über dem Schwellenwert ohne Begründung, ohne Diagnose",
+   "braucht": "RECHNUNG",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "scores": true,
+    "faktoren": {
+     "1": 3.5,
+     "857": 2.5
+    }
+   },
+   "angaben": {
+    "datum": "04.01.2027",
+    "diagnose": ""
+   },
+   "erwartet": {
+    "text": "Ärztliche Leistungen nach der Gebührenordnung für Ärzte (GOÄ)\nLeistungsdatum: 04.01.2027\n\nNr. 1, Beratung, 3,5fach: 16,32 €\n  Begründung: ___\nNr. 5, Symptombezogene Untersuchung, 2,3fach: 10,72 €\nNr. 857, Orientierende Testuntersuchung (Fragebogen), 2,5fach: 16,90 €\n  Begründung: ___\n\nSumme Gebühren: 43,94 €\nRechnungsbetrag: 43,94 €",
+    "fehlt": [
+     "1",
+     "857"
+    ],
+    "hinweise": [
+     "Begründung fehlt bei Nr. 1, 857."
+    ]
+   }
+  },
+  {
+   "name": "R4 Stoßwelle fokussiert als Analogziffer, zwei Injektionen",
+   "braucht": "RECHNUNG",
+   "eingabe": {
+    "beratung": "keine",
+    "ersterTermin": false,
+    "massnahmen": [
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "MTP I beidseits",
+      "anzahl": 2
+     },
+     {
+      "id": "eswt",
+      "variante": "fokussiert"
+     }
+    ]
+   },
+   "angaben": {
+    "datum": "04.01.2027",
+    "diagnose": "Plantarfasziitis rechts"
+   },
+   "erwartet": {
+    "text": "Ärztliche Leistungen nach der Gebührenordnung für Ärzte (GOÄ)\nLeistungsdatum: 04.01.2027\nDiagnose: Plantarfasziitis rechts\n\nNr. 255, Injektion, intraartikulär oder perineural (MTP I beidseits), 2 x 2,3fach: 25,48 €\nNr. 1800 analog, Extrakorporale Stoßwellentherapie (fokussiert), je Sitzung, entsprechend Nr. 1800 (Zertrümmerung und Entfernung von Blasensteinen unter endoskopischer Kontrolle), 2,3fach: 198,41 €\n\nSumme Gebühren: 223,89 €\nRechnungsbetrag: 223,89 €",
+    "fehlt": [],
+    "hinweise": []
+   }
+  },
+  {
+   "name": "R5 Leerer Fall",
+   "braucht": "RECHNUNG",
+   "eingabe": {},
+   "angaben": {
+    "datum": "04.01.2027",
+    "diagnose": ""
+   },
+   "erwartet": {
+    "text": "Ärztliche Leistungen nach der Gebührenordnung für Ärzte (GOÄ)\nLeistungsdatum: 04.01.2027\n\n\nSumme Gebühren: 0,00 €\nRechnungsbetrag: 0,00 €",
+    "fehlt": [],
+    "hinweise": [
+     "Noch keine berechenbare Ziffer."
+    ]
+   }
+  }
+ ],
+ "_kommentar": "Testfälle GOÄ-Rechner. Erwartet = Ergebnis der Referenz goae_rechner.js (Version 4) mit data/goae.json; Zeilen und Summen unabhängig in Python nachgerechnet, Prüflisten und Begründungstexte der Fälle P01 bis P31 und S01 bis S08 gegen von Hand gesetzte Vorgaben geprüft (faelle.py).",
  "faelle": [
   {
    "name": "Erstkontakt, nur Beratung ab 10 Minuten und volle Untersuchung",
@@ -2013,7 +2186,7 @@
     "hinweise": [],
     "luecken": [],
     "belege": [
-     "Nr. 800: Koordination steht nicht im Brief. In der Akte festhalten."
+     "Nr. 800: Nicht im Brief belegt: Koordination. In der Akte festhalten."
     ],
     "mass": [],
     "begruendungen": {}
@@ -2910,7 +3083,7 @@
     ],
     "mass": [],
     "begruendungen": {
-     "255": "Zugang erschwert durch Osteophyten am OSG rechts"
+     "255": "Zugang erschwert durch Osteophyten, Ort: OSG rechts"
     }
    }
   },
