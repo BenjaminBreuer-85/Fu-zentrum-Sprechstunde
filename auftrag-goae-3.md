@@ -90,6 +90,6 @@ Nur wenn der Rahmen der Ziffer (`GOAE.RAHMEN[GOAE.ZIFFERN[z.nr].rahmen]`) eine L
 
 ## Reihenfolge
 
-1. Der Katalog d50899ff kann vor dem Code nach `data/` und in den Bucket: Der heutige Code (22acfeeb) läuft damit unverändert (am Prüfstand belegt: Selbsttest ohne Unterschied, Beträge gleich).
+1. Der Katalog d50899ff kann vor dem Code nach `data/` und in den Bucket: Der Code aus Auftrag GOÄ 1 (22acfeeb) und der aus Auftrag GOÄ 2 (4d8a72ca) laufen damit unverändert (am Prüfstand belegt: Selbsttest ohne Unterschied, (24) und (25) 0 Treffer, Beträge gleich).
 2. `app.html` und `goae_testfaelle.json` zusammen committen und pushen.
 3. Danach fährt die Cowork-Sitzung die Gegenprobe.

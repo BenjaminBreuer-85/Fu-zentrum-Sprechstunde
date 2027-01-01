@@ -5,8 +5,8 @@ Stand: 01.01.2027 · Freigabe des Autors 01.01.2027 („Ok“ auf den Vorschlag 
 Beilagen der Cowork-Sitzung, im Ordner `auftrag-goae-4/`:
 
 - `goae_rechner.js` (md5 a09c83a5): Rechner Version 4. Er enthält Version 3 vollständig. Neu ist nur die Funktion `goaeRechnungText`; `goaeBerechne` ist unverändert.
-- `goae_testfaelle.json` (md5 dc682375): die 70 Fälle aus Auftrag GOÄ 3 und neu die Liste `rechnungen` mit 5 Fällen.
-- `data/goae.json` (md5 525ae0b0): wie d50899ff, dazu der Teil `RECHNUNG`, ein geänderter Begründungstext (Nr. 255 und verwandte: „Zugang erschwert durch {befund}, Ort: {ort}“) und die Bezeichnung der Nr. 1800 bei der fokussierten Stoßwelle. Nicht Teil des Commits.
+- `goae_testfaelle.json` (md5 c7a64ae6): die 70 Fälle aus Auftrag GOÄ 3 und neu die Liste `rechnungen` mit 5 Fällen.
+- `data/goae.json` (md5 08d52ad0): wie d50899ff, dazu der Teil `RECHNUNG`, zwei geänderte Wortlaute (Begründung bei Nr. 255 und verwandten: „Zugang erschwert durch {befund}, Ort: {ort}“; Prüftext zu Nr. 800: „Nr. 800: Nicht im Brief belegt: {liste}. In der Akte festhalten.“), der Befund `veg_diff` als Beleg für den Bereich Vegetativum und die Bezeichnung der Nr. 1800 bei der fokussierten Stoßwelle. Nicht Teil des Commits.
 
 Wer die Aufträge GOÄ 2 und 3 noch nicht abgeschlossen hat, nimmt Rechner und Testfälle gleich aus diesem Ordner.
 
@@ -75,7 +75,7 @@ Ist bei einer Zeile ein Grund aus dem Katalog gewählt und der fertige Satz vorh
 
 **Schalter an, Katalog ohne `RECHNUNG`:** keine zweite Schaltfläche, kein Datumsfeld, Kopiertext mit dem heutigen Datum wie bisher.
 
-**Schalter an, Katalog 525ae0b0:**
+**Schalter an, Katalog 08d52ad0:**
 
 - Haglund / Achillodynie rechts, „Dauer in Minuten“ 40, Untersuchung „vollständig (7)“, Nr. 800 mit Reflexe, Motorik und Sensibilität, ein Score, „3 Organe“ mit den Namen „Achillessehne, Ansatz rechts, Achillessehne, Mittelteil rechts, Plantarfaszie rechts“, Duplex-Zuschlag, Faktor der Nr. 1 auf 3,5 mit Grund „Zeitaufwand“ und Anlass „Zweitmeinung mit Abwägung von Operation und konservativer Behandlung“, Leistungsdatum 04.01.2027. „Rechnungstext kopieren“ ergibt genau:
 
@@ -109,6 +109,6 @@ Rechnungsbetrag: 165,07 €
 
 ## Reihenfolge
 
-1. Der Katalog 525ae0b0 kann vor dem Code nach `data/` und in den Bucket: Der heutige Code (22acfeeb) läuft damit unverändert (am Prüfstand belegt: Selbsttest ohne Unterschied, Beträge gleich). Bei der fokussierten Stoßwelle zeigt die Karte dann zusätzlich die Bezeichnung der Nr. 1800.
-2. `app.html` und `goae_testfaelle.json` zusammen committen und pushen.
+1. `app.html` und `goae_testfaelle.json` zusammen committen und pushen.
+2. Der Katalog 08d52ad0 kommt erst danach nach `data/` und in den Bucket. Er gehört zu diesem Commit: Mit dem Code aus Auftrag GOÄ 2 und den Testfällen 3dfa6ab4 meldet der Selbsttest (25) sonst Treffer, weil zwei Wortlaute geändert sind (am Prüfstand belegt mit dem Vorgänger 525ae0b0: ein Treffer bei P23). Umgekehrt meldet (25) nach dem Push Treffer bei P10 und P23, bis der neue Katalog geladen ist.
 3. Danach fährt die Cowork-Sitzung die Gegenprobe.

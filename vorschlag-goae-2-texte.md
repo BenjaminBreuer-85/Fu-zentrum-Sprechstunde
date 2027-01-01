@@ -1,6 +1,6 @@
 # Vorschlag GOÄ 2: Wortlaute zur Freigabe
 
-Stand 31.12.2026. Automatisch aus `goae.json` (md5 525ae0b0) erzeugt, damit hier dasselbe steht wie in der Datei.
+Stand 31.12.2026. Automatisch aus `goae.json` (md5 08d52ad0) erzeugt, damit hier dasselbe steht wie in der Datei.
 Alle Texte liegen in der Datendatei, nicht im Code. Eine Änderung am Wortlaut braucht später keinen neuen Auftrag, nur eine neue `goae.json`.
 Ich bin kein Jurist. Die Texte sind Entwürfe und nicht von einer Abrechnungsstelle geprüft.
 
@@ -113,7 +113,7 @@ Für Nr. 70, 857, 269, 269a, 298, 3306, 1800A, 302A, 652A, 3306A, 207A, 206A, 20
 
 - Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5.
 - Nr. 800: {n} von mindestens {mindest} Bereichen gewählt ({alle}). Mit weniger ist es Nr. 5.
-- Nr. 800: {liste} steht nicht im Brief. In der Akte festhalten.
+- Nr. 800: Nicht im Brief belegt: {liste}. In der Akte festhalten.
 - Nr. 401: Im Brief steht kein Duplex-Befund.
 - Nr. 857: Im Brief ist kein Score eingetragen.
 - Sonographie {struktur}: Im Brief steht kein Befund dazu.
@@ -142,7 +142,7 @@ Text unter dem Schalter: „Untersuchte Bereiche wählen. Nr. 800 braucht mindes
 
 Bereiche: Hirnnerven, Reflexe, Motorik, Sensibilität, Koordination, Vegetativum.
 
-Aus dem Brief zählen nur diese Befunde: Achillessehnenreflex (Reflexe), Fußheber und Fußsenker (Motorik), Sensibilitätsprüfung, Monofilament und Stimmgabel (Sensibilität). Der Sammelsatz „Durchblutung, Motorik und Sensibilität intakt“ zählt nicht.
+Aus dem Brief zählen nur diese Befunde: Achillessehnenreflex (Reflexe), Fußheber und Fußsenker (Motorik), Sensibilitätsprüfung, Monofilament und Stimmgabel (Sensibilität), vegetative Störungen (Vegetativum). Der Sammelsatz „Durchblutung, Motorik und Sensibilität intakt“ zählt nicht.
 
 ## Schwellen
 
