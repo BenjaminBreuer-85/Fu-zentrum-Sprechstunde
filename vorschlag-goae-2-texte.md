@@ -1,6 +1,6 @@
 # Vorschlag GOÄ 2: Wortlaute zur Freigabe
 
-Stand 31.12.2026. Automatisch aus `goae.json` (md5 db83caa1) erzeugt, damit hier dasselbe steht wie in der Datei.
+Stand 31.12.2026. Automatisch aus `goae.json` (md5 525ae0b0) erzeugt, damit hier dasselbe steht wie in der Datei.
 Alle Texte liegen in der Datendatei, nicht im Code. Eine Änderung am Wortlaut braucht später keinen neuen Auftrag, nur eine neue `goae.json`.
 Ich bin kein Jurist. Die Texte sind Entwürfe und nicht von einer Abrechnungsstelle geprüft.
 
@@ -75,7 +75,7 @@ Trägt nicht:
 
 | Grund | Kriterium | In der Akte muss stehen | Text | Angaben |
 |---|---|---|---|---|
-| Erschwerter Zugang | Schwierigkeit | der erschwerte Zugang | Zugang erschwert durch {befund} am {ort} | Wodurch, z. B. „Osteophyten, engen Gelenkspalt“; Ort (aus dem Ort der Maßnahme) |
+| Erschwerter Zugang | Schwierigkeit | der erschwerte Zugang | Zugang erschwert durch {befund}, Ort: {ort} | Wodurch, z. B. „Osteophyten, engen Gelenkspalt“; Ort (aus dem Ort der Maßnahme) |
 | Umstände | Umstände | was den Ablauf erschwerte | {umstand} | Umstand, z. B. „Mehrfache Lagekorrektur bei unruhigem Patienten“ |
 
 Trägt nicht:
@@ -100,6 +100,7 @@ Für Nr. 70, 857, 269, 269a, 298, 3306, 1800A, 302A, 652A, 3306A, 207A, 206A, 20
 ### Im Brief, nicht berechnet
 
 - Sonographie {struktur} steht im Brief und ist abgewählt.
+- Sonographie: Strukturen im Brief {n}, berechnete Organe {m}.
 - Ein Duplex-Befund steht im Brief, der Zuschlag Nr. 401 ist abgewählt.
 - Ein Score ist im Brief eingetragen, Nr. 857 ist abgewählt.
 - Im Brief stehen neurologische Befunde aus {n} Bereichen ({liste}). Nr. 800 ist nicht angesetzt.
@@ -116,6 +117,8 @@ Für Nr. 70, 857, 269, 269a, 298, 3306, 1800A, 302A, 652A, 3306A, 207A, 206A, 20
 - Nr. 401: Im Brief steht kein Duplex-Befund.
 - Nr. 857: Im Brief ist kein Score eingetragen.
 - Sonographie {struktur}: Im Brief steht kein Befund dazu.
+- Sonographie: berechnete Organe {m}, Strukturen im Brief {n}. Den übrigen Befund in der Akte festhalten.
+- Sonographie: Die Rechnung muss die untersuchten Organe nennen. Benannt sind {k} von {m}.
 - Nr. {nr}: Im Brief steht kein Untersuchungsbefund.
 - {label}: Der Ort fehlt.
 - Eine Auslage ist unvollständig. Art und Betrag angeben.
@@ -147,6 +150,11 @@ Aus dem Brief zählen nur diese Befunde: Achillessehnenreflex (Reflexe), Fußheb
 - Warnung „Zeitaufwand trägt noch nicht“: Nr. 1 unter 10, Nr. 3 unter 15, Nr. 34 unter 30 Minuten.
 - Warnung „alle Zeilen über dem Schwellenwert“: ab 3 steigerbaren Zeilen.
 - Freie Begründung ohne Tatsache: weniger als 2 Wörter, die weder Füllwort noch Leerformel sind. Als Leerformel gelten Wörter mit diesen Anfängen: zeitaufwand, aufwand, mehraufwand, schwierig, aufwendig, aufwändig, umfangreich, zeitintensiv, komplex, ausführlich, eingehend, überdurchschnittlich, erhöht, hoher, hohe, hohem, hohen, besonder, leistungserbringung, beratung, untersuchung, leistung, erheblich, intensiv, groß.
+
+## Ergänzung durch Auftrag GOÄ 3
+
+- **Sonographie als Zahl:** Im Abschnitt wählst du „keine“ oder 1 bis 3 Organe. Die Prüfung vergleicht dann Zahlen statt einzelner Strukturen (die drei Sätze mit „Sonographie:“ oben).
+- **Faktor als Auswahl:** Werte für den üblichen Rahmen 1,0 · 1,8 · 2,3 · 2,6 · 2,8 · 3,0 · 3,3 · 3,5, voreingestellt 2,3. Für Nr. 857: 1,0 · 1,8 · 2,0 · 2,3 · 2,5, voreingestellt 1,8.
 
 ## Was sich gegenüber dem Vorschlag vom Vormittag geändert hat
 

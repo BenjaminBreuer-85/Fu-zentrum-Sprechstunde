@@ -113,3 +113,27 @@ Diese Punkte habe ich aus der Literatur gesetzt. Sie müssen zu eurem Vorgehen p
 - Alimy AR, Polzer H, Ocokoljic A, et al. Does Minimally Invasive Surgery Provide Better Clinical or Radiographic Outcomes Than Open Surgery in the Treatment of Hallux Valgus Deformity? Clin Orthop Relat Res. 2023;481(6):1143-1155. [10.1097/CORR.0000000000002471](https://doi.org/10.1097/CORR.0000000000002471)
 - Lewis TL, et al. The Learning Curve of Third-Generation Percutaneous Chevron and Akin Osteotomy (PECA) for Hallux Valgus. J Foot Ankle Surg. 2023. [10.1053/j.jfas.2022.06.005](https://doi.org/10.1053/j.jfas.2022.06.005)
 - Altemeier A, Ettinger S. MIS Hallux valgus. Orthopadie (Heidelb). 2026;55(12):995-1000. [10.1007/s00132-026-04865-2](https://doi.org/10.1007/s00132-026-04865-2)
+
+## Nachtrag 01.01.2027: Antworten des Autors und Auftrag
+
+Antworten auf die sieben Punkte („2 Schrauben, Drähte vor Osteotomie, Akin mit Schraube, laterales Release optional, Verschiebung ‚nach präoperativer Planung‘, Blutsperre default aus, Schrauben offen lassen, schreibe Auftrag“):
+
+1. Zwei Schrauben am Metatarsale I: bleibt.
+2. Drähte vor der Osteotomie: bleibt.
+3. Akin mit Schraube: bleibt.
+4. Laterales Release als Schalter, voreingestellt aus: bleibt.
+5. Verschiebung: Im Text `mica` heißt es jetzt „… über ein intramedullär eingebrachtes Repositionsinstrument nach präoperativer Planung, dabei Korrektur der Rotation.“ statt „um ca. ___ % der Schaftbreite“. Alle anderen Sätze der vier Texte sind unverändert.
+6. Blutsperre: Beim Wählen von MICA im OP-Bericht wird sie ausgeschaltet, der Schalter bleibt bedienbar.
+7. Schrauben offen: kein Materialsatz. Der Brief zeigt keine Materialkosten, der OP-Bericht „Schrauben MICA, Datensatz ausstehend“.
+
+Umgesetzt als `auftrag-fuss-mica-1.md` (Code) und über die Bauketten als Daten: diagnosen 655ac166, opmethoden b45d04af, opsteuerung 30ae25a0, optexte 71806b10, aufklaerung d8aac837. Die Daten gehen erst nach dem Code und der Gegenprobe auf den Mac.
+
+Abweichungen vom Vorschlag oben:
+
+- **Kein Kontextkode.** Der Eintrag in `OP_STEUERUNG` nennt den Sehnentransfer nicht, weil der AHL-Transfer bei MICA nicht zur Technik gehört. Die Karte zeigt die Lage „mit Kontextprozedur“ nur noch allgemein, ohne Namen.
+- **Aufwertungen nur, soweit für die Kodes der MICA einzeln bestätigt:** DMMO oder Weil an 1 bis 2 Mittelfußknochen, Kleinzehen-Arthrodese an 2 bis 4 Gelenken, Akin mit Exostosenabtragung an MT II bis V, Patient unter 16, Diabetes mit Komplikation oder Rheuma. Nicht übernommen: „Hohmann an 3 Gelenken“ und „Sehnennaht am Fuß“ (kein Kode zum Prüfen) und „Winkelstabile Platte statt Schraube“ (passt nicht zur Technik).
+- **Merkblatt:** Die App zeigt von sich aus das Merkblatt „Chevron-Osteotomie“, weil die Kodes dieselben sind.
+
+Regelauswertung 2027 (nicht am Grouper geprüft): mit und ohne Akin, mit und ohne Release I20Q, stationär I20F; mit DMMO an 1 bis 2 Mittelfußknochen (5-788.52, 5-788.53) I20N; mit DMMO ab 3 Mittelfußknochen (5-788.54, 5-788.55) keine Hybrid-DRG; unter 16 Jahren I20N.
+
+Am Prüfstand belegt (Matrizen mit Code 4d8a72ca, Selbsttest und Brief auch mit 8f6d5608): Mit den neuen Daten bleiben die 111 Fuß-Briefe mit Erlösteil und die 28 OP-Berichte zeichengleich; der Brief bietet MICA schon an und rechnet I20Q, mit DMMO I20N. Der Selbsttest meldet bis zum Code die fehlende Kurzadresse und vier Bausteine ohne Eintrag.
