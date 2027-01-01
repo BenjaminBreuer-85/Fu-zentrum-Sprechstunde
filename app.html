@@ -3508,12 +3508,17 @@ var OB_SCHLUESSEL = {
 // stehen in der Zuordnung, sobald opsteuerung.json sie kennt. Vorher meldete
 // Pruefung 13 einen Fehler, obwohl der Code nur den Daten voraus ist.
 ["gauthier","ask_hinten"].forEach(function(k){ if (OP_STEUERUNG[k]) OB_SCHLUESSEL[k] = []; });
+// Auftrag Fuss MICA 1 (01.01.2027): Die minimalinvasive Chevron-/Akin-
+// Osteotomie steht in der Zuordnung, sobald opsteuerung.json sie kennt.
+["mica"].forEach(function(k){ if (OP_STEUERUNG[k]) OB_SCHLUESSEL[k] = []; });
 function obEintraege(z){
   var e = [], add = function(key, mods, codes){ if (key) e.push({ key: key, mods: mods || [], codes: codes || [] }); };
   // --- Vorfuss
+  // MICA bekommt einen eigenen Schluessel, unabhaengig von "+ Akin": ueber
+  // die Abrechnung entscheiden die Kodes (Auftrag Fuss MICA 1).
   var vf = { chevron: z.mitAkin ? "chevron_akin" : "chevron", lapidus: "lapidus",
              mtp1art: "mtp1_arthrodese", cheilek: "cheilektomie", exostose: "exostose",
-             scarf: "scarf" }[z.gz];
+             scarf: "scarf", mica: "mica" }[z.gz];
   if (vf) add(vf);
   if (z.mtStrahlen && z.mtStrahlen.length && z.dmmo && z.dmmo.length)
     add("dmmo", [], [DMMO_CODE[({1:"1",2:"2-3",3:"2-4",4:"2-5"})[Math.min(z.mtStrahlen.length,4)]]].filter(Boolean));
@@ -5544,7 +5549,7 @@ var _s = useState, _m = useMemo;
       });
       p.push("\n\nElektive operative Option: " + opTexte.join(", ") + (seite ? " " + seite : "") + ", befundbezogenes Vorgehen");
       // Knöcherne Korrekturen (Osteotomien/Arthrodesen): Zusatzempfehlung als eigener Absatz (B. Breuer 07/2026)
-      var KNOECHERNE_KORREKTUR = ["chevron","chevron_akin","scarf","lapidus","mtp1_arthrodese","kleinzehen_pip","dmmo","arthrodese_tmt","mdo_offen","mdo_mini","lcot","cotton","subtalar_arthrodese","arthrodese_osg","arthrodesenagel_retro","supramal_ot","tep_infinity","tep_vantage","tep_inbone","amic","oats"];
+      var KNOECHERNE_KORREKTUR = ["chevron","chevron_akin","mica","scarf","lapidus","mtp1_arthrodese","kleinzehen_pip","dmmo","arthrodese_tmt","mdo_offen","mdo_mini","lcot","cotton","subtalar_arthrodese","arthrodese_osg","arthrodesenagel_retro","supramal_ot","tep_infinity","tep_vantage","tep_inbone","amic","oats"];
       if (ops.some(function(m) { return KNOECHERNE_KORREKTUR.indexOf(m) >= 0; })) {
         p.push("\n\nVitamin D3 Substitution und Kalzium reiche Ernährung");
       }
@@ -6574,7 +6579,7 @@ var _s = useState, _m = useMemo;
               }
               // Override-Logik: Upgrade und Destruktiv
               var override=null;
-              var isChevGroup=["chevron","chevron_akin","scarf"].indexOf(bestKey)>=0;
+              var isChevGroup=["chevron","chevron_akin","mica","scarf"].indexOf(bestKey)>=0;
               var dmmoSmall=dmmoCount==="1"||dmmoCount==="2-3";
               var dmmo3=dmmoCount==="2-4";
               var dmmo4=dmmoCount==="2-5";
@@ -7456,6 +7461,10 @@ var BAUSTEIN_INDEX = [
     { key: "chevron", titel: "Chevron-Osteotomie" },
     { key: "akin", titel: "Chevron / MTP-I-Arthrodese: + Akin" },
     { key: "rebalancing", titel: "Chevron / Lapidus / Scarf: Rebalancing" },
+    { key: "mica", titel: "MICA" },
+    { key: "mica_akin", titel: "MICA: + Akin" },
+    { key: "mica_release", titel: "MICA: + laterales Release" },
+    { key: "mica_ende", titel: "MICA: Abschluss" },
     { key: "ahl_transfer", titel: "AHL-Transfer (Zusatz)" },
     { key: "ahl_transfer_ende", titel: "AHL-Transfer: Abschluss (Zusatz)" },
     { key: "lapidus", titel: "Lapidus-Arthrodese" },
@@ -8534,6 +8543,9 @@ function OPBerichtApp(props){
   // Großzehe
   const [gz,setGz]=useState("");
   const [mitAkin,setMitAkin]=useState(false);
+  // Auftrag Fuss MICA 1 (01.01.2027): Das laterale Release ist bei der MICA
+  // optional und hat einen eigenen Schalter (Vorgabe des Autors).
+  const [micaRelease,setMicaRelease]=useState(false);
   const [hoffTill,setHoffTill]=useState(false);
   const [mitSubcap,setMitSubcap]=useState(false);
   // Sehnentransfer (5-854.2c) und Spongiosaplastik stehen seit 6b am Chip,
@@ -8779,6 +8791,9 @@ function OPBerichtApp(props){
     const PEND=function(name,lief){items.push({name:name,lieferant:lief,preis:null,hinweis:"Datensatz ausstehend"});};
     // VORFUSS
     if(gz==="chevron")PZ("chevron");
+    // MICA: Die Schrauben sind offen (Vorgabe des Autors 01.01.2027), es gibt
+    // keinen Materialsatz. Die Liste zeigt "Datensatz ausstehend".
+    if(gz==="mica")PEND("Schrauben MICA","");
     if(gz==="scarf")PZ("scarf");
     if(gz==="lapidus")PZ("lapidus");
     if(gz==="mtp1art")PZ("mtp1art");
@@ -8846,7 +8861,7 @@ function OPBerichtApp(props){
     const s=side==="rechts"?"R":side==="bds"?"B":"L";
     const codes=[];
     // VORFUSS
-    if(gz==="chevron"||gz==="scarf")codes.push({hd:true,code:"M20.1"+s,desc:"Hallux valgus (acquisitus)"});
+    if(gz==="chevron"||gz==="scarf"||gz==="mica")codes.push({hd:true,code:"M20.1"+s,desc:"Hallux valgus (acquisitus)"});
     if(gz==="lapidus")codes.push({hd:true,code:"M20.1"+s,desc:"Hallux valgus (acquisitus)"});
     if(gz==="mtp1art"){if(hoffTill){codes.push({hd:true,code:"M20.2"+s,desc:"Hallux rigidus"});}else{codes.push({hd:true,code:"M20.2"+s,desc:"Hallux rigidus"});}}
     if(gz==="cheilek")codes.push({hd:true,code:"M20.2"+s,desc:"Hallux rigidus"});
@@ -8944,6 +8959,7 @@ function OPBerichtApp(props){
   const [allOPS,erloesData]=useMemo(()=>{
     const o=[];
     if(gz==="chevron"){o.push("5-788.5c","5-788.40","5-93b.0");if(vfSehnentransfer)o.push("5-854.2c");if(mitAkin)o.push("5-788.56");}
+    if(gz==="mica"){o.push("5-788.5c","5-93b.0");if(mitAkin)o.push("5-788.56");if(micaRelease)o.push("5-788.40");}
     if(gz==="lapidus"){o.push("5-808.a4","5-788.40","5-93b.0","5-93b.e");if(vfSpongiosa)o.push("5-783.0v","5-784.0u");if(mitSubcap)o.push("5-788.5c");if(vfSehnentransfer)o.push("5-854.2c");if(mitAkin)o.push("5-788.56");}
     if(gz==="mtp1art"){if(hoffTill){o.push("5-808.b0","5-93b.0","5-93b.e","5-788.60","5-788.60","5-788.60","5-788.60","5-808.b2","5-808.b2","5-808.b2","5-808.b2");}else{o.push("5-808.b0","5-93b.0","5-93b.e");if(mitAkin)o.push("5-788.56");}}
     if(gz==="cheilek")o.push("5-788.00");
@@ -8981,7 +8997,7 @@ function OPBerichtApp(props){
     for(var _g=0;_g<gauthier.length;_g++)o.push("5-93b.0");
     // Strahl-Anzahl-Code 5-86a.1x bei ≥ 2 betroffenen Strahlen
     const strahlenSet = new Set();
-    if(["chevron","chevron_akin","scarf","lapidus","mtp1art","cheilek","exostose"].includes(gz)) strahlenSet.add(1);
+    if(["chevron","chevron_akin","mica","scarf","lapidus","mtp1art","cheilek","exostose"].includes(gz)) strahlenSet.add(1);
     if(mitAkin) strahlenSet.add(1);
     [2,3,4,5].forEach(z=>{
       if((zc[z]||[]).length>0) strahlenSet.add(z);
@@ -9076,6 +9092,7 @@ function OPBerichtApp(props){
     if(gz==="lapidus")_candidates.push({p:"lapidus",cm:1.033});
     if(gz==="mtp1art")_candidates.push({p:"mtp1art",cm:0.818});
     if(gz==="chevron"||gz==="scarf")_candidates.push({p:gz,cm:0.818});
+    if(gz==="mica")_candidates.push({p:"mica",cm:0.818});
     if(gz==="cheilek"||gz==="exostose")_candidates.push({p:gz,cm:0.667});
     if(Object.values(zc).some(function(a){return a.length>0;})||mtStrahlen.length>0)_candidates.push({p:"dmmo",cm:hasDMMOover2?0.667:0.667});
     if(tepType&&tepType.startsWith("primaer"))_candidates.push({p:"tep_prim",cm:1.923});
@@ -9266,7 +9283,7 @@ function OPBerichtApp(props){
       empf:obAus.hybrid?"amb":(obAnz.empf==="amb"?"amb":"n2"),
       hinweise:obEff.hinweise||obAnz.hinweise||null,
       auswertung:obAus, sperre:obAus.sperre||null}];
-    return [o,null];},[gauthier,vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,coalU12,unter16,luxRinne,luxNaht,hasAny,hasTEP,hasOSG,hasRF,hasMF,hasME,hasUM,hasDF,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,hasVF,hasASnaht,hasRFarthrodese,hasCalcOT,hasLapidusCompanion,hasDMMOover2,gz,zc,dmmo,weil,morton,allOPS,osgOp,rfOp,mfCotton,mfCottonKnochen,mfTmt,tepType,mitAkin,mitSubcap,hoffTill,brostromIB,askOsteo,coalTyp,coalFascie,coalLCOT,nanoSeite,mdoTyp,fdlTransfer,mdoCotton,t2Length,t2Width,arthroNagelBecken,arthroBds,osTibMDO,lage,supramalTyp,supramalFibula,supramalBrostrom,peronealTyp,dwyerSteindler,dwyerElevMT1,dwyerJones,dwyerPeroneal,amicIKO,amicZyste,askVorher,osgArtSchraube,osgArtPlatte,osgArtSpongiosa,meRegion,meImpl,meZusatz,icdCodes,side]);
+    return [o,null];},[micaRelease,gauthier,vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,coalU12,unter16,luxRinne,luxNaht,hasAny,hasTEP,hasOSG,hasRF,hasMF,hasME,hasUM,hasDF,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,hasVF,hasASnaht,hasRFarthrodese,hasCalcOT,hasLapidusCompanion,hasDMMOover2,gz,zc,dmmo,weil,morton,allOPS,osgOp,rfOp,mfCotton,mfCottonKnochen,mfTmt,tepType,mitAkin,mitSubcap,hoffTill,brostromIB,askOsteo,coalTyp,coalFascie,coalLCOT,nanoSeite,mdoTyp,fdlTransfer,mdoCotton,t2Length,t2Width,arthroNagelBecken,arthroBds,osTibMDO,lage,supramalTyp,supramalFibula,supramalBrostrom,peronealTyp,dwyerSteindler,dwyerElevMT1,dwyerJones,dwyerPeroneal,amicIKO,amicZyste,askVorher,osgArtSchraube,osgArtPlatte,osgArtSpongiosa,meRegion,meImpl,meZusatz,icdCodes,side]);
 
   // ICD-Codes als Textblock
   const icdText=useMemo(()=>{
@@ -9606,6 +9623,8 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     if(gz==="cheilek")p.push("\n\n"+T.cheilektomie);
     if(gz==="exostose")p.push("\n\n"+T.exostose);
     if(gz==="scarf"){p.push("\n\n"+T.scarf);if(mitAkin)p.push("\n\n"+T.akin);p.push("\n\n"+T.rebalancing);}
+    // MICA: kein Rebalancing und kein AHL-Transfer — die Kapsel bleibt zu.
+    if(gz==="mica"){p.push("\n\n"+T.mica);if(mitAkin)p.push("\n\n"+T.mica_akin);if(micaRelease)p.push("\n\n"+T.mica_release);p.push("\n\n"+T.mica_ende);}
     // Morton-Neurom: ein Absatz je Zwischenraum, II/III vor III/IV. Der erste
     // bekommt den Volltext, jeder weitere die Kurzfassung; {IMR} wird zur
     // Ordnungszahl des Intermetatarsalraumes. Fehlt die Kurzfassung in den
@@ -9950,7 +9969,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   // Die folgenden Unter-Schalter fehlten hier: der Berichtstext wurde erst
   // neu gebaut, wenn zufaellig ein anderer Wert mitkippte. FDL-Transfer und
   // Cotton liessen sich so anklicken, ohne dass der Text erschien.
-  },[askHintenFhl,vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,gauthier,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,brostromIB,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
+  },[micaRelease,askHintenFhl,vfSehnentransfer,vfSpongiosa,rfBursektomie,tepStabi,gender,side,risk,riskTxt,fprae,praeType,bs,ss,ana,gz,mitAkin,mitSubcap,hoffTill,zc,dmmo,weil,gauthier,morton,osgOp,tepType,tepProphecy,tepTibSz,tepTibLong,tepTalSz,tepTalCut,tepInlaySz,tepInlayMM,ibTopStem,ibMidStem1,ibMidStem2,ibBaseStem,ibTalarStem,rfOp,mfCotton,mfCottonKnochen,mfTmt,meOp,meRegion,meImpl,meZusatz,umOp,ruhig,entlassGespr,hasVF,hasAny,needsRuhig,askOsteo,nanoSeite,coalTyp,coalFascie,coalLCOT,dfOp,dfAmp,dfTeilamp,dfTeilampHoehe,dfKnochen,dfLavanox,dfVanco,dfLasche,dfVac,amicIKO,amicZyste,arthroBds,askVorher,brostromIB,dwyerElevMT1,dwyerJones,dwyerPeroneal,dwyerSteindler,fdlTransfer,lage,luxNaht,luxQuartus,luxRinne,mdoCotton,osTibMDO,osgArtPlatte,osgArtSpongiosa,peronealLongus,peronealTyp,supramalBrostrom,supramalFibula,supramalStabi,supramalTyp,t2Length,t2Width,tbStand]);
 
   const canExport=gender&&side&&hasAny;
   // Wie viele eigene Fassungen stehen im fertigen Bericht? Der Bericht selbst
@@ -10026,7 +10045,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
     setDfAmp(false); setDfTeilampHoehe("teilres_2"); setDfTeilamp(false);
     setDfKnochen(""); setDfOsteo(false); setDfLavanox(false);
     setDfVanco(false); setDfLasche(false); setDfVac(false);
-    setGz(""); setMitAkin(false); setHoffTill(false);
+    setGz(""); setMitAkin(false); setMicaRelease(false); setHoffTill(false);
     setMitSubcap(false); setVfSehnentransfer(false); setVfSpongiosa(false);
     setCoalU12(false); setZc({2:[],3:[],4:[],5:[]}); setDmmo([]);
     setWeil([]); setGauthier([]); setMorton([]); setOsgOp([]); setBrostromIB(false);
@@ -10127,11 +10146,20 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       <div data-tour="ob-eingriff" style={{marginBottom:10}}><div style={h3s}>③ OP-Durchführung</div>
 
       {/* VORFUSS */}
-      <OBSec title="Vorfuß" open={sec.vf} anzahl={(gz?1:0)+Object.values(zc).reduce(function(a,x){return a+(x.length?1:0);},0)+dmmo.length+weil.length+gauthier.length+morton.length} onToggle={()=>togSec("vf")} active={hasVF} onReset={()=>{setGz("");setMitAkin(false);setHoffTill(false);setMitSubcap(false);setZc({2:[],3:[],4:[],5:[]});setDmmo([]);setWeil([]);setGauthier([]);setMorton([]);}}>
+      <OBSec title="Vorfuß" open={sec.vf} anzahl={(gz?1:0)+Object.values(zc).reduce(function(a,x){return a+(x.length?1:0);},0)+dmmo.length+weil.length+gauthier.length+morton.length} onToggle={()=>togSec("vf")} active={hasVF} onReset={()=>{setGz("");setMitAkin(false);setMicaRelease(false);setHoffTill(false);setMitSubcap(false);setZc({2:[],3:[],4:[],5:[]});setDmmo([]);setWeil([]);setGauthier([]);setMorton([]);}}>
         <div style={cat}>Großzehe (1. Strahl)</div>
         <div style={row}>
-          {[["chevron","Chevron"],["lapidus","Lapidus"],["mtp1art","MTP-I-Arthrodese"],["cheilek","Cheilektomie"],["exostose","Exostose-Abtragung"],["scarf","Scarf/Mehrdim. OT"]].map(([k,l])=>
-            <div key={k} style={chip(gz===k)} onClick={()=>{var nk=gz===k?"":k;setGz(nk);setMitAkin(false);setHoffTill(false);setMitSubcap(false);
+          {/* Auftrag Fuss MICA 1 (01.01.2027): "MICA" steht hinter "Chevron",
+              sobald der Baustein in den Daten liegt. Der Knopf stellt "+ Akin"
+              an und die Blutsperre aus; das Abwaehlen und jeder andere
+              Grosszehen-Eingriff stellen die Blutsperre wieder an. Der
+              Schalter "Blutsperre" im Kopf bleibt danach frei bedienbar. */}
+          {[["chevron","Chevron"]].concat(T.mica?[["mica","MICA"]]:[]).concat([["lapidus","Lapidus"],["mtp1art","MTP-I-Arthrodese"],["cheilek","Cheilektomie"],["exostose","Exostose-Abtragung"],["scarf","Scarf/Mehrdim. OT"]]).map(([k,l])=>
+            <div key={k} style={chip(gz===k)} onClick={()=>{var nk=gz===k?"":k;setGz(nk);setMitAkin(nk==="mica");setHoffTill(false);setMitSubcap(false);
+              // Die Blutsperre wird nur angefasst, wenn MICA beteiligt ist: sonst
+              // bliebe eine bewusst abgeschaltete Blutsperre bei den uebrigen
+              // Eingriffen nicht stehen.
+              setMicaRelease(false); if(nk==="mica")setBs(false); else if(gz==="mica")setBs(true);
               // AHL-Transfer und Spongiosa gehoeren zur Standardtechnik; die
               // Chips dienen dem Abwaehlen (Entscheidung 24.09.2026).
               setVfSehnentransfer(nk==="chevron"||nk==="scarf"||nk==="lapidus");
@@ -10139,6 +10167,7 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
           )}
         </div>
         {gz==="chevron"&&<div style={sub}><div style={{...row,gap:4}}><div style={tog(mitAkin)} onClick={()=>setMitAkin(!mitAkin)}>+ Akin</div><div style={tog(vfSehnentransfer)} onClick={()=>setVfSehnentransfer(!vfSehnentransfer)}>AHL-Transfer</div></div><div style={{fontSize:10,color:"#718096",marginTop:3}}>Rebalancing auto · OPS: 5-788.5c, 5-788.40, 5-93b.0, 5-854.2c{mitAkin?", 5-788.56":""}</div></div>}
+        {gz==="mica"&&<div style={sub}><div style={{...row,gap:4}}><div style={tog(mitAkin)} onClick={()=>setMitAkin(!mitAkin)}>+ Akin</div><div style={tog(micaRelease)} onClick={()=>setMicaRelease(!micaRelease)}>+ laterales Release</div></div><div style={{fontSize:10,color:"#718096",marginTop:3}}>{"OPS: 5-788.5c, 5-93b.0"+(mitAkin?", 5-788.56":"")+(micaRelease?", 5-788.40":"")+(bs?"":" · ohne Blutsperre")}</div></div>}
         {gz==="lapidus"&&<div style={sub}><div style={{...row,gap:4}}><div style={tog(mitSubcap)} onClick={()=>setMitSubcap(!mitSubcap)}>+ Subcap.</div><div style={tog(mitAkin)} onClick={()=>setMitAkin(!mitAkin)}>+ Akin</div><div style={tog(vfSehnentransfer)} onClick={()=>setVfSehnentransfer(!vfSehnentransfer)}>AHL-Transfer</div><div style={tog(vfSpongiosa)} onClick={()=>setVfSpongiosa(!vfSpongiosa)}>Spongiosaplastik</div></div><div style={{fontSize:10,color:"#718096",marginTop:3}}>Rebalancing auto · OPS: 5-808.a4, 5-93b.0, 5-93b.e{mitSubcap?", 5-788.5c":""}{mitAkin?", 5-788.56":""}</div></div>}
         {gz==="mtp1art"&&<div style={sub}><div style={tog(mitAkin)} onClick={()=>setMitAkin(!mitAkin)}>+ Akin</div><div style={tog(hoffTill)} onClick={()=>setHoffTill(!hoffTill)}>Hoffmann-Tillmann</div><div style={{fontSize:10,color:"#EF6C00",marginTop:3}}>⚠ Ruhigstellung! · OPS: 5-808.b0, 5-93b.0, 5-93b.e{mitAkin?", 5-788.56":""}{" · stationär mit Spongiosaplastik 5-784.0v → "+steuerDrg("mtp1_arthrodese")+" · ambulant ohne Spongiosaplastik → "+steuerDrg("mtp1_arthrodese","hdrg")}</div></div>}
         {gz==="cheilek"&&<div style={sub}><div style={{fontSize:10,color:"#718096"}}>{"OPS: 5-788.00 (Exostosenabtragung MT I) · Amb: H-DRG "+steuerDrg("cheilektomie","hdrg")+" · Stat: 5-854.2c/0c bei tatsächlich erbrachter Leistung → "+((OP_STEUERUNG.cheilektomie||{}).statDrg||DRG_RUECKFALL.cheilekStat)}</div></div>}

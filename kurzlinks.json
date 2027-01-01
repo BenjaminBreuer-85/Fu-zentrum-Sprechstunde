@@ -11,7 +11,7 @@
     "23.10.2026: IDs wegweiser (?finder=1) und wegweiser-studie (?finder=1&studie=1, zeigt den Ergebnis-Code fuer das Studien-Merkblatt) → Beschwerde-Wegweiser der Patienten-App, art werkzeug. Kein Patientenbezug, kein Tracking.",
     "13.12.2026: Zehn IDs begleiter-* (art nonop, ?nonop=<schluessel>) → Nicht-OP-Begleiter der Patienten-App, fuer den Anlass ZNA im Sprechstundenbrief; briefSatz ist die Wendung nach „mit“ im Kurzbrief. Kein Patientenbezug, kein Tracking."
   ],
-  "_STAND": "2026-12-13",
+  "_STAND": "2027-01-01",
   "_BASIS": "https://patienten.fuss-track.de/fusstrack.html",
   "ZIELE": {
     "achilles-insertional": {
@@ -230,6 +230,12 @@
       "url": "https://patienten.fuss-track.de/fusstrack.html?op=diabetischer_fuss_kb&modus=aufklaerung",
       "titel": "Diabetisches Fußsyndrom",
       "art": "diagnose"
+    },
+    "mica": {
+      "url": "https://patienten.fuss-track.de/fusstrack.html?op=mica&modus=aufklaerung&ctx=begleiter",
+      "titel": "Minimal-invasive Korrektur (MICA)",
+      "art": "op",
+      "begleiter": true
     },
     "morton": {
       "url": "https://patienten.fuss-track.de/fusstrack.html?op=morton&modus=aufklaerung&ctx=begleiter",
