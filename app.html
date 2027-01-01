@@ -1742,9 +1742,12 @@ const GOAE_VERMERK = "Noch im Aufbau. Ziffern und Beträge sind nicht von einer 
 // Rechner, hier steht nur die Schreibweise.
 function goaeGeld(v){ return (Math.round(v * 100) / 100).toFixed(2).replace(".", ",") + " €"; }
 function goaeZahl(v){ return String(v).replace(".", ","); }
+// Auftrag GOAE 3: Die Faktorstufen stehen mit Komma und einer Nachkommastelle
+// („1,0"), damit die Liste eine gleiche Breite hat.
+function goaeStufe(v){ return Number(v).toFixed(1).replace(".", ","); }
 
-// --- Rechner, unveraendert aus goae_rechner.js (md5 6f040e2c) ---------------
-// GOÄ-Rechner für den Sprechstundenbrief, Version 2 (Referenz der Cowork-Sitzung, 31.12.2026).
+// --- Rechner, unveraendert aus goae_rechner.js (md5 1686930e) ---------------
+// GOÄ-Rechner für den Sprechstundenbrief, Version 3 (Referenz der Cowork-Sitzung, 31.12.2026).
 // Reine Funktion ohne Seiteneffekte: goaeBerechne(eingabe, G) -> {zeilen, alternative, auslagen, hinweise, summeGebuehren, summeAuslagen, gesamt, luecken, belege, mass}
 // G ist der Inhalt von data/goae.json. Alle Zahlen und Regeln kommen aus G; hier steht kein Betrag.
 //
@@ -1755,7 +1758,8 @@ function goaeZahl(v){ return String(v).replace(".", ","); }
 //   behandlungsfallWahl: "sonder" | "beratung",  // nur wenn nicht erster Termin: Sonderleistungen (Voreinstellung) oder stattdessen Nr. 1 und 5
 //   untersuchung: "keine" | "symptom" | "voll",
 //   neuro: bool, brief: bool, scores: bool,
-//   sono: ["Achillessehne rechts", ...],              // untersuchte Strukturen
+//   sono: ["Achillessehne rechts", ...],              // untersuchte Strukturen (Namen für die Rechnung)
+//   sonoAnzahl: 0..4,                                   // Auftrag GOÄ 3, optional: Zahl der berechneten Organe; ohne sie zählen die Namen
 //   duplex: bool,                                       // Duplex-Verfahren zusätzlich angewandt
 //   massnahmen: [{id, variante, anzahl, ort}],          // aus G.MASSNAHMEN
 //   auslagen: [{art, betrag}],                          // Euro
@@ -1833,12 +1837,19 @@ function goaeBerechne(eingabe, G){
   if (E.scores) add("857");
 
   // 2 Sonographie: erste Struktur, dann höchstens drei weitere
-  var sono = (E.sono || []).filter(Boolean);
+  //   Auftrag GOÄ 3: Mit E.sonoAnzahl zählt die gewählte Zahl der Organe; die Namen in E.sono
+  //   benennen sie nur noch für die Rechnung. Ohne E.sonoAnzahl gilt wie bisher die Zahl der Namen.
+  var sonoNamen = (E.sono || []).filter(Boolean);
+  var sonoNachZahl = E.sonoAnzahl != null && E.sonoAnzahl !== "";
+  var nSono = sonoNachZahl ? Math.max(0, Math.floor(Number(E.sonoAnzahl)) || 0) : sonoNamen.length;
+  var sonoUntersucht = Math.max(nSono, sonoNamen.length);
+  var sono = [];
+  for (var si = 0; si < nSono; si++) sono.push(sonoNamen[si] || "");
   if (sono.length){
     add(R.sonoErste, 1, sono[0], "sono");
     var weitere = sono.slice(1, 1 + R.sonoWeitereMax);
-    if (weitere.length) add(R.sonoWeitere, weitere.length, weitere.join(", "), "sono");
-    if (sono.length > 1 + R.sonoWeitereMax)
+    if (weitere.length) add(R.sonoWeitere, weitere.length, weitere.filter(Boolean).join(", "), "sono");
+    if (sonoUntersucht > 1 + R.sonoWeitereMax && sono.length >= 1 + R.sonoWeitereMax)
       hinweise.push("Sonographie: mehr als " + (1 + R.sonoWeitereMax) + " Strukturen. Berechnet sind " + R.sonoErste + " und " + R.sonoWeitereMax + " mal " + R.sonoWeitere + "; der Mehraufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.");
   }
   if (E.duplex){
@@ -1932,7 +1943,7 @@ function goaeBerechne(eingabe, G){
   var sonoBerechnet = Math.min(sono.length, 1 + R.sonoWeitereMax);
   var kontextVon = function(r){ return {
     beratungMinuten: minuten == null ? "" : String(minuten).replace(".", ","),
-    sonoAnzahl: sono.length ? String(sono.length) : "", sonoListe: sono.join(", "), sonoBerechnet: sono.length ? String(sonoBerechnet) : "",
+    sonoAnzahl: sonoUntersucht ? String(sonoUntersucht) : "", sonoListe: sonoNamen.join(", "), sonoBerechnet: sono.length ? String(sonoBerechnet) : "",
     voroperation: DOK && DOK.voroperation ? DOK.voroperation : "", bildgebung: DOK && DOK.bildgebung ? DOK.bildgebung : "",
     ort: r.zusatz || "" }; };
   var zeilen = [], idx = {};
@@ -1979,7 +1990,9 @@ function goaeBerechne(eingabe, G){
 
     // 9a Lücken
     if (DOK){
-      (DOK.sono || []).forEach(function(s){ if (sono.indexOf(s) < 0) auf(luecken, "luecke_sono", R.sonoErste, {struktur: s}); });
+      var dokSono = (DOK.sono || []).filter(Boolean);
+      if (sonoNachZahl){ if (dokSono.length > nSono) auf(luecken, "luecke_sono_zahl", R.sonoErste, {n: dokSono.length, m: nSono}); }
+      else dokSono.forEach(function(s){ if (sono.indexOf(s) < 0) auf(luecken, "luecke_sono", R.sonoErste, {struktur: s}); });
       if (DOK.duplex && !E.duplex) auf(luecken, "luecke_duplex", R.sonoDuplex);
       if (DOK.score && !E.scores) auf(luecken, "luecke_score", "857");
       var dokBereiche = (DOK.neuroBereiche || []).filter(Boolean).filter(einzig);
@@ -2006,12 +2019,16 @@ function goaeBerechne(eingabe, G){
     if (DOK){
       if (hatZeile(R.sonoDuplex) && !DOK.duplex) auf(belege, "beleg_duplex", R.sonoDuplex);
       if (hatZeile("857") && !DOK.score) auf(belege, "beleg_score", "857");
-      sono.forEach(function(s){ if ((DOK.sono || []).indexOf(s) < 0) auf(belege, "beleg_sono", R.sonoErste, {struktur: s}); });
+      if (sonoNachZahl){ if (nSono > (DOK.sono || []).filter(Boolean).length) auf(belege, "beleg_sono_zahl", R.sonoErste, {m: nSono, n: (DOK.sono || []).filter(Boolean).length}); }
+      else sono.forEach(function(s){ if ((DOK.sono || []).indexOf(s) < 0) auf(belege, "beleg_sono", R.sonoErste, {struktur: s}); });
       // befund === null heißt: für diesen Anlass nicht bekannt, keine Prüfung
       ["5", "7"].forEach(function(nr){ if (hatZeile(nr) && DOK.befund === false) auf(belege, "beleg_untersuchung", nr, {nr: nr}); });
       var nichtGenannt = gewaehlt.filter(function(x){ return (DOK.massnahmen || []).indexOf(x.id) < 0; }).map(function(x){ return mById[x.id].label; }).filter(einzig);
       if (nichtGenannt.length) auf(belege, "beleg_massnahme", "", {liste: nichtGenannt.join(", ")});
     }
+    // Die Rechnung muss die untersuchten Organe nennen.
+    var sonoBenannt = sono.slice(0, 1 + R.sonoWeitereMax).filter(Boolean).length, sonoZeilen = Math.min(sono.length, 1 + R.sonoWeitereMax);
+    if (sonoNachZahl && sonoBenannt < sonoZeilen) auf(belege, "beleg_sono_namen", R.sonoErste, {k: sonoBenannt, m: sonoZeilen});
     ohneOrt.filter(einzig).forEach(function(l){ auf(belege, "beleg_ort", "", {label: l}); });
     if ((E.auslagen || []).some(function(a){ return a && (!!String(a.art || "").trim()) !== (a.betrag > 0); })) auf(belege, "beleg_auslage", "");
 
@@ -2020,7 +2037,7 @@ function goaeBerechne(eingabe, G){
     ueber.forEach(function(z){
       if (z.grund && z.begruendungFehlend.length){ auf(mass, "mass_unvollstaendig", z.nr, {nr: z.anzeigeNr, liste: z.begruendungFehlend.join(", ")}); return; }
       if (z.begruendungFrei && z.begruendung.trim() && goaeOhneTatsache(z.begruendung, G)) auf(mass, "mass_leer", z.nr, {nr: z.anzeigeNr});
-      if (z.grund && z.begruendungBedingung === "sonoMehr" && sono.length <= 1 + R.sonoWeitereMax) auf(mass, "mass_bedingung_sonoMehr", z.nr, {nr: z.anzeigeNr});
+      if (z.grund && z.begruendungBedingung === "sonoMehr" && sonoUntersucht <= sonoBerechnet) auf(mass, "mass_bedingung_sonoMehr", z.nr, {nr: z.anzeigeNr});
       if (z.grund && z.grund === BR.zeitGrund && BR.zeitAb && BR.zeitAb[z.nr] != null){
         var m = parseFloat(String(z.begruendungWerte[BR.zeitFeld] || "").replace(",", "."));
         if (m > 0 && m < BR.zeitAb[z.nr]) auf(mass, "mass_zeit_knapp", z.nr, {nr: z.anzeigeNr, min: String(m).replace(".", ","), ab: BR.zeitAb[z.nr]});
@@ -2112,6 +2129,11 @@ function GoaeAbschnitt(props){
   const [begruendungen, setBegruendungen] = useState({});
   // Auftrag GOAE 2: eingetragene Dauer der Beratung. Leer heisst „nicht eingetragen".
   const [beratungMin, setBeratungMin] = useState("");
+  // Auftrag GOAE 3: Zahl der berechneten Organe (null = noch nichts gewaehlt,
+  // dann laeuft sie mit dem Brief mit) und die Namen fuer die Rechnung, die
+  // der Brief nicht hergibt.
+  const [sonoWahl, setSonoWahl] = useState(null);
+  const [sonoOrgane, setSonoOrgane] = useState("");
   const [wahl, setWahl] = useState("sonder");
   const [kopiert, setKopiert] = useState(false);
 
@@ -2137,8 +2159,26 @@ function GoaeAbschnitt(props){
   var DOK = props.dok || null;
 
   var MASS = GOAE.MASSNAHMEN || [];
+  // Auftrag GOAE 3: Der Abschnitt rechnet mit der Zahl der Organe, nicht mehr
+  // mit einer Auswahl einzelner Strukturen. Die Namen aus dem Brief benennen
+  // die Organe fuer die Rechnung; reichen sie nicht, traegt sie der Nutzer
+  // nach. Fehlt REGELN.sonoAuswahlMax im Katalog, bleibt der Block wie bisher.
+  var REG = GOAE.REGELN || {};
   var sonoAlle = props.sono || [];
-  var sonoListe = sonoAlle.filter(function(s){ return an("sono:" + s, true); });
+  var sonoMax = REG.sonoAuswahlMax;
+  var sonoZahlBlock = typeof sonoMax === "number";
+  var sonoDeckel = 1 + (REG.sonoWeitereMax || 0);
+  var sonoAusBrief = Math.min(sonoAlle.length, sonoDeckel);
+  var sonoN = sonoWahl === null ? sonoAusBrief : sonoWahl;
+  // „keine", dann 1 bis sonoAuswahlMax; liegt die Zahl aus dem Brief darueber,
+  // kommt ein Chip mit dieser Zahl dazu.
+  var sonoStufen = [];
+  for (var sz = 0; sz <= (sonoMax || 0); sz++) sonoStufen.push(sz);
+  if (sonoAusBrief > (sonoMax || 0)) sonoStufen.push(sonoAusBrief);
+  // Namen fuer die Rechnung: erst die aus dem Brief, dann die nachgetragenen.
+  var sonoNachtrag = String(sonoOrgane).split(",").map(function(x){ return x.trim(); }).filter(Boolean);
+  var sonoListe = sonoZahlBlock ? sonoAlle.concat(sonoNachtrag)
+                                : sonoAlle.filter(function(s){ return an("sono:" + s, true); });
   var untAbgeleitet = props.befund ? "symptom" : "keine";
   var unt = untersuchung === null ? untAbgeleitet : untersuchung;
 
@@ -2211,6 +2251,7 @@ function GoaeAbschnitt(props){
     brief: an("brief", true),
     scores: an("scores", props.score),
     sono: sonoListe,
+    sonoAnzahl: sonoZahlBlock ? sonoN : undefined,
     duplex: an("duplex", props.duplex),
     massnahmen: MASS.filter(function(m){ return mGewaehlt(m.id); }).map(function(m){
       return { id: m.id, variante: mVariante(m), ort: mOrt(m.id), anzahl: mAnzahl(m.id) };
@@ -2295,14 +2336,31 @@ function GoaeAbschnitt(props){
     {schalterZeile("brief", true, "Brief (75)", "")}
     {schalterZeile("scores", props.score, "Scores (857)", "")}
 
-    {sonoAlle.length > 0 && <div>
-      <div style={cat}>Sonographie</div>
-      {sonoAlle.map(function(s){
-        var ein = an("sono:" + s, true);
-        return <div key={s} style={chip(ein)} onClick={function(){ um("sono:" + s, true); }}>
-          {ein ? "✓ " : ""}{s}{ausBrief("sono:" + s, true) ? <span style={vermerk}> · aus dem Brief</span> : null}</div>;
-      })}
-    </div>}
+    {/* Auftrag GOAE 3: Der Block steht immer, auch wenn ⑤ leer bleibt. Gewaehlt
+        wird die Zahl der berechneten Organe; die Namen stehen darunter. */}
+    {sonoZahlBlock
+      ? <div>
+          <div style={cat}>Sonographie{sonoWahl === null && sonoAusBrief > 0 ? <span style={vermerk}> · aus dem Brief</span> : null}</div>
+          <div style={row}>{sonoStufen.map(function(n){
+            return <div key={n} style={chip(sonoN === n)} onClick={function(){ setSonoWahl(n); }}>
+              {n === 0 ? "keine" : n + (n === 1 ? " Organ" : " Organe")}</div>;
+          })}</div>
+          {sonoAlle.length > 0 ? <div style={klein}>Im Brief: {sonoAlle.join(", ")}</div> : null}
+          {sonoN > sonoAlle.length ? <div style={{ marginTop: 3 }}>
+            <div style={{ fontSize: 10, color: "#718096", marginBottom: 2 }}>Organe für die Rechnung</div>
+            <input value={sonoOrgane} onChange={function(e){ setSonoOrgane(e.target.value); }}
+              placeholder="z. B. Achillessehne rechts, Plantarfaszie rechts"
+              style={Object.assign({}, feld, { width: "100%" })} />
+          </div> : null}
+        </div>
+      : (sonoAlle.length > 0 && <div>
+          <div style={cat}>Sonographie</div>
+          {sonoAlle.map(function(s){
+            var ein = an("sono:" + s, true);
+            return <div key={s} style={chip(ein)} onClick={function(){ um("sono:" + s, true); }}>
+              {ein ? "✓ " : ""}{s}{ausBrief("sono:" + s, true) ? <span style={vermerk}> · aus dem Brief</span> : null}</div>;
+          })}
+        </div>)}
     {schalterZeile("duplex", props.duplex, "Duplex-Zuschlag (401)", "")}
 
     <div style={h3s}>2 · Maßnahmen am Termin</div>
@@ -2362,24 +2420,38 @@ function GoaeAbschnitt(props){
           <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 3 }}>
             {z.anzahl > 1 && <span style={{ fontSize: 10, color: "#718096" }}>Anzahl {z.anzahl}</span>}
             <span style={{ fontSize: 10, color: "#718096" }}>Faktor</span>
-            <input type="number" step="0.1" min="1" max={z.max} disabled={z.max === z.schwelle}
-              value={faktoren[z.nr] !== undefined ? faktoren[z.nr] : String(z.faktor)}
-              onChange={function(e){ var n = Object.assign({}, faktoren); n[z.nr] = e.target.value; setFaktoren(n); }}
-              onBlur={function(e){
-                // Auftrag GOAE 2, Punkt 6 (Fund der Gegenprobe GOAE 1): Beim Verlassen
-                // des Feldes auf die Grenzen zurueckholen. Der Rechner begrenzt ohnehin
-                // selbst; hier sieht der Nutzer, womit gerechnet wird.
-                // Ein leeres Feld bleibt leer — der Rechner faellt dann auf die
-                // Schwelle zurueck. Eine getippte 0 ist „unter 1" und wird geholt.
-                if (String(e.target.value).trim() === "") return;
-                var v = parseFloat(String(e.target.value).replace(",", "."));
-                if (isNaN(v)) return;
-                var g = v > z.max ? z.max : (v < 1 ? 1 : v);
-                if (g === v) return;
-                var n = Object.assign({}, faktoren); n[z.nr] = String(g); setFaktoren(n);
-              }}
-              style={Object.assign({}, feld, { width: 66, flex: "0 0 auto" },
-                z.max === z.schwelle ? { opacity: .6, cursor: "not-allowed" } : null)} />
+            {/* Auftrag GOAE 3: Hat der Rahmen der Ziffer eine Liste „stufen", wird
+                der Faktor daraus gewaehlt statt getippt. Ein einziger Wert
+                (Zuschlaege) steht als Text. Ohne „stufen" bleibt das Zahlenfeld
+                samt dem Zurueckholen aus Auftrag GOAE 2, Punkt 6. */}
+            {function(){
+              var rah = (GOAE.RAHMEN || {})[((GOAE.ZIFFERN || {})[z.nr] || {}).rahmen] || {};
+              var st = rah.stufen;
+              if (!st || !st.length) return <input type="number" step="0.1" min="1" max={z.max} disabled={z.max === z.schwelle}
+                value={faktoren[z.nr] !== undefined ? faktoren[z.nr] : String(z.faktor)}
+                onChange={function(e){ var n = Object.assign({}, faktoren); n[z.nr] = e.target.value; setFaktoren(n); }}
+                onBlur={function(e){
+                  // Auftrag GOAE 2, Punkt 6 (Fund der Gegenprobe GOAE 1): Beim Verlassen
+                  // des Feldes auf die Grenzen zurueckholen. Der Rechner begrenzt ohnehin
+                  // selbst; hier sieht der Nutzer, womit gerechnet wird.
+                  // Ein leeres Feld bleibt leer — der Rechner faellt dann auf die
+                  // Schwelle zurueck. Eine getippte 0 ist „unter 1" und wird geholt.
+                  if (String(e.target.value).trim() === "") return;
+                  var v = parseFloat(String(e.target.value).replace(",", "."));
+                  if (isNaN(v)) return;
+                  var g = v > z.max ? z.max : (v < 1 ? 1 : v);
+                  if (g === v) return;
+                  var n = Object.assign({}, faktoren); n[z.nr] = String(g); setFaktoren(n);
+                }}
+                style={Object.assign({}, feld, { width: 66, flex: "0 0 auto" },
+                  z.max === z.schwelle ? { opacity: .6, cursor: "not-allowed" } : null)} />;
+              if (st.length === 1) return <span style={{ fontSize: 11, color: "#2D3748", flex: "0 0 auto" }}>{goaeStufe(st[0])}</span>;
+              return <select value={String(z.faktor)}
+                onChange={function(e){ var n = Object.assign({}, faktoren); n[z.nr] = e.target.value; setFaktoren(n); }}
+                style={Object.assign({}, feld, { width: 72, flex: "0 0 auto" })}>
+                {st.map(function(w){ return <option key={w} value={String(w)}>{goaeStufe(w)}</option>; })}
+              </select>;
+            }()}
           </div>
           {/* Auftrag GOAE 2: Liegt der Faktor ueber dem Schwellenwert, stehen die
               hinterlegten Gruende zur Wahl. Ohne BEGRUENDUNGEN im Katalog und fuer
@@ -14496,6 +14568,24 @@ function selbsttestPruefen(D){
       var TX = GP.texte || {}, quelle = String(goaeBerechne), gebraucht = [], mm, rk = /"((?:luecke|beleg|mass)_\w+)"/g;
       while ((mm = rk.exec(quelle)) !== null) if (gebraucht.indexOf(mm[1]) < 0) gebraucht.push(mm[1]);
       gebraucht.forEach(function(k){ if (!(k in TX)) p24.push("PRUEFUNGEN.texte: „" + k + "“ fehlt"); });
+    }
+    // Auftrag GOAE 3: Die Faktorstufen, und nur wo es sie gibt. Die Liste ist
+    // aufsteigend ohne Doppelte, beginnt bei mindestens 1, enthaelt die
+    // Schwelle und endet mit dem Hoechstwert.
+    Object.keys(GO.RAHMEN || {}).forEach(function(r){
+      var ra = GO.RAHMEN[r], st = ra && ra.stufen;
+      if (!st) return;
+      if (!Array.isArray(st) || !st.length) { p24.push("RAHMEN " + r + ": stufen ist keine Liste"); return; }
+      for (var i = 1; i < st.length; i++) if (!(st[i] > st[i - 1])) p24.push("RAHMEN " + r + ": stufen nicht aufsteigend oder doppelt bei " + st[i]);
+      if (!(st[0] >= 1)) p24.push("RAHMEN " + r + ": stufen beginnt unter 1 (" + st[0] + ")");
+      if (st.indexOf(ra.schwelle) < 0) p24.push("RAHMEN " + r + ": Schwelle " + ra.schwelle + " fehlt in stufen");
+      if (st[st.length - 1] !== ra.max) p24.push("RAHMEN " + r + ": stufen endet mit " + st[st.length - 1] + ", max ist " + ra.max);
+    });
+    var sAM = (GO.REGELN || {}).sonoAuswahlMax;
+    if (sAM !== undefined) {
+      var sWM = (GO.REGELN || {}).sonoWeitereMax;
+      if (typeof sAM !== "number" || sAM !== Math.floor(sAM) || sAM < 1 || sAM > 1 + sWM)
+        p24.push("REGELN.sonoAuswahlMax: " + sAM + " ist keine ganze Zahl von 1 bis " + (1 + sWM));
     }
     p.push({nr:"24", art:"Fehler", titel:"goae.json: Maßnahmen, Ziffern, Rahmen", treffer:eindeutig(p24)});
 

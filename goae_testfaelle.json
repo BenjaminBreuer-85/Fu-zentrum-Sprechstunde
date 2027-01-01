@@ -1,5 +1,5 @@
 {
- "_kommentar": "Testfälle GOÄ-Rechner. Erwartet = Ergebnis der Referenz goae_rechner.js (Version 2) mit data/goae.json; Zeilen und Summen unabhängig in Python nachgerechnet, Prüflisten und Begründungstexte der Fälle P01 bis P27 gegen von Hand gesetzte Vorgaben geprüft (faelle.py).",
+ "_kommentar": "Testfälle GOÄ-Rechner. Erwartet = Ergebnis der Referenz goae_rechner.js (Version 3) mit data/goae.json; Zeilen und Summen unabhängig in Python nachgerechnet, Prüflisten und Begründungstexte der Fälle P01 bis P31 und S01 bis S08 gegen von Hand gesetzte Vorgaben geprüft (faelle.py).",
  "faelle": [
   {
    "name": "Erstkontakt, nur Beratung ab 10 Minuten und volle Untersuchung",
@@ -3426,6 +3426,520 @@
     "hinweise": [],
     "luecken": [],
     "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "S01 Zwei Organe gewählt, nichts im Brief, nichts benannt",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sonoAnzahl": 2,
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 58.97,
+    "summeAuslagen": 0,
+    "gesamt": 58.97,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Sonographie: berechnete Organe 2, Strukturen im Brief 0. Den übrigen Befund in der Akte festhalten.",
+     "Sonographie: Die Rechnung muss die untersuchten Organe nennen. Benannt sind 0 von 2."
+    ],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "S02 Drei Organe gewählt, drei im Brief",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sonoAnzahl": 3,
+    "sono": [
+     "Achillessehne, Ansatz rechts",
+     "Achillessehne, Mittelteil rechts",
+     "Plantarfaszie rechts"
+    ],
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts",
+      "Achillessehne, Mittelteil rechts",
+      "Plantarfaszie rechts"
+     ],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ]
+    ],
+    "summeGebuehren": 69.69,
+    "summeAuslagen": 0,
+    "gesamt": 69.69,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "S03 Ein Organ gewählt, drei im Brief",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sonoAnzahl": 1,
+    "sono": [
+     "Achillessehne, Ansatz rechts",
+     "Achillessehne, Mittelteil rechts",
+     "Plantarfaszie rechts"
+    ],
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts",
+      "Achillessehne, Mittelteil rechts",
+      "Plantarfaszie rechts"
+     ],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ]
+    ],
+    "summeGebuehren": 48.25,
+    "summeAuslagen": 0,
+    "gesamt": 48.25,
+    "hinweise": [],
+    "luecken": [
+     "Sonographie: Strukturen im Brief 3, berechnete Organe 1."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "S04 Keine Sonographie gewählt, zwei im Brief, Duplex an",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sonoAnzahl": 0,
+    "sono": [
+     "Achillessehne, Ansatz rechts",
+     "Achillessehne, Mittelteil rechts"
+    ],
+    "duplex": true,
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts",
+      "Achillessehne, Mittelteil rechts"
+     ],
+     "duplex": true,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 21.44,
+    "summeAuslagen": 0,
+    "gesamt": 21.44,
+    "hinweise": [
+     "Der Duplex-Zuschlag ist nur zusammen mit einer Ultraschalluntersuchung berechenbar."
+    ],
+    "luecken": [
+     "Sonographie: Strukturen im Brief 2, berechnete Organe 0."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "S05 Vier Organe gewählt, sechs im Brief",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sonoAnzahl": 4,
+    "sono": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e",
+     "f"
+    ],
+    "dokumentiert": {
+     "sono": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f"
+     ],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      3,
+      2.3,
+      32.16
+     ]
+    ],
+    "summeGebuehren": 80.41,
+    "summeAuslagen": 0,
+    "gesamt": 80.41,
+    "hinweise": [
+     "Sonographie: mehr als 4 Strukturen. Berechnet sind 410 und 3 mal 420; der Mehraufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
+    ],
+    "luecken": [
+     "Sonographie: Strukturen im Brief 6, berechnete Organe 4."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "S06 Drei Organe gewählt, eines im Brief, zwei von Hand benannt",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sonoAnzahl": 3,
+    "sono": [
+     "Achillessehne, Ansatz rechts",
+     "Kniegelenk rechts",
+     "Plantarfaszie rechts"
+    ],
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts"
+     ],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ]
+    ],
+    "summeGebuehren": 69.69,
+    "summeAuslagen": 0,
+    "gesamt": 69.69,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Sonographie: berechnete Organe 3, Strukturen im Brief 1. Den übrigen Befund in der Akte festhalten."
+    ],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "S07 Mehr Strukturen untersucht als berechnet: Begründung aus dem Katalog",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sonoAnzahl": 3,
+    "sono": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e"
+    ],
+    "faktoren": {
+     "420": 3.0
+    },
+    "begruendungen": {
+     "420": {
+      "grund": "strukturen",
+      "felder": {}
+     }
+    },
+    "dokumentiert": {
+     "sono": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e"
+     ],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      3,
+      27.98
+     ]
+    ],
+    "summeGebuehren": 76.23,
+    "summeAuslagen": 0,
+    "gesamt": 76.23,
+    "hinweise": [],
+    "luecken": [
+     "Sonographie: Strukturen im Brief 5, berechnete Organe 3."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {
+     "420": "Untersuchung von 5 Strukturen: a, b, c, d, e; berechnet sind 3"
+    }
+   }
+  },
+  {
+   "name": "S08 Drei Organe mit Duplex, ohne Angaben zum Brief",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": false,
+    "sonoAnzahl": 3,
+    "duplex": true
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 71.56,
+    "summeAuslagen": 0,
+    "gesamt": 71.56,
+    "hinweise": [
+     "Nr. 1 entfällt: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin."
+    ],
+    "luecken": [],
+    "belege": [
+     "Sonographie: Die Rechnung muss die untersuchten Organe nennen. Benannt sind 0 von 3."
+    ],
     "mass": [],
     "begruendungen": {}
    }
