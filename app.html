@@ -115,19 +115,20 @@ typeof e)throw Error("bad rs block @ typeNumber:"+b+"/errorCorrectLevel:"+a);b=e
      Feld in einer eigenen Zeile ueber die volle Breite, ab 640px stehen
      Geschlecht und Seite nebeneinander und die Begleitung darunter. Die
      Reihenfolge im Markup ist die der Desktop-Zeile.
-     Auftrag Alter (30.12.2026): Das Zahlenfeld "ALTER (JAHRE)" ist entfallen,
-     damit auch die Spalte .sb-kopf-alter — der Kopf hat keine Luecke. */
+     Auftrag Alter (30.12.2026): Das Zahlenfeld "ALTER (JAHRE)" ist entfallen.
+     Auftrag Alter 2 (31.12.2026): An seiner Stelle steht .sb-kopf-alter, die
+     Auswahl "16 Jahre oder aelter / unter 16 Jahre". Sie erscheint nur bei
+     Faellen mit Altersbedingung, deshalb steht keine Zeile mehr auf einer
+     festen Nummer: die Felder werden der Reihe nach gesetzt und der Kopf hat
+     ohne das Feld keine Luecke. Nur die Begleitung haelt ihre eigene Zeile
+     ueber die volle Breite. */
   .sb-kopf { display: grid; grid-template-columns: 1fr; gap: 8px; align-items: end; margin-bottom: 8px; }
-  .sb-kopf-gesch { grid-area: 1 / 1 / 2 / -1; }
-  .sb-kopf-seite { grid-area: 2 / 1 / 3 / -1; }
-  .sb-kopf-begl  { grid-area: 3 / 1 / 4 / -1; }
+  .sb-kopf-begl { grid-column: 1 / -1; }
   @media (min-width: 640px) {
     /* Nachtrag C.7a: Begleitung steht auch am Desktop in einer eigenen Zeile
        ueber die volle Breite — in der 1fr-Spalte brach die Beschriftung um
        und der Platzhalter war abgeschnitten. */
     .sb-kopf { grid-template-columns: auto auto; }
-    .sb-kopf-gesch, .sb-kopf-seite { grid-area: auto; }
-    .sb-kopf-begl { grid-area: 2 / 1 / 3 / -1; }
   }
   /* OP-Bericht layout */
   .ob-split { max-width: 1200px; margin: 0 auto; }
@@ -2622,6 +2623,32 @@ function Unter16Schalter({kette, an, setAn, style}){
     </div>
   </div>;
 }
+// Auftrag Alter 2 (31.12.2026): Der Name der Kette zu einem Eintrag. Die
+// Regelauswertung und das Feld "ALTER" im Kopf lesen ihn aus derselben Stelle,
+// damit beide dieselbe Kette meinen.
+function ketteFuerEintrag(bestKey, hdrgStart){
+  var kette = (bestKey && (OP_STEUERUNG[bestKey]||{}).kette) || null;
+  // Kette ueber den Regelsatz der Hybrid-DRG, falls der Eintrag keine nennt.
+  if (!kette && hdrgStart) { var rk = hdrgRegelsatz(hdrgStart); kette = rk && rk.kette; }
+  return kette || null;
+}
+// Auftrag Alter 2: Dieselbe Frage zusaetzlich im Kopf, damit sie nicht erst im
+// zugeklappten Erloesteil auffaellt. Die Auswahl liest und setzt denselben
+// Zustand wie Unter16Schalter; es entsteht kein zweiter. Sie erscheint unter
+// derselben Bedingung wie der Schalter: nur wenn die Kette des angezeigten
+// Falls nach dem Alter fragt. Der Stil der Chips kommt vom Aufrufer, damit die
+// Auswahl im Brief wie GESCHLECHT und SEITE aussieht und im OP-Bericht wie
+// GESCHLECHT und OP-SEITE.
+function AlterAuswahl({kette, an, setAn, stil, reihe, className}){
+  if (!ketteFragtNachAlter(kette)) return null;
+  return <div className={className}>
+    <div style={{fontSize:10, color:"#718096", fontWeight:700, marginBottom:3}}>ALTER</div>
+    <div style={reihe}>
+      <div style={stil(!an)} onClick={function(){ setAn(false); }}>16 Jahre oder älter</div>
+      <div style={stil(an)} onClick={function(){ setAn(true); }}>unter 16 Jahre</div>
+    </div>
+  </div>;
+}
 function hdrgBetrag(code, weg){
   var v = window._H(code, weg||"mit");
   return v!=null ? window._eurH(v)+" €" : "ausstehend";
@@ -3123,12 +3150,9 @@ function hdrgAuswertung(opts){
   // fuer Daten ohne HDRG_ZWEIGE (2026) und bleibt unveraendert.
   // ========================================================================
   if (HDRG_ZWEIGE) {
-    var kette = opts.kette || (opts.bestKey && (OP_STEUERUNG[opts.bestKey]||{}).kette) || null;
-    if (!kette && hdrgStart) {
-      // Kette ueber den Regelsatz der Hybrid-DRG, falls der Eintrag keine nennt.
-      var rk = hdrgRegelsatz(hdrgStart);
-      kette = rk && rk.kette;
-    }
+    // Auftrag Alter 2: Die Ermittlung steht jetzt in ketteFuerEintrag, damit
+    // das Feld "ALTER" im Kopf dieselbe Kette liest. Die Regel ist unveraendert.
+    var kette = opts.kette || ketteFuerEintrag(opts.bestKey, hdrgStart);
     var z = kette ? window._zweigeBewerten(kette, {
       codes: codes, hd: opts.hd || null, nd: opts.nd || [],
       alter: (opts.alterJahre == null) ? 40 : opts.alterJahre,
@@ -5939,6 +5963,22 @@ var _s = useState, _m = useMemo;
   var CB = function(s) { return { padding: "6px 11px", borderRadius: 6, fontSize: 11, cursor: "pointer", border: s ? "1px solid #006B6F" : "1px solid rgba(0,0,0,.1)", background: s ? "rgba(0,107,111,.15)" : "rgba(255,255,255,1)", color: s ? "#006B6F" : "#4A5568", display: "inline-block", margin: 2, userSelect: "none" }; };
   var GB = function(s) { return { padding: "9px 18px", borderRadius: 8, fontSize: 13, fontWeight: 600, cursor: "pointer", border: s ? "2px solid #00897B" : "2px solid rgba(0,0,0,.1)", background: s ? "rgba(0,137,123,.15)" : "rgba(255,255,255,.95)", color: s ? "#006B6F" : "#4A5568", display: "inline-flex", alignItems: "center", gap: 5, margin: 3 }; };
   var row = { display: "flex", flexWrap: "wrap", gap: 3 };
+  // Auftrag Alter 2: Die Kette des angezeigten Falls, fuer das Feld "ALTER" im
+  // Kopf. Massgeblich ist dieselbe Kette, die der Erloesteil verwendet — er
+  // rechnet dort die volle Auswertung, hier wird nur ihr Name gebraucht, und
+  // der steht in denselben Daten (ketteFuerEintrag). Ob der Block
+  // "Erloessimulation" aufgeklappt ist, spielt keine Rolle. Ohne Erloesteil
+  // (Verlaufskontrolle, ZNA, Endoprothetik, vor der Wahl der OP-Methode) gibt
+  // es keine Kette und damit kein Feld.
+  var kopfKette = _m(function(){
+    if (kontrolleMode || znaMode || pfad === "endo") return null;
+    if (meMode) return (meBriefRegion && meBriefImpl && meBriefZusatz) ? meKette() : null;
+    if (pfad === "uc") return (ucBriefErloes && ucBriefErloes.kette) || null;
+    var b = null, bk = "";
+    opMethode.forEach(function(m){ var st = opSteuerungEff(m, opMods); if (st && st.cm > (b ? b.cm : 0)) { b = st; bk = m; } });
+    return b ? ketteFuerEintrag(bk, b.hdrg) : null;
+  }, [kontrolleMode, znaMode, pfad, meMode, meBriefRegion, meBriefImpl, meBriefZusatz,
+      ucBriefErloes, opMethode, opMods]);
   // Diagnosegruppen der gewaehlten Fachrichtung (Auftrag UC-A, Punkt 2).
   var diagGruppen = DIAG_GRUPPEN.filter(function(g){ return g.fachrichtung === (pfad === "uc" ? "uc" : "fuss"); });
   // Gewaehlte UC-Diagnosen. Nur sie schalten die UC-Chipbloecke und den
@@ -5980,10 +6020,13 @@ var _s = useState, _m = useMemo;
             Begleitung, das Raster hat dann zwei Zeilen.
             Auftrag Alter: Das Zahlenfeld "ALTER (JAHRE)" ist entfallen; die
             eine Altersfrage des Regelwerks beantwortet der Schalter "Patient
-            unter 16 Jahre" im Erloesteil. */}
+            unter 16 Jahre" im Erloesteil.
+            Auftrag Alter 2: Dieselbe Frage steht jetzt auch hier im Kopf, bei
+            Faellen mit Altersbedingung — derselbe Zustand, derselbe Wert. */}
         <div className="sb-kopf">
           <div className="sb-kopf-gesch"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>GESCHLECHT</div><div style={row}><div style={GB(gender === "m")} onClick={function() { setGender("m"); }}>♂ Herr</div><div style={GB(gender === "w")} onClick={function() { setGender("w"); }}>♀ Frau</div></div></div>
           <div className="sb-kopf-seite"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>SEITE</div><div style={row}><div style={GB(seite === "links")} onClick={function() { setSeite(seite === "links" ? "" : "links"); }}>Links</div><div style={GB(seite === "rechts")} onClick={function() { setSeite(seite === "rechts" ? "" : "rechts"); }}>Rechts</div><div style={GB(seite === "bds")} onClick={function() { setSeite(seite === "bds" ? "" : "bds"); }}>Bds.</div></div></div>
+          <AlterAuswahl className="sb-kopf-alter" kette={kopfKette} an={unter16} setAn={setUnter16} stil={GB} reihe={row}/>
           {!kontrolleMode&&<div className="sb-kopf-begl"><div style={{ fontSize: 10, color: "#718096", fontWeight: 700, marginBottom: 3 }}>BEGLEITUNG (optional)</div><input value={begleitung} onChange={function(e) { setBegleitung(e.target.value); }} placeholder="z.B. des Vaters, der Mutter..." style={KOPF_FELD_BREIT}/></div>}
         </div>
         {/* PFAD-AUSWAHL: Fuß vs. Endo */}
@@ -9881,6 +9924,22 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
   const sub={marginLeft:14,marginTop:6,borderLeft:"2px solid rgba(93,173,236,.2)",paddingLeft:10};
   const cat={fontSize:10,fontWeight:700,textTransform:"uppercase",letterSpacing:1,color:"#718096",margin:"10px 0 4px"};
   const card={background:"rgba(255,255,255,1)",border:"1px solid rgba(0,0,0,.08)",borderRadius:10,padding:14,marginBottom:10};
+  // Auftrag Alter 2: Die Kette des angezeigten Falls, fuer das Feld "ALTER" im
+  // Kopf. Im OP-Bericht koennen Eingriff und Metallentfernung zugleich gewaehlt
+  // sein und damit zwei Erloesteile offenstehen; gefragt wird deshalb nach der
+  // ersten Kette, die nach dem Alter fragt. Die Ketten sind dieselben, die die
+  // Schalter in den Karten lesen.
+  const obKopfKette=useMemo(()=>{
+    const kandidaten=[];
+    if(sektion==="uc"){
+      kandidaten.push((ucErloesData||{}).kette);
+      if(ucMeRegion&&ucMeImpl&&ucMeZusatz) kandidaten.push(meKette());
+    } else if(sektion==="fuss"){
+      kandidaten.push(((erloesData||{}).auswertung||{}).kette);
+      if(meRegion&&meImpl&&meZusatz) kandidaten.push(meKette());
+    }
+    return kandidaten.filter(k=>k&&ketteFragtNachAlter(k))[0]||null;
+  },[sektion,erloesData,ucErloesData,meRegion,meImpl,meZusatz,ucMeRegion,ucMeImpl,ucMeZusatz]);
   const h3s={fontSize:11,fontWeight:700,textTransform:"uppercase",letterSpacing:1,color:"#006B6F",marginBottom:8};
 
   const zehenOpts=[{id:"pip",l:"PIP-Arthrodese"},{id:"fdl",l:"FDL-Tenotomie"},{id:"ext_teno",l:"Strecksehnen-Tenotomie"},{id:"ext_verl",l:"Strecksehnen-Verlängerung"},{id:"beuge_trans",l:"Beugesehnentransfer"},{id:"kapsulo",l:"Dorsale Kapsulotomie"},{id:"osteot",l:"Zehenosteotomie"}];
@@ -9954,11 +10013,12 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       <div className="ob-split">
       <div className="ob-form">
 
-      {/* GESCHLECHT + SEITE */}
+      {/* GESCHLECHT + SEITE (+ ALTER, Auftrag Alter 2) */}
       <div style={card}>
         <div style={{display:"flex",gap:12,flexWrap:"wrap"}}>
           <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>GESCHLECHT</div><div style={row}><div style={gb(gender==="m")} onClick={()=>setGender("m")}>♂ M</div><div style={gb(gender==="w")} onClick={()=>setGender("w")}>♀ W</div></div></div>
           <div><div style={{fontSize:10,color:"#718096",fontWeight:700,marginBottom:3}}>OP-SEITE</div><div style={row}><div style={gb(side==="links")} onClick={()=>setSide("links")}>← L</div><div style={gb(side==="rechts")} onClick={()=>setSide("rechts")}>R →</div><div style={gb(side==="bds")} onClick={()=>setSide("bds")}>Bds.</div></div></div>
+          <AlterAuswahl kette={obKopfKette} an={unter16} setAn={setUnter16} stil={gb} reihe={row}/>
         </div>
       </div>
 
