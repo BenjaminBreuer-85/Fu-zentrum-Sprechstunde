@@ -1742,9 +1742,9 @@ const GOAE_VERMERK = "Noch im Aufbau. Ziffern und Beträge sind nicht von einer 
 function goaeGeld(v){ return (Math.round(v * 100) / 100).toFixed(2).replace(".", ",") + " €"; }
 function goaeZahl(v){ return String(v).replace(".", ","); }
 
-// --- Rechner, unveraendert aus goae_rechner.js (md5 32eb7f17) ---------------
-// GOÄ-Rechner für den Sprechstundenbrief (Referenz der Cowork-Sitzung, 31.12.2026).
-// Reine Funktion ohne Seiteneffekte: goaeBerechne(eingabe, G) -> {zeilen, hinweise, summeGebuehren, summeAuslagen, gesamt}
+// --- Rechner, unveraendert aus goae_rechner.js (md5 6f040e2c) ---------------
+// GOÄ-Rechner für den Sprechstundenbrief, Version 2 (Referenz der Cowork-Sitzung, 31.12.2026).
+// Reine Funktion ohne Seiteneffekte: goaeBerechne(eingabe, G) -> {zeilen, alternative, auslagen, hinweise, summeGebuehren, summeAuslagen, gesamt, luecken, belege, mass}
 // G ist der Inhalt von data/goae.json. Alle Zahlen und Regeln kommen aus G; hier steht kein Betrag.
 //
 // eingabe = {
@@ -1759,11 +1759,59 @@ function goaeZahl(v){ return String(v).replace(".", ","); }
 //   massnahmen: [{id, variante, anzahl, ort}],          // aus G.MASSNAHMEN
 //   auslagen: [{art, betrag}],                          // Euro
 //   faktoren: {"255": 3.5}, begruendungen: {"255": "..."}
+//
+//   Auftrag GOÄ 2 (alles optional; fehlt es, bleibt das Ergebnis wie in Version 1):
+//   begruendungen: {"1": "freier Text"} oder {"1": {grund: "zeit", felder: {anlass: "..."}}}   // Grund aus G.BEGRUENDUNGEN
+//   beratungMinuten: 35,                                // eingetragene Dauer der Beratung
+//   neuroBereiche: ["reflexe", "motorik"],              // bei Nr. 800 untersuchte Bereiche aus G.PRUEFUNGEN.neuro.bereiche
+//   dokumentiert: {                                     // was der Brief hergibt, unabhängig von Abwahlen
+//     sono: [...], duplex: bool, score: bool, befund: true | false | null (null = nicht bekannt, keine Prüfung),
+//     neuroBereiche: [...], massnahmen: ["verband"], voroperation: "Text", bildgebung: "MRT, Röntgen" }
 // }
+// Ergebnis zusätzlich: luecken, belege, mass = Listen von {id, nr, text}. Die Texte stehen in G.PRUEFUNGEN.texte.
+// Je Zeile zusätzlich: grund, begruendungFehlend (Bezeichnungen der fehlenden Angaben).
 function goaeBetrag(punkte, faktor, G){
   // Cent genau: Punktzahl x Punktwert (Cent) x Faktor, kaufmännisch gerundet
   var cent = punkte * G._GOAE_META.punktwertCent * faktor;
   return Math.round(cent + 1e-7) / 100;
+}
+// Gruppe des Begründungskatalogs für eine Ziffer, oder null.
+function goaeGruende(nr, G){
+  var B = G.BEGRUENDUNGEN;
+  if (!B || !B.gruppen) return null;
+  for (var i = 0; i < B.gruppen.length; i++) if (B.gruppen[i].ziffern.indexOf(nr) >= 0) return B.gruppen[i];
+  return null;
+}
+// Begründung einer Zeile: freier Text, oder Grund aus dem Katalog mit den Angaben aus dem Fall.
+// kontext liefert Werte für Felder mit "quelle"; eine eigene Angabe geht vor.
+function goaeBegruendung(nr, eintrag, kontext, G){
+  var leer = {text: "", frei: false, grund: "", fehlend: [], werte: {}, bedingung: ""};
+  if (typeof eintrag === "string") return {text: eintrag, frei: true, grund: "", fehlend: [], werte: {}, bedingung: ""};
+  if (!eintrag || !eintrag.grund) return leer;
+  var gr = goaeGruende(nr, G);
+  var g = gr ? gr.gruende.filter(function(x){ return x.id === eintrag.grund; })[0] : null;
+  if (!g) return leer;
+  var werte = {}, fehlend = [];
+  g.felder.forEach(function(f){
+    var v = eintrag.felder ? eintrag.felder[f.id] : null;
+    v = v == null ? "" : String(v).trim();
+    if (!v && f.quelle && kontext && kontext[f.quelle] != null) v = String(kontext[f.quelle]).trim();
+    if (!v) fehlend.push(f.label);
+    werte[f.id] = v;
+  });
+  var text = fehlend.length ? "" : g.text.replace(/\{(\w+)\}/g, function(_, k){ return werte[k]; });
+  return {text: text, frei: false, grund: g.id, fehlend: fehlend, werte: werte, bedingung: g.bedingung || ""};
+}
+// Nennt eine freie Begründung eine Tatsache? Wörter mit Leerstamm und Füllwörter zählen nicht.
+function goaeOhneTatsache(text, G){
+  var B = G.BEGRUENDUNGEN;
+  if (!B || !B.leerstaemme) return false;
+  var woerter = String(text).toLowerCase().replace(/[^a-zäöüß0-9]+/g, " ").trim().split(" ").filter(Boolean);
+  var rest = woerter.filter(function(w){
+    if ((B.fuellwoerter || []).indexOf(w) >= 0) return false;
+    return !B.leerstaemme.some(function(st){ return w.indexOf(st) === 0; });
+  });
+  return rest.length < (B.restMindest || 2);
 }
 function goaeBerechne(eingabe, G){
   var E = eingabe || {}, R = G.REGELN, Z = G.ZIFFERN, hinweise = [], roh = [];
@@ -1775,7 +1823,11 @@ function goaeBerechne(eingabe, G){
   // 1 Untersuchung, Bericht, Tests
   if (E.untersuchung === "symptom") add("5");
   if (E.untersuchung === "voll") add("7");
-  if (E.neuro) add("800");
+  var PR = G.PRUEFUNGEN || null;
+  var bereichLabel = function(id){ var b = PR && PR.neuro ? PR.neuro.bereiche.filter(function(x){ return x.id === id; })[0] : null; return b ? b.label : id; };
+  var einzig = function(v, i, a){ return a.indexOf(v) === i; };
+  var neuroGewaehlt = (E.neuroBereiche || []).filter(Boolean).filter(einzig);
+  if (E.neuro) add("800", 1, neuroGewaehlt.map(bereichLabel).join(", "));
   if (E.brief) add("75");
   if (E.scores) add("857");
 
@@ -1794,7 +1846,7 @@ function goaeBerechne(eingabe, G){
   }
 
   // 3 Maßnahmen
-  var ohneNummer = [];
+  var ohneNummer = [], ohneOrt = [];
   gewaehlt.forEach(function(x){
     var m = mById[x.id];
     var v = m.varianten.filter(function(w){ return w.id === x.variante; })[0] || m.varianten[0];
@@ -1807,6 +1859,7 @@ function goaeBerechne(eingabe, G){
       });
     });
     if (eingeschlossen){ hinweise.push(m.label + " (" + x.ort + ") entfällt: Die Punktion am selben Ort schließt die Injektion ein."); return; }
+    if (m.ort && !String(x.ort || "").trim()) ohneOrt.push(m.label);
     if (!v.ziffern.length && !m.auslage) ohneNummer.push(m.label);
     v.ziffern.forEach(function(nr){
       add(nr, m.anzahl ? Math.max(1, x.anzahl || 1) : 1, x.ort || "", x.id);
@@ -1873,6 +1926,14 @@ function goaeBerechne(eingabe, G){
   });
 
   // 8 Zeilen mit Faktor und Betrag; gleiche Nummern zusammenfassen
+  var minuten = (E.beratungMinuten != null && E.beratungMinuten !== "" && Number(E.beratungMinuten) > 0) ? Number(E.beratungMinuten) : null;
+  var DOK = E.dokumentiert || null;
+  var sonoBerechnet = Math.min(sono.length, 1 + R.sonoWeitereMax);
+  var kontextVon = function(r){ return {
+    beratungMinuten: minuten == null ? "" : String(minuten).replace(".", ","),
+    sonoAnzahl: sono.length ? String(sono.length) : "", sonoListe: sono.join(", "), sonoBerechnet: sono.length ? String(sonoBerechnet) : "",
+    voroperation: DOK && DOK.voroperation ? DOK.voroperation : "", bildgebung: DOK && DOK.bildgebung ? DOK.bildgebung : "",
+    ort: r.zusatz || "" }; };
   var zeilen = [], idx = {};
   roh.forEach(function(r){
     var z = Z[r.nr], ra = G.RAHMEN[z.rahmen];
@@ -1885,24 +1946,153 @@ function goaeBerechne(eingabe, G){
       alt.betrag = Math.round(alt.einzel * alt.anzahl * 100) / 100; return;
     }
     var einzel = goaeBetrag(z.punkte, f, G);
-    var begr = (E.begruendungen && E.begruendungen[r.nr]) || "";
+    var bg = goaeBegruendung(r.nr, E.begruendungen ? E.begruendungen[r.nr] : null, kontextVon(r), G);
+    var begr = bg.text || "";
     idx[r.nr] = zeilen.length;
     zeilen.push({nr: r.nr, anzeigeNr: z.analog ? z.analog.nr + " analog" : r.nr, text: z.text, analog: z.analog || null,
       punkte: z.punkte, faktor: f, schwelle: ra.schwelle, max: ra.max, anzahl: r.anzahl, zusatz: r.zusatz,
       einzel: einzel, betrag: Math.round(einzel * r.anzahl * 100) / 100,
-      begruendung: begr, begruendungFehlt: f > ra.schwelle && !begr.trim()});
+      begruendung: begr, begruendungFehlt: f > ra.schwelle && !begr.trim(),
+      grund: bg.grund, begruendungFrei: bg.frei, begruendungFehlend: bg.fehlend, begruendungWerte: bg.werte, begruendungBedingung: bg.bedingung});
   });
-  zeilen.forEach(function(z){ if (z.begruendungFehlt) hinweise.push("Nr. " + z.anzeigeNr + ": Faktor über dem Schwellenwert, Begründung fehlt."); });
+  // Ist ein Grund gewählt und nur unvollständig, steht die Einzelheit in der Maßprüfung.
+  zeilen.forEach(function(z){ if (z.begruendungFehlt && !z.grund) hinweise.push("Nr. " + z.anzeigeNr + ": Faktor über dem Schwellenwert, Begründung fehlt."); });
 
   var sg = Math.round(zeilen.reduce(function(a, z){ return a + z.betrag * 100; }, 0)) / 100;
   var ausl = (E.auslagen || []).filter(function(a){ return a && a.art && a.betrag > 0; });
   var sa = Math.round(ausl.reduce(function(a, x){ return a + x.betrag * 100; }, 0)) / 100;
   gewaehlt.forEach(function(x){ if (mById[x.id].auslage && !ausl.length) hinweise.push(mById[x.id].label + ": Auslagen (Art und Betrag) fehlen."); });
+
+  // 9 Prüfungen (Auftrag GOÄ 2): dokumentiert und nicht berechnet, berechnet und Beleg prüfen, Faktoren.
+  //   Nur mit G.PRUEFUNGEN; die Angaben zum Brief nur mit E.dokumentiert.
+  var luecken = [], belege = [], mass = [];
+  if (PR){
+    var TX = PR.texte || {};
+    var txt = function(key, w){ return String(TX[key] || key).replace(/\{(\w+)\}/g, function(_, k){ return w && w[k] != null ? w[k] : ""; }); };
+    var auf = function(liste, id, nr, w){ liste.push({id: id, nr: nr || "", text: txt(id, w)}); };
+    var hatZeile = function(nr){ return zeilen.some(function(z){ return z.nr === nr; }); };
+    var undListe = function(a){ return a.length > 1 ? a.slice(0, -1).join(", ") + " und " + a[a.length - 1] : a.join(""); };
+    var BR = PR.beratung || {}, NE = PR.neuro || null;
+    var chipName = function(c){ return (BR.chipLabel && BR.chipLabel[c]) || c; };
+    var chipVon = function(min){ return min >= ((BR.chipAb || {}).ab20 || 20) ? "ab20" : (min >= ((BR.chipAb || {}).ab10 || 10) ? "ab10" : "kurz"); };
+
+    // 9a Lücken
+    if (DOK){
+      (DOK.sono || []).forEach(function(s){ if (sono.indexOf(s) < 0) auf(luecken, "luecke_sono", R.sonoErste, {struktur: s}); });
+      if (DOK.duplex && !E.duplex) auf(luecken, "luecke_duplex", R.sonoDuplex);
+      if (DOK.score && !E.scores) auf(luecken, "luecke_score", "857");
+      var dokBereiche = (DOK.neuroBereiche || []).filter(Boolean).filter(einzig);
+      if (NE && !E.neuro && dokBereiche.length >= NE.mindest) auf(luecken, "luecke_neuro", NE.ziffer, {n: dokBereiche.length, liste: dokBereiche.map(bereichLabel).join(", ")});
+      (DOK.massnahmen || []).forEach(function(id){ if (mById[id] && !hat(id)) auf(luecken, "luecke_massnahme", "", {label: mById[id].label}); });
+      if (DOK.befund === true && (!E.untersuchung || E.untersuchung === "keine")) auf(luecken, "luecke_untersuchung", "");
+    }
+    if (E.beratung === "kurz" && minuten == null && E.ersterTermin) auf(luecken, "luecke_beratung_dauer", "");
+    if (minuten != null && E.beratung && E.beratung !== "keine"){
+      var soll = chipVon(minuten), rang = {kurz: 0, ab10: 1, ab20: 2};
+      if (rang[soll] > rang[E.beratung]) auf(luecken, "luecke_beratung_chip", "", {min: kontextVon({}).beratungMinuten, chip: chipName(E.beratung)});
+      if (rang[soll] < rang[E.beratung]) auf(belege, "beleg_beratung_chip", "", {min: kontextVon({}).beratungMinuten, chip: chipName(E.beratung)});
+    }
+
+    // 9b Belege
+    if (PR.voll && hatZeile(PR.voll.ziffer)) auf(belege, "beleg_voll", PR.voll.ziffer);
+    if (NE && hatZeile(NE.ziffer)){
+      if (neuroGewaehlt.length < NE.mindest) auf(belege, "beleg_neuro_zahl", NE.ziffer, {n: neuroGewaehlt.length, mindest: NE.mindest, alle: NE.bereiche.map(function(b){ return b.label; }).join(", ")});
+      if (DOK){
+        var nichtImBrief = neuroGewaehlt.filter(function(b){ return (DOK.neuroBereiche || []).indexOf(b) < 0; });
+        if (nichtImBrief.length) auf(belege, "beleg_neuro_brief", NE.ziffer, {liste: nichtImBrief.map(bereichLabel).join(", ")});
+      }
+    }
+    if (DOK){
+      if (hatZeile(R.sonoDuplex) && !DOK.duplex) auf(belege, "beleg_duplex", R.sonoDuplex);
+      if (hatZeile("857") && !DOK.score) auf(belege, "beleg_score", "857");
+      sono.forEach(function(s){ if ((DOK.sono || []).indexOf(s) < 0) auf(belege, "beleg_sono", R.sonoErste, {struktur: s}); });
+      // befund === null heißt: für diesen Anlass nicht bekannt, keine Prüfung
+      ["5", "7"].forEach(function(nr){ if (hatZeile(nr) && DOK.befund === false) auf(belege, "beleg_untersuchung", nr, {nr: nr}); });
+      var nichtGenannt = gewaehlt.filter(function(x){ return (DOK.massnahmen || []).indexOf(x.id) < 0; }).map(function(x){ return mById[x.id].label; }).filter(einzig);
+      if (nichtGenannt.length) auf(belege, "beleg_massnahme", "", {liste: nichtGenannt.join(", ")});
+    }
+    ohneOrt.filter(einzig).forEach(function(l){ auf(belege, "beleg_ort", "", {label: l}); });
+    if ((E.auslagen || []).some(function(a){ return a && (!!String(a.art || "").trim()) !== (a.betrag > 0); })) auf(belege, "beleg_auslage", "");
+
+    // 9c Maß
+    var ueber = zeilen.filter(function(z){ return z.faktor > z.schwelle; });
+    ueber.forEach(function(z){
+      if (z.grund && z.begruendungFehlend.length){ auf(mass, "mass_unvollstaendig", z.nr, {nr: z.anzeigeNr, liste: z.begruendungFehlend.join(", ")}); return; }
+      if (z.begruendungFrei && z.begruendung.trim() && goaeOhneTatsache(z.begruendung, G)) auf(mass, "mass_leer", z.nr, {nr: z.anzeigeNr});
+      if (z.grund && z.begruendungBedingung === "sonoMehr" && sono.length <= 1 + R.sonoWeitereMax) auf(mass, "mass_bedingung_sonoMehr", z.nr, {nr: z.anzeigeNr});
+      if (z.grund && z.grund === BR.zeitGrund && BR.zeitAb && BR.zeitAb[z.nr] != null){
+        var m = parseFloat(String(z.begruendungWerte[BR.zeitFeld] || "").replace(",", "."));
+        if (m > 0 && m < BR.zeitAb[z.nr]) auf(mass, "mass_zeit_knapp", z.nr, {nr: z.anzeigeNr, min: String(m).replace(".", ","), ab: BR.zeitAb[z.nr]});
+      }
+    });
+    var nachText = {};
+    ueber.forEach(function(z){ var k = z.begruendung.trim().toLowerCase().replace(/\s+/g, " "); if (k) (nachText[k] = nachText[k] || []).push(z.anzeigeNr); });
+    Object.keys(nachText).forEach(function(k){ if (nachText[k].length > 1) auf(mass, "mass_doppelt", "", {liste: undListe(nachText[k])}); });
+    var steigerbar = zeilen.filter(function(z){ return z.max > z.schwelle; });
+    if (steigerbar.length >= (PR.alleUeberSchwelleAb || 3) && steigerbar.every(function(z){ return z.faktor > z.schwelle; })) auf(mass, "mass_alle", "", {n: steigerbar.length});
+    // Auslöser: nur ein Hinweis, den Faktor setzt der Arzt. Für Nr. 1 neben Sonderleistungen steht der Hinweis schon in den Hinweisen.
+    zeilen.forEach(function(z){
+      if (z.faktor > z.schwelle || !BR.zeitAb || BR.zeitAb[z.nr] == null) return;
+      if (minuten != null && BR.ausloeser && BR.ausloeser[z.nr] != null && minuten >= BR.ausloeser[z.nr]) auf(mass, "mass_ausloeser_zeit", z.nr, {nr: z.anzeigeNr, min: kontextVon({}).beratungMinuten});
+      if (DOK && DOK.voroperation && String(DOK.voroperation).trim()) auf(mass, "mass_ausloeser_vorgeschichte", z.nr, {nr: z.anzeigeNr});
+    });
+  }
   return {zeilen: zeilen, alternative: alternative, auslagen: ausl, hinweise: hinweise.filter(function(v, i, a){ return a.indexOf(v) === i; }),
-          summeGebuehren: sg, summeAuslagen: sa, gesamt: Math.round((sg + sa) * 100) / 100};
+          summeGebuehren: sg, summeAuslagen: sa, gesamt: Math.round((sg + sa) * 100) / 100,
+          luecken: luecken, belege: belege, mass: mass};
 }
-if (typeof module !== "undefined") module.exports = {goaeBerechne: goaeBerechne, goaeBetrag: goaeBetrag};
 // --- Ende des uebernommenen Rechners ---------------------------------------
+
+// Auftrag GOAE 2 (31.12.2026): Die Regionen der Bildgebung standen bisher
+// unmittelbar in der JSX von „④ Bildgebung". Sie werden jetzt auch fuer
+// „dok.bildgebung" des GOAE-Abschnitts gebraucht, deshalb stehen sie hier als
+// eigene Funktion. Der Inhalt ist unveraendert uebernommen.
+function bildRegionen(typ, pfad, endoDiag, seitenText, seitenKurz){
+  var b = { typ: typ };
+  var regionOptionen = [];
+  if (pfad === "endo") {
+    // Endo-Bildgebungs-Regionen je nach Diagnose
+    var huefteDiag = endoDiag === "coxarthrose" || endoDiag === "htep_schmerz";
+    var knieDiag = endoDiag === "gonarthrose" || endoDiag === "knie_uni" || endoDiag === "ktep_schmerz";
+    var tepSchmerz = endoDiag === "htep_schmerz" || endoDiag === "ktep_schmerz";
+    if (b.typ === "Röntgen") {
+      if (huefteDiag) regionOptionen = regionOptionen.concat([
+        {id:"becken_ap",l:"Beckenübersicht ap",t:"Röntgen Beckenübersicht ap"},
+        {id:"huefte_ax",l:"Hüfte axial",t:"Röntgen " + seitenKurz + " Hüfte axial"},
+      ]);
+      if (knieDiag) regionOptionen = regionOptionen.concat([
+        {id:"knie_2eb",l:"Knie ap+seitlich",t:"Röntgen " + seitenKurz + " Knie in 2 Ebenen"},
+        {id:"patella_tang",l:"Patella tangential",t:"Röntgen " + seitenKurz + " Patella tangential"},
+      ]);
+      if (tepSchmerz) regionOptionen.push({id:"vergleich",l:"Vergleich Voraufnahmen",t:"Röntgen " + seitenKurz + " im Verlaufsvergleich zu Voraufnahmen"});
+    }
+    else if (b.typ === "CT") {
+      if (huefteDiag) regionOptionen.push({id:"ct_becken",l:"CT Becken/Hüfte",t:"CT " + seitenKurz + " Hüfte/Becken"});
+      if (knieDiag) regionOptionen.push({id:"ct_knie",l:"CT Knie",t:"CT des " + seitenText + " Knies"});
+    }
+    else if (b.typ === "MRT") {
+      if (huefteDiag) regionOptionen.push({id:"mrt_huefte",l:"MRT Hüfte",t:"MRT der " + seitenText + " Hüfte"});
+      if (knieDiag) regionOptionen.push({id:"mrt_knie",l:"MRT Knie",t:"MRT des " + seitenText + " Knies"});
+    }
+    else if (b.typ === "Szinti") {
+      regionOptionen.push({id:"szinti",l:"3-Phasen-Skelettszintigraphie",t:"3-Phasen-Skelettszintigraphie / SPECT-CT"});
+    }
+    else if (b.typ === "Punktion") {
+      regionOptionen.push({id:"punktion",l:"Gelenkpunktion",t:(huefteDiag ? "Hüft" : "Knie") + "gelenkspunktion " + seitenKurz + " mit mikrobiologischer Aufarbeitung und Zellzählung"});
+    }
+  } else {
+    // Fuß-Pfad (Standard)
+    if (b.typ === "MRT") regionOptionen = [{id:"fuss",l:"Fuß",t:"MRT des " + seitenText + " Fußes"},{id:"osg",l:"Sprunggelenk",t:"MRT des " + seitenText + " Sprunggelenkes"}];
+    else if (b.typ === "CT") regionOptionen = [{id:"fuss",l:"Fuß",t:"CT des " + seitenText + " Fußes"},{id:"osg",l:"Sprunggelenk",t:"CT des " + seitenText + " Sprunggelenkes"}];
+    else if (b.typ === "Röntgen") regionOptionen = [
+      {id:"fuss_2eb",l:"Fuß in 2 Ebenen",t:"Röntgen " + seitenKurz + " Fuß in 2 Ebenen"},
+      {id:"fuss_2eb_stand",l:"Fuß in 2 Ebenen im Stand",t:"Röntgen " + seitenKurz + " Fuß in 2 Ebenen im Stand"},
+      {id:"osg_2eb",l:"OSG in 2 Ebenen",t:"Röntgen " + seitenKurz + " OSG in 2 Ebenen"},
+      {id:"quartett",l:"Fußquartett",t:"Röntgen " + seitenKurz + " Fußquartett: Fuß im Stand in 2 Ebenen, OSG ap und Saltzmann-Rückfußachsenaufnahme"}
+    ];
+  }
+  return regionOptionen;
+}
 
 // Abschnitt „GOÄ (im Aufbau)" im Sprechstundenbrief. Eigene Komponente, damit
 // kein neuer Zustand im Brief entsteht: „Neu" setzt den Abschnitt ueber einen
@@ -1919,6 +2109,8 @@ function GoaeAbschnitt(props){
   const [auslagen, setAuslagen] = useState([]);
   const [faktoren, setFaktoren] = useState({});
   const [begruendungen, setBegruendungen] = useState({});
+  // Auftrag GOAE 2: eingetragene Dauer der Beratung. Leer heisst „nicht eingetragen".
+  const [beratungMin, setBeratungMin] = useState("");
   const [wahl, setWahl] = useState("sonder");
   const [kopiert, setKopiert] = useState(false);
 
@@ -1936,6 +2128,12 @@ function GoaeAbschnitt(props){
   // Nur solange der Nutzer nichts selbst gesetzt hat, traegt die Angabe den
   // Vermerk „aus dem Brief".
   function ausBrief(k, abgeleitet){ return abgeleitet && schalter[k] === undefined; }
+
+  // Auftrag GOAE 2: Alles Neue haengt an diesen zwei Teilen des Katalogs.
+  // Fehlen sie, sieht der Abschnitt aus wie in Auftrag GOAE 1 und rechnet so.
+  var PR  = GOAE.PRUEFUNGEN || null;
+  var BEG = GOAE.BEGRUENDUNGEN || null;
+  var DOK = props.dok || null;
 
   var MASS = GOAE.MASSNAHMEN || [];
   var sonoAlle = props.sono || [];
@@ -1966,8 +2164,44 @@ function GoaeAbschnitt(props){
     setMassnahmen(nm);
   }
 
+  // Neurologische Bereiche: der Brief waehlt vor, der Nutzer kann abwaehlen.
+  var dokNeuro = (DOK && DOK.neuroBereiche) || [];
+  var neuroAlle = (PR && PR.neuro) ? PR.neuro.bereiche : [];
+  var neuroGewaehlt = neuroAlle.filter(function(b){ return an("nb:" + b.id, dokNeuro.indexOf(b.id) >= 0); })
+                               .map(function(b){ return b.id; });
+
+  // Die eingetragene Dauer setzt den Beratungs-Chip. Ein leeres Feld laesst ihn,
+  // ein Klick auf einen Chip laesst das Feld. Die Schwellen stehen in goae.json.
+  function chipAusMinuten(v){
+    var ab = (PR && PR.beratung && PR.beratung.chipAb) || null;
+    var n = parseFloat(String(v).replace(",", "."));
+    if (!ab || !(n > 0)) return null;
+    return n >= ab.ab20 ? "ab20" : (n >= ab.ab10 ? "ab10" : "kurz");
+  }
+
+  // Begruendung einer Zeile: freier Text (Zeichenkette) oder ein Grund aus dem
+  // Katalog ({grund, felder}). Genau die Form, die der Rechner erwartet.
+  function bgGrund(nr){ var e = begruendungen[nr]; return (e && typeof e === "object") ? e.grund : ""; }
+  function bgFrei(nr){ var e = begruendungen[nr]; return typeof e === "string" ? e : ""; }
+  function bgSetzGrund(nr, id){
+    var n = Object.assign({}, begruendungen);
+    // Der Wechsel des Grundes leert die eingetragenen Felder dieser Zeile.
+    n[nr] = id ? { grund: id, felder: {} } : "";
+    setBegruendungen(n);
+  }
+  function bgSetzFeld(nr, fid, wert){
+    var n = Object.assign({}, begruendungen);
+    var e = (n[nr] && typeof n[nr] === "object") ? n[nr] : { grund: "", felder: {} };
+    var f = Object.assign({}, e.felder); f[fid] = wert;
+    n[nr] = { grund: e.grund, felder: f };
+    setBegruendungen(n);
+  }
+
   var eingabe = {
     beratung: beratung,
+    beratungMinuten: beratungMin,
+    neuroBereiche: neuroGewaehlt,
+    dokumentiert: DOK,
     nr34Bestaetigt: beratung === "ab20" && an("nr34", false),
     ersterTermin: an("ersterTermin", props.ersterTermin),
     behandlungsfallWahl: wahl,
@@ -2030,6 +2264,15 @@ function GoaeAbschnitt(props){
     <div style={row}>{[["keine", "keine"], ["kurz", "unter 10 Min."], ["ab10", "ab 10 Min."], ["ab20", "ab 20 Min."]].map(function(o){
       return <div key={o[0]} style={chip(beratung === o[0])} onClick={function(){ setBeratung(o[0]); }}>{o[1]}</div>;
     })}</div>
+    {PR && <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", marginTop: 4 }}>
+      <span style={{ fontSize: 10, color: "#718096" }}>Dauer in Minuten</span>
+      <input type="number" step="1" min="0" value={beratungMin}
+        onChange={function(e){
+          var v = e.target.value; setBeratungMin(v);
+          var c = chipAusMinuten(v); if (c) setBeratung(c);
+        }}
+        style={Object.assign({}, feld, { width: 66, flex: "0 0 auto" })} />
+    </div>}
     {beratung === "ab20" && schalterZeile("nr34", false, "Voraussetzungen der Nr. 34",
       "Nachhaltig lebensverändernde oder lebensbedrohende Erkrankung, festgestellt oder erheblich verschlimmert")}
     {schalterZeile("ersterTermin", props.ersterTermin, "Erster Termin im Behandlungsfall",
@@ -2040,6 +2283,14 @@ function GoaeAbschnitt(props){
       return <div key={o[0]} style={chip(unt === o[0])} onClick={function(){ setUntersuchung(o[0]); }}>{o[1]}</div>;
     })}</div>
     {schalterZeile("neuro", false, "Neurologische Untersuchung (800)", "")}
+    {PR && PR.neuro && an("neuro", false) && <div style={{ marginTop: 2, paddingLeft: 8, borderLeft: "2px solid rgba(0,137,123,.3)" }}>
+      <div style={row}>{neuroAlle.map(function(b){
+        var dok = dokNeuro.indexOf(b.id) >= 0, ein = an("nb:" + b.id, dok);
+        return <div key={b.id} style={chip(ein)} onClick={function(){ um("nb:" + b.id, dok); }}>
+          {ein ? "✓ " : ""}{b.label}{ausBrief("nb:" + b.id, dok) ? <span style={vermerk}> · aus dem Brief</span> : null}</div>;
+      })}</div>
+      {PR.neuro.hinweis ? <div style={klein}>{PR.neuro.hinweis}</div> : null}
+    </div>}
     {schalterZeile("brief", true, "Brief (75)", "")}
     {schalterZeile("scores", props.score, "Scores (857)", "")}
 
@@ -2129,9 +2380,42 @@ function GoaeAbschnitt(props){
               style={Object.assign({}, feld, { width: 66, flex: "0 0 auto" },
                 z.max === z.schwelle ? { opacity: .6, cursor: "not-allowed" } : null)} />
           </div>
-          {z.faktor > z.schwelle && <input value={begruendungen[z.nr] || ""} placeholder="Begründung"
-            onChange={function(e){ var n = Object.assign({}, begruendungen); n[z.nr] = e.target.value; setBegruendungen(n); }}
-            style={Object.assign({}, feld, { width: "100%", marginTop: 3 })} />}
+          {/* Auftrag GOAE 2: Liegt der Faktor ueber dem Schwellenwert, stehen die
+              hinterlegten Gruende zur Wahl. Ohne BEGRUENDUNGEN im Katalog und fuer
+              Ziffern ohne Gruppe bleibt es das Freitextfeld wie bisher. Sinkt der
+              Faktor, verschwindet die Auswahl; der Zustand bleibt bis „Neu". */}
+          {z.faktor > z.schwelle && function(){
+            var freifeld = <input value={bgFrei(z.nr)} placeholder="Begründung"
+              onChange={function(e){ var n = Object.assign({}, begruendungen); n[z.nr] = e.target.value; setBegruendungen(n); }}
+              style={Object.assign({}, feld, { width: "100%", marginTop: 3 })} />;
+            var gr = BEG ? goaeGruende(z.nr, GOAE) : null;
+            if (!gr) return freifeld;
+            var aktiv = bgGrund(z.nr);
+            var g = aktiv ? gr.gruende.filter(function(x){ return x.id === aktiv; })[0] : null;
+            return <div style={{ marginTop: 3 }}>
+              <div style={row}>
+                {gr.gruende.map(function(x){
+                  return <div key={x.id} style={chip(aktiv === x.id)} onClick={function(){ bgSetzGrund(z.nr, x.id); }}>{x.label}</div>;
+                })}
+                <div style={chip(!aktiv)} onClick={function(){ bgSetzGrund(z.nr, ""); }}>Eigener Text</div>
+              </div>
+              {(gr.nichtTragfaehig || []).length > 0 && <div style={klein}>Trägt nicht: {gr.nichtTragfaehig.join(" ")}</div>}
+              {!g && freifeld}
+              {g && <div>
+                {g.felder.map(function(f){
+                  var eigen = (begruendungen[z.nr] && begruendungen[z.nr].felder) ? begruendungen[z.nr].felder[f.id] : "";
+                  var wert = (eigen != null && String(eigen) !== "") ? eigen : ((z.begruendungWerte || {})[f.id] || "");
+                  return <input key={f.id} type={f.art === "zahl" ? "number" : "text"} value={wert}
+                    placeholder={f.label + (f.beispiel ? ", z. B. " + f.beispiel : "")}
+                    onChange={function(e){ bgSetzFeld(z.nr, f.id, e.target.value); }}
+                    style={Object.assign({}, feld, { width: "100%", marginTop: 3 })} />;
+                })}
+                {g.doku ? <div style={klein}>In der Akte muss stehen: {g.doku}</div> : null}
+                {z.begruendung && z.begruendung.trim() ? <div style={{ marginTop: 4, padding: "5px 8px", borderRadius: 5,
+                  background: "rgba(0,137,123,.07)", fontSize: 11, color: "#2D3748", lineHeight: 1.5 }}>{z.begruendung}</div> : null}
+              </div>}
+            </div>;
+          }()}
         </div>;
       })}
       <div style={{ borderTop: "1px solid rgba(0,0,0,.12)", marginTop: 6, paddingTop: 6, fontSize: 11, color: "#2D3748" }}>
@@ -2158,6 +2442,34 @@ function GoaeAbschnitt(props){
       <div onClick={kopieren} style={{ display: "inline-block", marginTop: 6, padding: "6px 14px", borderRadius: 6,
         background: "#00897B", color: "#F5F7FA", fontWeight: 600, fontSize: 11, cursor: "pointer" }}>{kopiert ? "Kopiert" : "Kopieren"}</div>
     </div>
+
+    {/* Auftrag GOAE 2: „4 · Pruefung". Nur mit GOAE.PRUEFUNGEN. Die Saetze
+        stehen samtlich in goae.json; hier stehen nur die drei Ueberschriften.
+        Die Prueflisten gehen nicht in den Kopiertext. */}
+    {PR && function(){
+      var ueber = erg.zeilen.some(function(z){ return z.faktor > z.schwelle; });
+      var zeile = function(t, i){ return <div key={i} style={{ fontSize: 10, color: "#8A5A00", lineHeight: 1.5, marginTop: 2 }}>· {t}</div>; };
+      var liste = function(titel, arr, vorspann){
+        if (!arr.length && !vorspann) return null;
+        return <div>
+          <div style={cat}>{titel}</div>
+          {vorspann}
+          {arr.map(function(x, i){ return zeile(x.text, i); })}
+        </div>;
+      };
+      var grundsatz = (ueber && BEG && (BEG.grundsatz || []).length)
+        ? <div style={klein}>{BEG.grundsatz.join(" ")}</div> : null;
+      var nichts = !erg.luecken.length && !erg.belege.length && !erg.mass.length && !grundsatz;
+      return <div>
+        <div style={h3s}>4 · Prüfung</div>
+        <div style={{ border: "1px solid rgba(0,0,0,.08)", borderRadius: 8, padding: "8px 10px", background: "rgba(0,137,123,.03)" }}>
+          {nichts && <div style={{ fontSize: 11, color: "#718096" }}>Keine Auffälligkeit.</div>}
+          {liste("Im Brief, nicht berechnet", erg.luecken, null)}
+          {liste("Berechnet, Beleg prüfen", erg.belege, null)}
+          {liste("Faktoren", erg.mass, grundsatz)}
+        </div>
+      </div>;
+    }()}
   </Sec>;
 }
 
@@ -6662,48 +6974,7 @@ var _s = useState, _m = useMemo;
           {bilder.map(function(b, i) {
             var seitenText = seite === "links" ? "linken" : seite === "rechts" ? "rechten" : seite === "bds" ? "beider" : "";
             var seitenKurz = seite === "links" ? "links" : seite === "rechts" ? "rechts" : seite === "bds" ? "beidseits" : "";
-            var regionOptionen = [];
-            if (pfad === "endo") {
-              // Endo-Bildgebungs-Regionen je nach Diagnose
-              var huefteDiag = endoDiag === "coxarthrose" || endoDiag === "htep_schmerz";
-              var knieDiag = endoDiag === "gonarthrose" || endoDiag === "knie_uni" || endoDiag === "ktep_schmerz";
-              var tepSchmerz = endoDiag === "htep_schmerz" || endoDiag === "ktep_schmerz";
-              if (b.typ === "Röntgen") {
-                if (huefteDiag) regionOptionen = regionOptionen.concat([
-                  {id:"becken_ap",l:"Beckenübersicht ap",t:"Röntgen Beckenübersicht ap"},
-                  {id:"huefte_ax",l:"Hüfte axial",t:"Röntgen " + seitenKurz + " Hüfte axial"},
-                ]);
-                if (knieDiag) regionOptionen = regionOptionen.concat([
-                  {id:"knie_2eb",l:"Knie ap+seitlich",t:"Röntgen " + seitenKurz + " Knie in 2 Ebenen"},
-                  {id:"patella_tang",l:"Patella tangential",t:"Röntgen " + seitenKurz + " Patella tangential"},
-                ]);
-                if (tepSchmerz) regionOptionen.push({id:"vergleich",l:"Vergleich Voraufnahmen",t:"Röntgen " + seitenKurz + " im Verlaufsvergleich zu Voraufnahmen"});
-              }
-              else if (b.typ === "CT") {
-                if (huefteDiag) regionOptionen.push({id:"ct_becken",l:"CT Becken/Hüfte",t:"CT " + seitenKurz + " Hüfte/Becken"});
-                if (knieDiag) regionOptionen.push({id:"ct_knie",l:"CT Knie",t:"CT des " + seitenText + " Knies"});
-              }
-              else if (b.typ === "MRT") {
-                if (huefteDiag) regionOptionen.push({id:"mrt_huefte",l:"MRT Hüfte",t:"MRT der " + seitenText + " Hüfte"});
-                if (knieDiag) regionOptionen.push({id:"mrt_knie",l:"MRT Knie",t:"MRT des " + seitenText + " Knies"});
-              }
-              else if (b.typ === "Szinti") {
-                regionOptionen.push({id:"szinti",l:"3-Phasen-Skelettszintigraphie",t:"3-Phasen-Skelettszintigraphie / SPECT-CT"});
-              }
-              else if (b.typ === "Punktion") {
-                regionOptionen.push({id:"punktion",l:"Gelenkpunktion",t:(huefteDiag ? "Hüft" : "Knie") + "gelenkspunktion " + seitenKurz + " mit mikrobiologischer Aufarbeitung und Zellzählung"});
-              }
-            } else {
-              // Fuß-Pfad (Standard)
-              if (b.typ === "MRT") regionOptionen = [{id:"fuss",l:"Fuß",t:"MRT des " + seitenText + " Fußes"},{id:"osg",l:"Sprunggelenk",t:"MRT des " + seitenText + " Sprunggelenkes"}];
-              else if (b.typ === "CT") regionOptionen = [{id:"fuss",l:"Fuß",t:"CT des " + seitenText + " Fußes"},{id:"osg",l:"Sprunggelenk",t:"CT des " + seitenText + " Sprunggelenkes"}];
-              else if (b.typ === "Röntgen") regionOptionen = [
-                {id:"fuss_2eb",l:"Fuß in 2 Ebenen",t:"Röntgen " + seitenKurz + " Fuß in 2 Ebenen"},
-                {id:"fuss_2eb_stand",l:"Fuß in 2 Ebenen im Stand",t:"Röntgen " + seitenKurz + " Fuß in 2 Ebenen im Stand"},
-                {id:"osg_2eb",l:"OSG in 2 Ebenen",t:"Röntgen " + seitenKurz + " OSG in 2 Ebenen"},
-                {id:"quartett",l:"Fußquartett",t:"Röntgen " + seitenKurz + " Fußquartett: Fuß im Stand in 2 Ebenen, OSG ap und Saltzmann-Rückfußachsenaufnahme"}
-              ];
-            }
+            var regionOptionen = bildRegionen(b.typ, pfad, endoDiag, seitenText, seitenKurz);
             var selRegion = regionOptionen.find(function(r) { return r.id === b.region; });
             var bildTypen = pfad === "endo" ? ["Röntgen", "MRT", "CT", "Szinti", "Punktion"] : ["MRT", "CT", "Röntgen"];
             return <div key={i} style={{ padding: 8, borderRadius: 6, background: "rgba(0,107,111,.03)", border: "1px solid rgba(255,255,255,1)", marginBottom: 6 }}>
@@ -6927,8 +7198,60 @@ var _s = useState, _m = useMemo;
           var gDuplex = availSono.some(function(id){ return sonoState[id] && SONO.STRUKTUREN[id].immer; });
           var gScore = !!(String(scEfas).trim() || String(scEfasSport).trim() || String(scFaos).trim() || String(scVas).trim());
           var gBefund = Object.keys(befState).some(function(k){ return !!befState[k]; });
+
+          // Auftrag GOAE 2 (31.12.2026): „dok" beschreibt, was der Brief hergibt —
+          // unabhaengig davon, was im Abschnitt abgewaehlt ist. Es geht unveraendert
+          // als eingabe.dokumentiert an den Rechner. Im Code steht keine Zuordnung:
+          // welche Befunde zu welchem neurologischen Bereich gehoeren und welche
+          // Bausteingruppen als Untersuchungsbefund zaehlen, steht in goae.json.
+          var PRU = GOAE.PRUEFUNGEN || null;
+
+          // Untersuchungsbefund: im normalen Brief die gesetzten Befunde, in der
+          // Verlaufskontrolle ein Baustein aus den Befundgruppen; bei
+          // Metallentfernung und ZNA nicht bekannt (null = keine Pruefung).
+          var dBefund = gBefund;
+          if (meMode || znaMode) dBefund = null;
+          else if (kontrolleMode) dBefund = !!(kv2Sel && PRU && (PRU.kontrolleBefund || []).some(function(g){
+            return Object.keys(kv2Sel).some(function(k){ return kv2Sel[k] && k.indexOf(g + "/") === 0; });
+          }));
+
+          // Neurologische Bereiche, die der Brief belegt. Gesetzte Befunde stehen
+          // in zwei Ablagen: die Ja/Nein-Befunde in befState, die Optionsbefunde
+          // (Achillessehnenreflex, Fussheber/Fusssenker ...) in befInputs.
+          var dNeuro = [];
+          if (PRU && PRU.neuro) {
+            var gefunden = {};
+            [befState, befInputs].forEach(function(quelle){
+              Object.keys(quelle || {}).forEach(function(k){
+                if (quelle[k] && PRU.neuro.befunde[k]) gefunden[PRU.neuro.befunde[k]] = 1;
+              });
+            });
+            // In der Reihenfolge des Katalogs, nicht in der der Eingabefelder.
+            PRU.neuro.bereiche.forEach(function(b){ if (gefunden[b.id]) dNeuro.push(b.id); });
+          }
+
+          // Massnahmen, die die Verlaufskontrolle hergibt — dieselbe Auswertung
+          // wie fuer die Ableitung im Abschnitt.
+          var dMass = [];
+          if (kontrolleMode && kv2Sel) (GOAE.ABLEITUNG_KONTROLLE || []).forEach(function(a){
+            if (kv2Sel[a.gruppe + "/" + a.id] && dMass.indexOf(a.massnahme) < 0) dMass.push(a.massnahme);
+          });
+
+          // Bildgebung: Typ, Bezeichnung der Region und, wenn eingetragen, das Datum.
+          var sText = seite === "links" ? "linken" : seite === "rechts" ? "rechten" : seite === "bds" ? "beider" : "";
+          var sKurz = seite === "links" ? "links" : seite === "rechts" ? "rechts" : seite === "bds" ? "beidseits" : "";
+          var dBild = bilder.filter(function(b){ return b.typ; }).map(function(b){
+            var r = bildRegionen(b.typ, pfad, endoDiag, sText, sKurz).filter(function(x){ return x.id === b.region; })[0];
+            var d = b.datum && b.datum !== "heute" ? String(b.datum).trim() : "";
+            return b.typ + (r ? " " + r.l : "") + (d ? " vom " + d : "");
+          }).join(", ");
+
+          var gDok = { sono: gSono, duplex: gDuplex, score: gScore, befund: dBefund,
+            neuroBereiche: dNeuro, massnahmen: dMass,
+            voroperation: vorOPs ? String(stnText || "").trim() : "", bildgebung: dBild };
+
           return <GoaeAbschnitt key={goaeReset} sono={gSono} duplex={gDuplex} score={gScore}
-            befund={gBefund} ersterTermin={!kontrolleMode} kv2={kontrolleMode ? kv2Sel : null} />;
+            befund={gBefund} ersterTermin={!kontrolleMode} kv2={kontrolleMode ? kv2Sel : null} dok={gDok} />;
         }()}
 
         {/* Fund A1: Die Karte hing im Diagnose-Block und war damit in den
@@ -14077,12 +14400,52 @@ function selbsttestPruefen(D){
     (GRe.nr3NurNeben || []).forEach(function(nr){
       if (!(nr in GZ)) p24.push("REGELN.nr3NurNeben: Nr. " + nr + " fehlt in ZIFFERN");
     });
+    // Auftrag GOAE 2: die zwei neuen Teile des Katalogs. Fehlen sie, bleibt (24)
+    // wie in Auftrag GOAE 1 — der heutige Katalog laeuft unveraendert durch.
+    var GB = GO.BEGRUENDUNGEN || null, GP = GO.PRUEFUNGEN || null;
+    if (GB) {
+      var gesehen = {};
+      (GB.gruppen || []).forEach(function(gr){
+        (gr.ziffern || []).forEach(function(nr){
+          if (!(nr in GZ)) p24.push("BEGRUENDUNGEN " + gr.id + ": Nr. " + nr + " fehlt in ZIFFERN");
+          if (gesehen[nr]) p24.push("BEGRUENDUNGEN: Nr. " + nr + " steht in zwei Gruppen (" + gesehen[nr] + ", " + gr.id + ")");
+          else gesehen[nr] = gr.id;
+        });
+        (gr.gruende || []).forEach(function(g){
+          var ids = (g.felder || []).map(function(f){ return f.id; });
+          var platz = [], m, re = /\{(\w+)\}/g;
+          while ((m = re.exec(String(g.text || ""))) !== null) platz.push(m[1]);
+          platz.forEach(function(k){ if (ids.indexOf(k) < 0) p24.push("BEGRUENDUNGEN " + gr.id + "/" + g.id + ": Platzhalter {" + k + "} hat kein Feld"); });
+          ids.forEach(function(k){ if (platz.indexOf(k) < 0) p24.push("BEGRUENDUNGEN " + gr.id + "/" + g.id + ": Feld „" + k + "“ kommt im Text nicht vor"); });
+        });
+      });
+    }
+    if (GP) {
+      var NE = GP.neuro || null;
+      if (NE) {
+        var bIds = (NE.bereiche || []).map(function(b){ return b.id; });
+        var alleBef = {};
+        Object.keys(DIAG).forEach(function(k){ ((DIAG[k] || {}).befunde || []).forEach(function(b){ alleBef[b.id] = 1; }); });
+        Object.keys(NE.befunde || {}).forEach(function(bef){
+          if (bIds.indexOf(NE.befunde[bef]) < 0) p24.push("PRUEFUNGEN.neuro.befunde " + bef + ": Bereich „" + NE.befunde[bef] + "“ fehlt in bereiche");
+          if (!alleBef[bef]) p24.push("PRUEFUNGEN.neuro.befunde: Befund „" + bef + "“ kommt in diagnosen.json nicht vor");
+        });
+      }
+      // Welche Prueftexte der Rechner braucht, steht im Rechner selbst — hier
+      // wird seine Quelle gelesen, damit im Code keine zweite Liste entsteht.
+      var TX = GP.texte || {}, quelle = String(goaeBerechne), gebraucht = [], mm, rk = /"((?:luecke|beleg|mass)_\w+)"/g;
+      while ((mm = rk.exec(quelle)) !== null) if (gebraucht.indexOf(mm[1]) < 0) gebraucht.push(mm[1]);
+      gebraucht.forEach(function(k){ if (!(k in TX)) p24.push("PRUEFUNGEN.texte: „" + k + "“ fehlt"); });
+    }
     p.push({nr:"24", art:"Fehler", titel:"goae.json: Maßnahmen, Ziffern, Rahmen", treffer:eindeutig(p24)});
 
     var faelle = (D.goaeTestfaelle || {}).faelle;
     if (faelle) {
       var p25 = [];
       faelle.forEach(function(f){
+        // Auftrag GOAE 2: Faelle, die einen Teil des Katalogs brauchen, entfallen
+        // ohne Meldung, wenn der geladene Katalog ihn nicht hat.
+        if (f.braucht && !GO[f.braucht]) return;
         var e = f.erwartet || {}, r;
         try { r = goaeBerechne(f.eingabe || {}, GO); }
         catch(ex){ p25.push(f.name + ": Rechner bricht ab (" + ((ex && ex.message) || ex) + ")"); return; }
@@ -14094,6 +14457,15 @@ function selbsttestPruefen(D){
         });
         if (JSON.stringify(r.hinweise) !== JSON.stringify(e.hinweise || []))
           p25.push(f.name + ": Hinweise " + JSON.stringify(r.hinweise) + " statt " + JSON.stringify(e.hinweise || []));
+        if (!GO.PRUEFUNGEN) return;
+        ["luecken", "belege", "mass"].forEach(function(k){
+          var txt = (r[k] || []).map(function(x){ return x.text; });
+          if (JSON.stringify(txt) !== JSON.stringify(e[k] || []))
+            p25.push(f.name + ": " + k + " " + JSON.stringify(txt) + " statt " + JSON.stringify(e[k] || []));
+        });
+        var bg = {}; r.zeilen.forEach(function(z){ if (z.begruendung) bg[z.nr] = z.begruendung; });
+        if (JSON.stringify(bg) !== JSON.stringify(e.begruendungen || {}))
+          p25.push(f.name + ": Begründungen " + JSON.stringify(bg) + " statt " + JSON.stringify(e.begruendungen || {}));
       });
       p.push({nr:"25", art:"Fehler", titel:"GOÄ-Rechner: Testfälle", treffer:p25});
     }

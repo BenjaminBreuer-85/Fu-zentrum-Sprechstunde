@@ -1,5 +1,5 @@
 {
- "_kommentar": "Testfälle GOÄ-Rechner. Erwartet = Ergebnis der Referenz goae_rechner.js mit data/goae.json; Zeilen und Summen unabhängig in Python nachgerechnet (faelle.py).",
+ "_kommentar": "Testfälle GOÄ-Rechner. Erwartet = Ergebnis der Referenz goae_rechner.js (Version 2) mit data/goae.json; Zeilen und Summen unabhängig in Python nachgerechnet, Prüflisten und Begründungstexte der Fälle P01 bis P27 gegen von Hand gesetzte Vorgaben geprüft (faelle.py).",
  "faelle": [
   {
    "name": "Erstkontakt, nur Beratung ab 10 Minuten und volle Untersuchung",
@@ -26,7 +26,13 @@
     "summeGebuehren": 41.56,
     "summeAuslagen": 0,
     "gesamt": 41.56,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -63,7 +69,13 @@
     "gesamt": 49.6,
     "hinweise": [
      "Nr. 3 entfällt neben Nr. 75; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
-    ]
+    ],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -123,7 +135,13 @@
     "gesamt": 99.3,
     "hinweise": [
      "Nr. 3 entfällt neben Nr. 75, 857, 410, 420; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
-    ]
+    ],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -173,7 +191,13 @@
     "gesamt": 80.41,
     "hinweise": [
      "Sonographie: mehr als 4 Strukturen. Berechnet sind 410 und 3 mal 420; der Mehraufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
-    ]
+    ],
+    "luecken": [
+     "Die Beratungsdauer ist nicht eingetragen. Ab 10 Minuten kommt Nr. 3 in Betracht, neben Sonderleistungen Nr. 1 mit höherem Faktor."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -206,7 +230,11 @@
     "hinweise": [
      "Nr. 1 und 5 entfallen: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin.",
      "Wahlmöglichkeit: Nr. 1 und 5 statt der Sonderleistungen ergäbe 21,44 € statt 12,74 €."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -244,7 +272,13 @@
     "gesamt": 34.19,
     "hinweise": [
      "Nr. 1 entfällt: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin."
-    ]
+    ],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -272,7 +306,11 @@
     "summeGebuehren": 21.44,
     "summeAuslagen": 0,
     "gesamt": 21.44,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -308,7 +346,13 @@
     "summeGebuehren": 79.1,
     "summeAuslagen": 0,
     "gesamt": 79.1,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -338,7 +382,13 @@
     "gesamt": 41.56,
     "hinweise": [
      "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
-    ]
+    ],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -390,7 +440,13 @@
     "summeGebuehren": 46.92,
     "summeAuslagen": 89.9,
     "gesamt": 136.82,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [
+     "Die Beratungsdauer ist nicht eingetragen. Ab 10 Minuten kommt Nr. 3 in Betracht, neben Sonderleistungen Nr. 1 mit höherem Faktor."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -439,7 +495,13 @@
     "gesamt": 37.53,
     "hinweise": [
      "Injektion ins Gelenk oder an den Nerv (osg rechts) entfällt: Die Punktion am selben Ort schließt die Injektion ein."
-    ]
+    ],
+    "luecken": [
+     "Die Beratungsdauer ist nicht eingetragen. Ab 10 Minuten kommt Nr. 3 in Betracht, neben Sonderleistungen Nr. 1 mit höherem Faktor."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -503,7 +565,15 @@
     "summeGebuehren": 52.54,
     "summeAuslagen": 65,
     "gesamt": 117.54,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [
+     "Die Beratungsdauer ist nicht eingetragen. Ab 10 Minuten kommt Nr. 3 in Betracht, neben Sonderleistungen Nr. 1 mit höherem Faktor."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {
+     "284": "Aufbereitung des Eigenbluts mit Zentrifugation"
+    }
    }
   },
   {
@@ -539,7 +609,13 @@
      "Nr. 857: Faktor auf den Höchstsatz 2,5 begrenzt.",
      "Nr. 1: Faktor über dem Schwellenwert, Begründung fehlt.",
      "Nr. 857: Faktor über dem Schwellenwert, Begründung fehlt."
-    ]
+    ],
+    "luecken": [
+     "Die Beratungsdauer ist nicht eingetragen. Ab 10 Minuten kommt Nr. 3 in Betracht, neben Sonderleistungen Nr. 1 mit höherem Faktor."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -578,7 +654,11 @@
     "gesamt": 93.18,
     "hinweise": [
      "Nr. 1 entfällt: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -605,7 +685,11 @@
     "summeGebuehren": 198.41,
     "summeAuslagen": 0,
     "gesamt": 198.41,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -646,7 +730,11 @@
     "gesamt": 18.77,
     "hinweise": [
      "Ein Wundverband nach Injektion oder Punktion ist Bestandteil der Leistung. Nr. 200 und 204 nur für einen eigenständigen Verband."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -686,7 +774,11 @@
     "gesamt": 25.61,
     "hinweise": [
      "Lokalanästhesie (490, 491) nicht zusätzlich zur Infiltration (267, 268) derselben Stelle."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -729,7 +821,11 @@
     "summeGebuehren": 56.97,
     "summeAuslagen": 3.2,
     "gesamt": 60.17,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -765,7 +861,11 @@
     "gesamt": 21.44,
     "hinweise": [
      "Drahtzug nach Kleinzehenkorrektur: Nummer offen, kein Betrag berechnet."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -788,7 +888,11 @@
     "hinweise": [
      "Die Injektion ins Gelenk fehlt in der Auswahl.",
      "Hyaluronsäure: Auslagen (Art und Betrag) fehlen."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -825,7 +929,11 @@
     "summeGebuehren": 66.76,
     "summeAuslagen": 0,
     "gesamt": 66.76,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -894,7 +1002,14 @@
     "hinweise": [
      "Nr. 3 entfällt neben Nr. 75, 410, 420, 401; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
      "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
-    ]
+    ],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5.",
+     "Nr. 800: 0 von mindestens 3 Bereichen gewählt (Hirnnerven, Reflexe, Motorik, Sensibilität, Koordination, Vegetativum). Mit weniger ist es Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -961,7 +1076,14 @@
     "summeGebuehren": 176.8,
     "summeAuslagen": 0,
     "gesamt": 176.8,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5.",
+     "Nr. 800: 0 von mindestens 3 Bereichen gewählt (Hirnnerven, Reflexe, Motorik, Sensibilität, Koordination, Vegetativum). Mit weniger ist es Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -1036,7 +1158,16 @@
     "hinweise": [
      "Nr. 3 entfällt neben Nr. 75, 410, 420, 401; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
      "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
-    ]
+    ],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5.",
+     "Nr. 800: 0 von mindestens 3 Bereichen gewählt (Hirnnerven, Reflexe, Motorik, Sensibilität, Koordination, Vegetativum). Mit weniger ist es Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {
+     "1": "Beratung über 30 Minuten mit Auswertung umfangreicher Fremdbefunde (MRT, Röntgen)"
+    }
    }
   },
   {
@@ -1112,7 +1243,14 @@
     "hinweise": [
      "Nr. 3 entfällt neben Nr. 75, 857, 410, 420, 401; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
      "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
-    ]
+    ],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5.",
+     "Nr. 800: 0 von mindestens 3 Bereichen gewählt (Hirnnerven, Reflexe, Motorik, Sensibilität, Koordination, Vegetativum). Mit weniger ist es Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -1186,7 +1324,14 @@
     "summeGebuehren": 188.97,
     "summeAuslagen": 0,
     "gesamt": 188.97,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5.",
+     "Nr. 800: 0 von mindestens 3 Bereichen gewählt (Hirnnerven, Reflexe, Motorik, Sensibilität, Koordination, Vegetativum). Mit weniger ist es Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -1202,7 +1347,11 @@
     "gesamt": 0,
     "hinweise": [
      "Der Duplex-Zuschlag ist nur zusammen mit einer Ultraschalluntersuchung berechenbar."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -1243,7 +1392,11 @@
     "hinweise": [
      "Nr. 1 und 5 entfallen: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin.",
      "Wahlmöglichkeit: Nr. 1 und 5 statt der Sonderleistungen ergäbe 21,44 € statt 6,03 €."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -1290,7 +1443,11 @@
     "gesamt": 26.8,
     "hinweise": [
      "Nr. 200 nicht angesetzt: Im Behandlungsfall ist stattdessen Nr. 1 und 5 gewählt (21,44 € statt 6,03 €)."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -1326,7 +1483,11 @@
      "Fadenzug: Nummer offen, kein Betrag berechnet.",
      "Nr. 1 und 5 entfallen: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin.",
      "Wahlmöglichkeit: Nr. 1 und 5 statt der Sonderleistungen ergäbe 21,44 € statt 5,36 €."
-    ]
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   },
   {
@@ -1337,7 +1498,1936 @@
     "summeGebuehren": 0,
     "summeAuslagen": 0,
     "gesamt": 0,
-    "hinweise": []
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P01 Lücke: Sonographie, Duplex und Score stehen im Brief und sind abgewählt",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "brief": true,
+    "sono": [
+     "Achillessehne, Ansatz rechts"
+    ],
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts",
+      "Achillessehne, Mittelteil rechts"
+     ],
+     "duplex": true,
+     "score": true,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ]
+    ],
+    "summeGebuehren": 65.68,
+    "summeAuslagen": 0,
+    "gesamt": 65.68,
+    "hinweise": [],
+    "luecken": [
+     "Sonographie Achillessehne, Mittelteil rechts steht im Brief und ist abgewählt.",
+     "Ein Duplex-Befund steht im Brief, der Zuschlag Nr. 401 ist abgewählt.",
+     "Ein Score ist im Brief eingetragen, Nr. 857 ist abgewählt."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P02 Lücke: neurologische Befunde aus drei Bereichen, Nr. 800 nicht angesetzt",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 8,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [
+      "reflexe",
+      "motorik",
+      "sensibilitaet"
+     ],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 21.44,
+    "summeAuslagen": 0,
+    "gesamt": 21.44,
+    "hinweise": [],
+    "luecken": [
+     "Im Brief stehen neurologische Befunde aus 3 Bereichen (Reflexe, Motorik, Sensibilität). Nr. 800 ist nicht angesetzt."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P03 Kein Hinweis bei zwei neurologischen Bereichen",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 8,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [
+      "reflexe",
+      "sensibilitaet"
+     ],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 21.44,
+    "summeAuslagen": 0,
+    "gesamt": 21.44,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P04 Lücke: Verband steht im Brief der Verlaufskontrolle und ist abgewählt; Befund ohne Untersuchung",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": false,
+    "untersuchung": "keine",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [
+      "verband"
+     ],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 10.72,
+    "summeAuslagen": 0,
+    "gesamt": 10.72,
+    "hinweise": [],
+    "luecken": [
+     "Verband steht im Brief und ist abgewählt.",
+     "Im Brief stehen Untersuchungsbefunde, eine Untersuchung ist nicht angesetzt."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P05 Lücke: Beratungsdauer nicht eingetragen",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 21.44,
+    "summeAuslagen": 0,
+    "gesamt": 21.44,
+    "hinweise": [],
+    "luecken": [
+     "Die Beratungsdauer ist nicht eingetragen. Ab 10 Minuten kommt Nr. 3 in Betracht, neben Sonderleistungen Nr. 1 mit höherem Faktor."
+    ],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P06 Lücke: 25 Minuten eingetragen, gewählt „ab 10 Min.“",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab10",
+    "beratungMinuten": 25,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "3",
+      1,
+      2.3,
+      20.11
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 30.83,
+    "summeAuslagen": 0,
+    "gesamt": 30.83,
+    "hinweise": [],
+    "luecken": [
+     "Eingetragen sind 25 Minuten Beratung, gewählt ist „ab 10 Min.“."
+    ],
+    "belege": [],
+    "mass": [
+     "Nr. 3: 25 Minuten Beratung eingetragen. Ein höherer Faktor ist mit dem Grund „Zeitaufwand“ möglich."
+    ],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P07 Beleg: gewählt „ab 20 Min.“, eingetragen 8 Minuten",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab20",
+    "beratungMinuten": 8,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "3",
+      1,
+      2.3,
+      20.11
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 30.83,
+    "summeAuslagen": 0,
+    "gesamt": 30.83,
+    "hinweise": [
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ],
+    "luecken": [],
+    "belege": [
+     "Gewählt ist „ab 20 Min.“, eingetragen sind 8 Minuten."
+    ],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P08 Beleg: Nr. 7 verlangt den vollständigen Status",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab10",
+    "beratungMinuten": 12,
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "3",
+      1,
+      2.3,
+      20.11
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ]
+    ],
+    "summeGebuehren": 41.56,
+    "summeAuslagen": 0,
+    "gesamt": 41.56,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P09 Beleg: Nr. 800 mit zwei Bereichen",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "neuro": true,
+    "neuroBereiche": [
+     "reflexe",
+     "sensibilitaet"
+    ],
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [
+      "reflexe",
+      "sensibilitaet"
+     ],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "800",
+      1,
+      2.3,
+      26.14
+     ]
+    ],
+    "summeGebuehren": 47.58,
+    "summeAuslagen": 0,
+    "gesamt": 47.58,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nr. 800: 2 von mindestens 3 Bereichen gewählt (Hirnnerven, Reflexe, Motorik, Sensibilität, Koordination, Vegetativum). Mit weniger ist es Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P10 Beleg: Nr. 800 mit drei Bereichen, einer steht nicht im Brief",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "neuro": true,
+    "neuroBereiche": [
+     "reflexe",
+     "sensibilitaet",
+     "koordination"
+    ],
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [
+      "reflexe",
+      "sensibilitaet"
+     ],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "800",
+      1,
+      2.3,
+      26.14
+     ]
+    ],
+    "summeGebuehren": 47.58,
+    "summeAuslagen": 0,
+    "gesamt": 47.58,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nr. 800: Koordination steht nicht im Brief. In der Akte festhalten."
+    ],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P11 Beleg: Duplex, Score und eine Struktur ohne Befund im Brief; Untersuchung ohne Befund",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "scores": true,
+    "sono": [
+     "Achillessehne, Ansatz rechts",
+     "Achillessehne, Mittelteil rechts"
+    ],
+    "duplex": true,
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts"
+     ],
+     "duplex": false,
+     "score": false,
+     "befund": false,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "857",
+      1,
+      1.8,
+      12.17
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 94.45,
+    "summeAuslagen": 0,
+    "gesamt": 94.45,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nr. 401: Im Brief steht kein Duplex-Befund.",
+     "Nr. 857: Im Brief ist kein Score eingetragen.",
+     "Sonographie Achillessehne, Mittelteil rechts: Im Brief steht kein Befund dazu.",
+     "Nr. 5: Im Brief steht kein Untersuchungsbefund."
+    ],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P12 Beleg: Ort fehlt, Auslage unvollständig, Maßnahme nicht im Brief",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "",
+      "anzahl": 1
+     },
+     {
+      "id": "hyaluron",
+      "variante": "std"
+     }
+    ],
+    "auslagen": [
+     {
+      "art": "Hyaluronsäure",
+      "betrag": 0
+     }
+    ],
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "255",
+      1,
+      2.3,
+      12.74
+     ]
+    ],
+    "summeGebuehren": 34.18,
+    "summeAuslagen": 0,
+    "gesamt": 34.18,
+    "hinweise": [
+     "Hyaluronsäure: Auslagen (Art und Betrag) fehlen."
+    ],
+    "luecken": [],
+    "belege": [
+     "Nicht im Brief genannt: Injektion ins Gelenk oder an den Nerv, Hyaluronsäure. In der Akte dokumentieren.",
+     "Injektion ins Gelenk oder an den Nerv: Der Ort fehlt.",
+     "Eine Auslage ist unvollständig. Art und Betrag angeben."
+    ],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P13 Begründung aus dem Katalog: Zeitaufwand, Minuten aus der Eingabe",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab20",
+    "beratungMinuten": 35,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "brief": true,
+    "faktoren": {
+     "1": 3.5
+    },
+    "begruendungen": {
+     "1": {
+      "grund": "zeit",
+      "felder": {
+       "anlass": "Abwägung von drei Behandlungswegen"
+      }
+     }
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      3.5,
+      16.32
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ]
+    ],
+    "summeGebuehren": 44.47,
+    "summeAuslagen": 0,
+    "gesamt": 44.47,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {
+     "1": "Beratung von 35 Minuten wegen Abwägung von drei Behandlungswegen"
+    }
+   }
+  },
+  {
+   "name": "P14 Begründung aus dem Katalog unvollständig: Anlass fehlt",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab20",
+    "beratungMinuten": 35,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "brief": true,
+    "faktoren": {
+     "1": 3.0
+    },
+    "begruendungen": {
+     "1": {
+      "grund": "zeit",
+      "felder": {}
+     }
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      3,
+      13.99
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ]
+    ],
+    "summeGebuehren": 42.14,
+    "summeAuslagen": 0,
+    "gesamt": 42.14,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Nr. 1: Die Begründung ist unvollständig. Es fehlt: Anlass."
+    ],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P15 Freie Begründung ohne Tatsache",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "faktoren": {
+     "5": 3.0
+    },
+    "begruendungen": {
+     "5": "Sehr hoher Zeitaufwand bei schwieriger Untersuchung"
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      3,
+      13.99
+     ]
+    ],
+    "summeGebuehren": 24.71,
+    "summeAuslagen": 0,
+    "gesamt": 24.71,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Nr. 5: Die Begründung nennt keine Tatsache aus dem Fall."
+    ],
+    "begruendungen": {
+     "5": "Sehr hoher Zeitaufwand bei schwieriger Untersuchung"
+    }
+   }
+  },
+  {
+   "name": "P16 Freie Begründung mit Tatsache",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "faktoren": {
+     "5": 3.0
+    },
+    "begruendungen": {
+     "5": "Untersuchung erschwert durch Narben nach zwei Voroperationen"
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      3,
+      13.99
+     ]
+    ],
+    "summeGebuehren": 24.71,
+    "summeAuslagen": 0,
+    "gesamt": 24.71,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {
+     "5": "Untersuchung erschwert durch Narben nach zwei Voroperationen"
+    }
+   }
+  },
+  {
+   "name": "P17 Zwei Zeilen mit derselben Begründung",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "brief": true,
+    "faktoren": {
+     "5": 3.0,
+     "75": 3.0
+    },
+    "begruendungen": {
+     "5": "Lange Vorgeschichte mit drei Voroperationen",
+     "75": "Lange Vorgeschichte mit drei  voroperationen"
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      3,
+      13.99
+     ],
+     [
+      "75",
+      1,
+      3,
+      22.73
+     ]
+    ],
+    "summeGebuehren": 47.44,
+    "summeAuslagen": 0,
+    "gesamt": 47.44,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Nr. 5 und 75 tragen dieselbe Begründung. Jede Leistung braucht ihre eigene."
+    ],
+    "begruendungen": {
+     "5": "Lange Vorgeschichte mit drei Voroperationen",
+     "75": "Lange Vorgeschichte mit drei  voroperationen"
+    }
+   }
+  },
+  {
+   "name": "P18 Alle steigerbaren Zeilen über dem Schwellenwert",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "brief": true,
+    "sono": [
+     "Achillessehne, Ansatz rechts"
+    ],
+    "duplex": true,
+    "faktoren": {
+     "1": 3.0,
+     "5": 3.0,
+     "75": 3.0,
+     "410": 3.0
+    },
+    "begruendungen": {
+     "1": "Verständigung nur über Dolmetscher",
+     "5": "Untersuchung erschwert durch Narben nach Voroperation",
+     "75": "Bericht mit Gegenüberstellung von drei Verfahren",
+     "410": "Darstellung erschwert durch Ödem"
+    },
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts"
+     ],
+     "duplex": true,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      3,
+      13.99
+     ],
+     [
+      "5",
+      1,
+      3,
+      13.99
+     ],
+     [
+      "75",
+      1,
+      3,
+      22.73
+     ],
+     [
+      "410",
+      1,
+      3,
+      34.97
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 108.99,
+    "summeAuslagen": 0,
+    "gesamt": 108.99,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Alle 4 steigerbaren Zeilen liegen über dem Schwellenwert. Der Schwellenwert ist der Durchschnittsfall."
+    ],
+    "begruendungen": {
+     "1": "Verständigung nur über Dolmetscher",
+     "5": "Untersuchung erschwert durch Narben nach Voroperation",
+     "75": "Bericht mit Gegenüberstellung von drei Verfahren",
+     "410": "Darstellung erschwert durch Ödem"
+    }
+   }
+  },
+  {
+   "name": "P19 Zeitaufwand knapp über der Mindestzeit der Nr. 3",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab10",
+    "beratungMinuten": 12,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "faktoren": {
+     "3": 3.0
+    },
+    "begruendungen": {
+     "3": {
+      "grund": "zeit",
+      "felder": {
+       "anlass": "Abwägung von zwei Verfahren"
+      }
+     }
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "3",
+      1,
+      3,
+      26.23
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 36.95,
+    "summeAuslagen": 0,
+    "gesamt": 36.95,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Nr. 3: Als Zeitaufwand sind 12 Minuten eingetragen. Das trägt erst ab etwa 15 Minuten."
+    ],
+    "begruendungen": {
+     "3": "Beratung von 12 Minuten wegen Abwägung von zwei Verfahren"
+    }
+   }
+  },
+  {
+   "name": "P20 Grund „Mehr Strukturen“ bei drei Strukturen",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sono": [
+     "a",
+     "b",
+     "c"
+    ],
+    "faktoren": {
+     "420": 3.0
+    },
+    "begruendungen": {
+     "420": {
+      "grund": "strukturen",
+      "felder": {}
+     }
+    },
+    "dokumentiert": {
+     "sono": [
+      "a",
+      "b",
+      "c"
+     ],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      3,
+      27.98
+     ]
+    ],
+    "summeGebuehren": 76.23,
+    "summeAuslagen": 0,
+    "gesamt": 76.23,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Nr. 420: Der Grund „Mehr Strukturen“ trägt nur, wenn mehr Strukturen untersucht als berechnet sind."
+    ],
+    "begruendungen": {
+     "420": "Untersuchung von 3 Strukturen: a, b, c; berechnet sind 3"
+    }
+   }
+  },
+  {
+   "name": "P21 Grund „Mehr Strukturen“ bei sechs Strukturen: Text aus der Eingabe",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "sono": [
+     "a",
+     "b",
+     "c",
+     "d",
+     "e",
+     "f"
+    ],
+    "faktoren": {
+     "420": 3.0
+    },
+    "begruendungen": {
+     "420": {
+      "grund": "strukturen",
+      "felder": {}
+     }
+    },
+    "dokumentiert": {
+     "sono": [
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f"
+     ],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      3,
+      3,
+      41.97
+     ]
+    ],
+    "summeGebuehren": 90.22,
+    "summeAuslagen": 0,
+    "gesamt": 90.22,
+    "hinweise": [
+     "Sonographie: mehr als 4 Strukturen. Berechnet sind 410 und 3 mal 420; der Mehraufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {
+     "420": "Untersuchung von 6 Strukturen: a, b, c, d, e, f; berechnet sind 4"
+    }
+   }
+  },
+  {
+   "name": "P22 Auslöser: Voroperation im Brief, Faktor am Schwellenwert; für Nr. 1 kein zweiter Zeithinweis",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab20",
+    "beratungMinuten": 35,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "brief": true,
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "Chevron-Osteotomie 2019",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ]
+    ],
+    "summeGebuehren": 38.87,
+    "summeAuslagen": 0,
+    "gesamt": 38.87,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Nr. 1: Im Brief steht eine Voroperation. Hat sie die Beratung erschwert, ist ein höherer Faktor mit dem Grund „Vorgeschichte“ möglich."
+    ],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P23 Erschwerter Zugang: Ort aus der Maßnahme",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "inj_gelenk",
+      "variante": "std",
+      "ort": "OSG rechts",
+      "anzahl": 1
+     }
+    ],
+    "faktoren": {
+     "255": 3.0
+    },
+    "begruendungen": {
+     "255": {
+      "grund": "zugang",
+      "felder": {
+       "befund": "Osteophyten"
+      }
+     }
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "255",
+      1,
+      3,
+      16.61
+     ]
+    ],
+    "summeGebuehren": 38.05,
+    "summeAuslagen": 0,
+    "gesamt": 38.05,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [
+     "Nicht im Brief genannt: Injektion ins Gelenk oder an den Nerv. In der Akte dokumentieren."
+    ],
+    "mass": [],
+    "begruendungen": {
+     "255": "Zugang erschwert durch Osteophyten am OSG rechts"
+    }
+   }
+  },
+  {
+   "name": "P24 Vorgeschichte: Text aus dem Brief",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 8,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "faktoren": {
+     "1": 2.8
+    },
+    "begruendungen": {
+     "1": {
+      "grund": "vorgeschichte",
+      "felder": {}
+     }
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "zwei Voroperationen am selben Fuß, 2019 und 2022",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.8,
+      13.06
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 23.78,
+    "summeAuslagen": 0,
+    "gesamt": 23.78,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {
+     "1": "Lange Vorgeschichte: zwei Voroperationen am selben Fuß, 2019 und 2022"
+    }
+   }
+  },
+  {
+   "name": "P25 Grund, den es für die Ziffer nicht gibt: zählt als fehlend",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "scores": true,
+    "faktoren": {
+     "857": 2.5
+    },
+    "begruendungen": {
+     "857": {
+      "grund": "zeit",
+      "felder": {
+       "anlass": "x"
+      }
+     }
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": true,
+     "befund": false,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "857",
+      1,
+      2.5,
+      16.9
+     ]
+    ],
+    "summeGebuehren": 27.62,
+    "summeAuslagen": 0,
+    "gesamt": 27.62,
+    "hinweise": [
+     "Nr. 857: Faktor über dem Schwellenwert, Begründung fehlt."
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P26 Sauberer Fall: alles belegt, nichts auffällig",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab10",
+    "beratungMinuten": 12,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "brief": true,
+    "scores": true,
+    "sono": [
+     "Achillessehne, Ansatz rechts",
+     "Achillessehne, Mittelteil rechts"
+    ],
+    "duplex": true,
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts",
+      "Achillessehne, Mittelteil rechts"
+     ],
+     "duplex": true,
+     "score": true,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "857",
+      1,
+      1.8,
+      12.17
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 111.88,
+    "summeAuslagen": 0,
+    "gesamt": 111.88,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75, 857, 410, 420, 401; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden."
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P27 Zweitmeinung vollständig mit Belegen: Nr. 7 und Nr. 800 mit drei Bereichen",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab20",
+    "beratungMinuten": 40,
+    "ersterTermin": true,
+    "untersuchung": "voll",
+    "neuro": true,
+    "neuroBereiche": [
+     "reflexe",
+     "motorik",
+     "sensibilitaet"
+    ],
+    "brief": true,
+    "scores": true,
+    "sono": [
+     "Achillessehne, Ansatz rechts",
+     "Achillessehne, Mittelteil rechts",
+     "Plantarfaszie rechts"
+    ],
+    "duplex": true,
+    "faktoren": {
+     "1": 3.5
+    },
+    "begruendungen": {
+     "1": {
+      "grund": "zeit",
+      "felder": {
+       "anlass": "Zweitmeinung mit Abwägung von Operation und konservativer Behandlung"
+      }
+     }
+    },
+    "dokumentiert": {
+     "sono": [
+      "Achillessehne, Ansatz rechts",
+      "Achillessehne, Mittelteil rechts",
+      "Plantarfaszie rechts"
+     ],
+     "duplex": true,
+     "score": true,
+     "befund": true,
+     "neuroBereiche": [
+      "reflexe",
+      "motorik",
+      "sensibilitaet"
+     ],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      3.5,
+      16.32
+     ],
+     [
+      "7",
+      1,
+      2.3,
+      21.45
+     ],
+     [
+      "800",
+      1,
+      2.3,
+      26.14
+     ],
+     [
+      "75",
+      1,
+      2.3,
+      17.43
+     ],
+     [
+      "857",
+      1,
+      1.8,
+      12.17
+     ],
+     [
+      "410",
+      1,
+      2.3,
+      26.81
+     ],
+     [
+      "420",
+      2,
+      2.3,
+      21.44
+     ],
+     [
+      "401",
+      1,
+      1,
+      23.31
+     ]
+    ],
+    "summeGebuehren": 165.07,
+    "summeAuslagen": 0,
+    "gesamt": 165.07,
+    "hinweise": [
+     "Nr. 3 entfällt neben Nr. 75, 857, 410, 420, 401; angesetzt ist Nr. 1. Der Zeitaufwand kann über einen höheren Faktor mit Begründung berücksichtigt werden.",
+     "Nr. 34 nicht angesetzt: Die Voraussetzungen sind nicht bestätigt."
+    ],
+    "luecken": [],
+    "belege": [
+     "Nr. 7 verlangt Inspektion, Palpation und orientierende Funktionsprüfung der Gelenke und der Wirbelsäule einschließlich der Reflexe. Der Brief enthält nur den Befund der betroffenen Region. Den übrigen Befund in der Akte festhalten, sonst Nr. 5."
+    ],
+    "mass": [],
+    "begruendungen": {
+     "1": "Beratung von 40 Minuten wegen Zweitmeinung mit Abwägung von Operation und konservativer Behandlung"
+    }
+   }
+  },
+  {
+   "name": "P28 Auslöser: Nr. 34 mit 30 Minuten",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "ab20",
+    "nr34Bestaetigt": true,
+    "beratungMinuten": 30,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "34",
+      1,
+      2.3,
+      40.22
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 50.94,
+    "summeAuslagen": 0,
+    "gesamt": 50.94,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Nr. 34: 30 Minuten Beratung eingetragen. Ein höherer Faktor ist mit dem Grund „Zeitaufwand“ möglich."
+    ],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P29 Zeitaufwand bei Nr. 1 mit 8 Minuten",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 8,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "faktoren": {
+     "1": 3.0
+    },
+    "begruendungen": {
+     "1": {
+      "grund": "zeit",
+      "felder": {
+       "anlass": "Rückfragen"
+      }
+     }
+    },
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      3,
+      13.99
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 24.71,
+    "summeAuslagen": 0,
+    "gesamt": 24.71,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [
+     "Nr. 1: Als Zeitaufwand sind 8 Minuten eingetragen. Das trägt erst ab etwa 10 Minuten."
+    ],
+    "begruendungen": {
+     "1": "Beratung von 8 Minuten wegen Rückfragen"
+    }
+   }
+  },
+  {
+   "name": "P30 Verlaufskontrolle: Verband aus dem Brief gewählt, nichts auffällig",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "ersterTermin": false,
+    "untersuchung": "symptom",
+    "massnahmen": [
+     {
+      "id": "verband",
+      "variante": "einfach"
+     }
+    ],
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": true,
+     "neuroBereiche": [],
+     "massnahmen": [
+      "verband"
+     ],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "200",
+      1,
+      2.3,
+      6.03
+     ]
+    ],
+    "summeGebuehren": 6.03,
+    "summeAuslagen": 0,
+    "gesamt": 6.03,
+    "hinweise": [
+     "Nr. 1 und 5 entfallen: neben Sonderleistungen nur einmal im Behandlungsfall berechenbar, und dies ist nicht der erste Termin.",
+     "Wahlmöglichkeit: Nr. 1 und 5 statt der Sonderleistungen ergäbe 21,44 € statt 6,03 €."
+    ],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
+   }
+  },
+  {
+   "name": "P31 Anlass ohne bekannten Befund: keine Prüfung der Untersuchung",
+   "braucht": "PRUEFUNGEN",
+   "eingabe": {
+    "beratung": "kurz",
+    "beratungMinuten": 5,
+    "ersterTermin": true,
+    "untersuchung": "symptom",
+    "dokumentiert": {
+     "sono": [],
+     "duplex": false,
+     "score": false,
+     "befund": null,
+     "neuroBereiche": [],
+     "massnahmen": [],
+     "voroperation": "",
+     "bildgebung": ""
+    }
+   },
+   "erwartet": {
+    "zeilen": [
+     [
+      "1",
+      1,
+      2.3,
+      10.72
+     ],
+     [
+      "5",
+      1,
+      2.3,
+      10.72
+     ]
+    ],
+    "summeGebuehren": 21.44,
+    "summeAuslagen": 0,
+    "gesamt": 21.44,
+    "hinweise": [],
+    "luecken": [],
+    "belege": [],
+    "mass": [],
+    "begruendungen": {}
    }
   }
  ]
