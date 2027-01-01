@@ -10234,14 +10234,17 @@ const UC_TEXT_MAP = window._DATA.optexte.UC_TEXT_MAP;
       <div data-tour="ob-eingriff" style={{marginBottom:10}}><div style={h3s}>③ OP-Durchführung</div>
 
       {/* VORFUSS */}
-      <OBSec title="Vorfuß" open={sec.vf} anzahl={(gz?1:0)+Object.values(zc).reduce(function(a,x){return a+(x.length?1:0);},0)+dmmo.length+weil.length+gauthier.length+morton.length} onToggle={()=>togSec("vf")} active={hasVF} onReset={()=>{setGz("");setMitAkin(false);setMicaRelease(false);setHoffTill(false);setMitSubcap(false);setZc({2:[],3:[],4:[],5:[]});setDmmo([]);setWeil([]);setGauthier([]);setMorton([]);}}>
+      <OBSec title="Vorfuß" open={sec.vf} anzahl={(gz?1:0)+Object.values(zc).reduce(function(a,x){return a+(x.length?1:0);},0)+dmmo.length+weil.length+gauthier.length+morton.length} onToggle={()=>togSec("vf")} active={hasVF} onReset={()=>{if(gz==="mica")setBs(true);setGz("");setMitAkin(false);setMicaRelease(false);setHoffTill(false);setMitSubcap(false);setZc({2:[],3:[],4:[],5:[]});setDmmo([]);setWeil([]);setGauthier([]);setMorton([]);}}>
         <div style={cat}>Großzehe (1. Strahl)</div>
         <div style={row}>
           {/* Auftrag Fuss MICA 1 (01.01.2027): "MICA" steht hinter "Chevron",
               sobald der Baustein in den Daten liegt. Der Knopf stellt "+ Akin"
               an und die Blutsperre aus; das Abwaehlen und jeder andere
               Grosszehen-Eingriff stellen die Blutsperre wieder an. Der
-              Schalter "Blutsperre" im Kopf bleibt danach frei bedienbar. */}
+              Schalter "Blutsperre" im Kopf bleibt danach frei bedienbar.
+              Auftrag Fuss MICA 2 (01.01.2027): Dasselbe gilt fuer das
+              Zuruecksetzen der Sektion (onReset oben) — war MICA gewaehlt,
+              geht die Blutsperre wieder an, sonst bleibt sie, wie sie ist. */}
           {[["chevron","Chevron"]].concat(T.mica?[["mica","MICA"]]:[]).concat([["lapidus","Lapidus"],["mtp1art","MTP-I-Arthrodese"],["cheilek","Cheilektomie"],["exostose","Exostose-Abtragung"],["scarf","Scarf/Mehrdim. OT"]]).map(([k,l])=>
             <div key={k} style={chip(gz===k)} onClick={()=>{var nk=gz===k?"":k;setGz(nk);setMitAkin(nk==="mica");setHoffTill(false);setMitSubcap(false);
               // Die Blutsperre wird nur angefasst, wenn MICA beteiligt ist: sonst
